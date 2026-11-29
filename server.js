@@ -484,7 +484,7 @@ async function handle(req, res) {
       const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
       db.workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
     }
-    const workflowMatch = pathname.match(/^\\/api\\/workflows\\/([\\w-]+)$/);
+    const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
       const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
