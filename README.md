@@ -2,6 +2,11 @@
 
 A self-hosted AI agent workspace with a dark dashboard, agent builder, workflow canvas, playground, knowledge/integration screens, and a small Node.js API.
 
+## Agent and Agent Store workflow editor
+Agent workflows and Agent Store templates open in the shared n8n-style workflow editor. The editor saves the canonical node and connection graph through the workflow API; the Studio view is regenerated from that graph when needed. Workflow records are restored from the backend on application startup.
+
+A self-hosted AI agent workspace with a dark dashboard, agent builder, workflow canvas, playground, knowledge/integration screens, and a small Node.js API.
+
 ## Requirements
 - Node.js 20 or newer
 - PostgreSQL (optional; recommended for persistent hosted data)
