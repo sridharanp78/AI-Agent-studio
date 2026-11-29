@@ -682,8 +682,8 @@ document.addEventListener("pointerup",function(e){
  if(drag){var d=drag;drag=null;if(d.moved){save();return}
   var nm=d.n.name,now=Date.now();
   if(d.pt==="touch"||(lastTap.n===nm&&now-lastTap.t<450)){lastTap={n:"",t:0};openNDV(nm)}else{lastTap={n:nm,t:now};sel={k:"n",n:nm};draw()}return}
- if(pend){var t=document.elementFromPoint(e.clientX,e.clientY),pin=t&&t.closest&&t.closest(".pin.in");
-  if(pin&&pin.onpointerdown){pin.onpointerdown({stopPropagation:function(){}})}else{var old=W.querySelector("path.tmp");if(old)W.removeChild(old)}}
+ if(pend){var t=document.elementFromPoint(e.clientX,e.clientY),pin=t&&t.closest&&t.closest(".pin.in,.aipin-in");
+  if(pin&&pin.onpointerdown){pin.onpointerdown({stopPropagation:function(){},preventDefault:function(){}})}else{var old=W.querySelector("path.tmp");if(old)W.removeChild(old)}}
 });
 $("cv").addEventListener("pointerdown",function(e){if(e.target===$("cv")||e.target===$("zs")||e.target===st||e.target===W){if(pend){pend=null;hint()}sel=null;draw()}});
 function setZ(z){var cv=$("cv"),cx=(cv.scrollLeft+cv.clientWidth/2)/Z,cy=(cv.scrollTop+cv.clientHeight/2)/Z;Z=Math.max(.25,Math.min(1.8,z));draw();cv.scrollLeft=cx*Z-cv.clientWidth/2;cv.scrollTop=cy*Z-cv.clientHeight/2}
