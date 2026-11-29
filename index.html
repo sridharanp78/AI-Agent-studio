@@ -1788,69 +1788,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 @media(max-width:900px){.content:has(#canvas) .canvas-tools{flex-wrap:wrap;position:relative;top:auto}.content:has(#canvas) .canvas-tools .node-palette-search{flex:1 1 100%}}
 </style>
 
-<style id="oracle-fusion-agent-store-polish">
-/* Enterprise marketplace presentation: inspired by Oracle Fusion's structured workspace, not copied UI assets. */
-.store-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 32px!important;border:1px solid #dfe4ed!important;border-radius:18px!important;background:linear-gradient(115deg,#fff 0%,#f8f9fd 66%,#f1effb 100%)!important;box-shadow:0 12px 34px rgba(32,43,70,.06)!important}
-.store-hero:after{content:"";position:absolute;right:105px;top:-105px;width:250px;height:250px;border:1px solid rgba(103,84,174,.12);border-radius:50%;box-shadow:0 0 0 28px rgba(103,84,174,.035),0 0 0 58px rgba(103,84,174,.025);pointer-events:none}
-.store-hero .section-kicker,.store-stage .section-kicker{color:#6d5ab2!important;font-weight:750;letter-spacing:1.15px}
-.store-hero h2{max-width:720px;margin:8px 0 10px!important;color:#202a3b!important;font-size:clamp(22px,2.5vw,31px)!important;line-height:1.18!important;letter-spacing:-.8px}
-.store-hero .sub{max-width:760px;color:#657187!important;font-size:13px!important;line-height:1.7!important}
-.store-hero .store-blueprint-meta{gap:8px;margin-top:17px}
-.store-hero .store-blueprint-meta span{padding:7px 10px;border:1px solid #e2e5ef;border-radius:8px;background:#fff;color:#58647a;font-size:10px}
-.store-hero-mark{position:relative;z-index:1;flex:0 0 82px;width:82px;height:82px;border:1px solid #ded8f4!important;border-radius:23px!important;background:linear-gradient(145deg,#f0edff,#e5e0fa)!important;color:#6c59b1!important;box-shadow:0 12px 25px rgba(79,62,145,.12)!important}
-.store-gallery-toolbar{position:sticky;top:65px;z-index:5;padding:9px 0;background:linear-gradient(180deg,var(--bg,#f7f8fb) 75%,transparent);backdrop-filter:blur(8px)}
-.store-gallery-search{max-width:640px!important;border-color:#d9dfeb!important;border-radius:11px!important;background:#fff!important;box-shadow:0 3px 12px rgba(30,42,68,.035)}
-.store-gallery-search:focus-within{border-color:#8574c2!important;box-shadow:0 0 0 3px rgba(126,107,190,.12)}
-.store-gallery-search input{color:#263248!important}
-.store-stage{scroll-margin-top:118px}
-.store-stage-heading h2{color:#222d40!important;font-size:18px!important;font-weight:720!important}
-.store-stage-heading p{color:#69758a!important}
-.store-stage-count{border-color:#dfe3ed!important;background:#fff!important;color:#69758a!important}
-.store-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.store-category-card{min-height:122px!important;padding:16px!important;border:1px solid #e0e4ed!important;border-radius:13px!important;background:#fff!important;box-shadow:0 4px 14px rgba(32,43,70,.035)!important;transition:transform .16s,border-color .16s,box-shadow .16s}
-.store-category-card:hover,.store-category-card.selected{transform:translateY(-2px);border-color:#9888cf!important;background:#fcfbff!important;box-shadow:0 9px 22px rgba(75,60,135,.09)!important}
-.store-category-icon{background:#f0edfb!important;color:#6855ad!important}
-.store-category-copy b{color:#263248!important;font-size:12px!important}
-.store-category-copy small{color:#748096!important}
-.store-category-copy em{color:#6d5ab2!important}
-.store-category-arrow{color:#7764b9!important}
-.store-next-stage{padding:20px!important;border:1px solid #e1e5ed!important;border-radius:15px!important;background:#f5f6fa!important}
-.store-industry-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.store-industry-card{min-height:62px;border-color:#e0e4ed!important;border-radius:10px!important;background:#fff!important}
-.store-industry-card:hover,.store-industry-card.selected{border-color:#9584c9!important;background:#faf9ff!important}
-.store-industry-icon{background:#f0edfb!important;color:#6855ad!important}
-.store-industry-card b{color:#2c374b!important}
-.store-industry-card small{color:#7a8598!important}
-.store-industry-count{color:#6d5ab2!important}
-.store-agent-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.store-agent-card{min-height:0!important;padding:18px!important;border:1px solid #dfe4ed!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 18px rgba(32,43,70,.045)!important;transition:transform .16s,border-color .16s,box-shadow .16s}
-.store-agent-card:hover{transform:translateY(-2px);border-color:#b8afd9!important;box-shadow:0 12px 26px rgba(32,43,70,.08)!important}
-.store-agent-icon{background:#f0edfb!important;color:#6855ad!important;border:1px solid #e4def7}
-.store-agent-card h3{color:#263248!important;font-size:14px!important}
-.store-agent-description{color:#68758a!important}
-.store-agent-facts span{background:#f4f5f8!important;color:#647086!important}
-.store-capability{border-color:#e2e5ed!important;background:#f7f8fb!important;color:#606d83!important}
-.store-mini-workflow{border:1px solid #e6e8ef!important;border-radius:10px!important;background:#fafbfc!important}
-.store-mini-flow-label{color:#5c6880!important}
-.store-mini-flow-label small{color:#7b8799!important}
-.store-agent-actions{border-color:#e7e9ef!important;gap:7px!important}
-.store-agent-actions .btn{font-size:10px!important}
-.store-agent-actions .btn:not(.primary){border-color:#dce1eb!important;background:#fff!important;color:#4d5b72!important}
-.store-agent-actions .btn.primary{background:#6856ad!important;border-color:#6856ad!important;color:#fff!important}
-.store-template-details{border-color:#e5e8ef!important}
-.store-template-details summary{color:#354158!important}
-.store-template-details p,.store-specialization p,.store-specialization small{color:#68758a!important}
-.store-specialization{border-color:#e4e7ef!important;background:#f8f9fb!important}
-.store-blueprint-meta span{background:#f0f1f6!important;color:#68758a!important}
-.store-note{border-color:#e1e5ed!important;background:#f5f6fa!important;color:#68758a!important}
-.store-stage-actions{gap:7px;flex-wrap:wrap}
-.store-gallery-toolbar #storeCatalogSummary{color:#748096!important;font-variant-numeric:tabular-nums}
-.store-category-card:focus-visible,.store-industry-card:focus-visible,.store-agent-actions .btn:focus-visible{outline:3px solid rgba(109,90,178,.28);outline-offset:2px}
-@media(max-width:1100px){.store-category-grid,.store-industry-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.store-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.store-hero{padding:22px!important;align-items:flex-start}.store-hero-mark{display:none}.store-gallery-toolbar{top:56px}.store-category-grid,.store-industry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.store-agent-grid{grid-template-columns:1fr}.store-stage-heading{align-items:flex-start}.store-stage-actions{width:100%}.store-stage-actions .btn{flex:1}}
-@media(max-width:460px){.store-category-grid,.store-industry-grid{grid-template-columns:1fr}.store-category-card{min-height:0!important}.store-next-stage{padding:13px!important}.store-stage-heading{flex-direction:column}.store-stage-count{align-self:flex-start}}
-@media(prefers-reduced-motion:reduce){.store-category-card,.store-agent-card{transition:none!important}.store-category-card:hover,.store-agent-card:hover{transform:none!important}}
-</style>
+
 
 <style id="oracle-fusion-store-integration">
 .oracle-fusion-stage{margin:30px 0 28px;padding:22px;border:1px solid #e0e4ed;border-radius:17px;background:linear-gradient(145deg,#fbfbfe,#f3f4fa)}
@@ -1913,7 +1851,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 <script src="/oracle-fusion-agent-store.js"></script>
 <script>
 const view=document.getElementById('view');window.addEventListener('error',e=>{if(view)view.innerHTML='<section class="panel" style="border-color:#8b5660"><h2>Workspace could not load</h2><p style="color:#ffc3c8">'+String(e.message||'Unknown frontend error').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p><p class="panel-sub">Refresh the page. If this message remains, share this error with support.</p></section>'});let current='overview';let chatHistory=[];let knowledgeDocuments=[];let editingAgentId=null;let agentDraft=null;let selectedAgentId=null;
-function enableWorkflowNodeMoving(root,selector,storageKey,resetButtonId){if(!root)return;const items=[...root.querySelectorAll(selector)];if(!items.length)return;let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch(e){}root.style.position='relative';root.querySelectorAll('.movable-flow-connectors,.template-flow-link,.agent-detail-connector').forEach(x=>{if(x.classList.contains('template-flow-link')||x.classList.contains('agent-detail-connector'))x.style.visibility='hidden'});const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','movable-flow-connectors');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0';const defs=document.createElementNS(ns,'defs'),marker=document.createElementNS(ns,'marker');marker.setAttribute('id','movable-flow-arrow-'+resetButtonId);marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','8');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','6');marker.setAttribute('markerHeight','6');marker.setAttribute('orient','auto-start-reverse');const arrow=document.createElementNS(ns,'path');arrow.setAttribute('d','M 0 0 L 10 5 L 0 10 z');arrow.setAttribute('fill','#d97750');marker.appendChild(arrow);defs.appendChild(marker);svg.appendChild(defs);root.insertBefore(svg,root.firstChild);const apply=()=>items.forEach((el,i)=>{const p=saved[el.dataset.moveKey||String(i)]||{};el.style.setProperty('--drag-x',(Number(p.x)||0)+'px');el.style.setProperty('--drag-y',(Number(p.y)||0)+'px');el.style.position='relative';el.style.zIndex='2'});const draw=()=>{const rr=root.getBoundingClientRect(),w=Math.max(root.scrollWidth,root.clientWidth),h=Math.max(root.scrollHeight,root.clientHeight);svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('width',w);svg.setAttribute('height',h);svg.replaceChildren(defs);const visible=items.filter(el=>el.isConnected);const horizontal=root.classList.contains('template-flow-track')||root.classList.contains('agent-detail-flow');const edgeData=root.dataset.connectionEdges;let edges=null;if(edgeData!==undefined){try{edges=JSON.parse(edgeData)||[]}catch(e){edges=[]}}const drawEdge=(aEl,bEl,branch='')=>{if(!aEl||!bEl)return;const a=aEl.getBoundingClientRect(),b=bEl.getBoundingClientRect();let x1=(horizontal?a.right:a.left+a.width/2)-rr.left+root.scrollLeft,y1=(horizontal?a.top+a.height/2:a.bottom)-rr.top+root.scrollTop,x2=(horizontal?b.left:b.left+b.width/2)-rr.left+root.scrollLeft,y2=(horizontal?b.top+b.height/2:b.top)-rr.top+root.scrollTop;const dx=Math.max(24,Math.abs(x2-x1)*.42),d=horizontal?'M '+x1+' '+y1+' C '+(x1+dx)+' '+y1+', '+(x2-dx)+' '+y2+', '+x2+' '+y2:'M '+x1+' '+y1+' C '+x1+' '+(y1+24)+', '+x2+' '+(y2-24)+', '+x2+' '+y2;const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#d97750');path.setAttribute('stroke-width','2.2');path.setAttribute('stroke-linecap','round');path.setAttribute('marker-end','url(#movable-flow-arrow-'+resetButtonId+')');svg.appendChild(path);if(branch){const label=document.createElementNS(ns,'text');label.setAttribute('x',String((x1+x2)/2));label.setAttribute('y',String((y1+y2)/2-7));label.setAttribute('fill','#a65b3b');label.setAttribute('font-size','10');label.setAttribute('text-anchor','middle');label.textContent=String(branch);svg.appendChild(label)}};if(edges){const byId=new Map(visible.map(el=>[String(el.dataset.nodeId||''),el]));edges.forEach(edge=>{const from=byId.get(String(edge.from??edge.source??'')),to=byId.get(String(edge.to??edge.target??''));if(from&&to)drawEdge(from,to,edge.branch||edge.label||'')})}else{for(let i=0;i<visible.length-1;i++)drawEdge(visible[i],visible[i+1])}};apply();items.forEach((el,i)=>{el.dataset.moveKey=el.dataset.moveKey||String(i);el.setAttribute('draggable','false');el.style.touchAction='none';let start=null;el.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('a,input,textarea,select,[contenteditable="true"]'))return;start={x:e.clientX,y:e.clientY,dx:parseFloat(saved[el.dataset.moveKey]?.x)||0,dy:parseFloat(saved[el.dataset.moveKey]?.y)||0,moved:false};el.setPointerCapture?.(e.pointerId);el.classList.add('is-dragging')});el.addEventListener('pointermove',e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>4)start.moved=true;if(start.moved){el.style.setProperty('--drag-x',(start.dx+dx)+'px');el.style.setProperty('--drag-y',(start.dy+dy)+'px');draw()}});const finish=e=>{if(!start)return;el.classList.remove('is-dragging');if(start.moved){saved[el.dataset.moveKey]={x:start.dx+(e.clientX-start.x),y:start.dy+(e.clientY-start.y)};try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch(err){}el.dataset.movedClickBlock='1';setTimeout(()=>delete el.dataset.movedClickBlock,0)}start=null;draw()};el.addEventListener('pointerup',finish);el.addEventListener('pointercancel',finish)});const reset=document.getElementById(resetButtonId);if(reset)reset.onclick=()=>{saved={};try{localStorage.removeItem(storageKey)}catch(e){}items.forEach(el=>{el.style.setProperty('--drag-x','0px');el.style.setProperty('--drag-y','0px')});draw();toast('Workflow layout reset to default')};root.addEventListener('click',e=>{const moved=e.target.closest('[data-moved-click-block]');if(moved){e.preventDefault();e.stopImmediatePropagation()}},true);root.addEventListener('scroll',draw,{passive:true});window.addEventListener('resize',draw);requestAnimationFrame(draw)}
+function enableWorkflowNodeMoving(root,selector,storageKey,resetButtonId){if(!root)return;const items=[...root.querySelectorAll(selector)];if(!items.length)return;let saved={};try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch(e){}root.style.position='relative';root.querySelectorAll('.movable-flow-connectors,.template-flow-link,.agent-detail-connector,.blueprint-graph-links').forEach(x=>{if(x.classList.contains('template-flow-link')||x.classList.contains('agent-detail-connector')||x.classList.contains('blueprint-graph-links'))x.style.visibility='hidden'});const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','movable-flow-connectors');svg.setAttribute('aria-hidden','true');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0';const defs=document.createElementNS(ns,'defs'),marker=document.createElementNS(ns,'marker');marker.setAttribute('id','movable-flow-arrow-'+resetButtonId);marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','8');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','6');marker.setAttribute('markerHeight','6');marker.setAttribute('orient','auto-start-reverse');const arrow=document.createElementNS(ns,'path');arrow.setAttribute('d','M 0 0 L 10 5 L 0 10 z');arrow.setAttribute('fill','#d97750');marker.appendChild(arrow);defs.appendChild(marker);svg.appendChild(defs);root.insertBefore(svg,root.firstChild);const apply=()=>items.forEach((el,i)=>{const p=saved[el.dataset.moveKey||String(i)]||{};el.style.setProperty('--drag-x',(Number(p.x)||0)+'px');el.style.setProperty('--drag-y',(Number(p.y)||0)+'px');el.style.position=el.closest('.blueprint-graph')?'absolute':'relative';el.style.zIndex='2'});const draw=()=>{const rr=root.getBoundingClientRect(),w=Math.max(root.scrollWidth,root.clientWidth),h=Math.max(root.scrollHeight,root.clientHeight);svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('width',w);svg.setAttribute('height',h);svg.replaceChildren(defs);const visible=items.filter(el=>el.isConnected);const horizontal=root.classList.contains('template-flow-track')||root.classList.contains('agent-detail-flow');const edgeData=root.dataset.connectionEdges;let edges=null;if(edgeData!==undefined){try{edges=JSON.parse(edgeData)||[]}catch(e){edges=[]}}const drawEdge=(aEl,bEl,branch='')=>{if(!aEl||!bEl)return;const a=aEl.getBoundingClientRect(),b=bEl.getBoundingClientRect();let x1=(horizontal?a.right:a.left+a.width/2)-rr.left+root.scrollLeft,y1=(horizontal?a.top+a.height/2:a.bottom)-rr.top+root.scrollTop,x2=(horizontal?b.left:b.left+b.width/2)-rr.left+root.scrollLeft,y2=(horizontal?b.top+b.height/2:b.top)-rr.top+root.scrollTop;const dx=Math.max(24,Math.abs(x2-x1)*.42),d=horizontal?'M '+x1+' '+y1+' C '+(x1+dx)+' '+y1+', '+(x2-dx)+' '+y2+', '+x2+' '+y2:'M '+x1+' '+y1+' C '+x1+' '+(y1+24)+', '+x2+' '+(y2-24)+', '+x2+' '+y2;const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#d97750');path.setAttribute('stroke-width','2.2');path.setAttribute('stroke-linecap','round');path.setAttribute('marker-end','url(#movable-flow-arrow-'+resetButtonId+')');svg.appendChild(path);if(branch){const label=document.createElementNS(ns,'text');label.setAttribute('x',String((x1+x2)/2));label.setAttribute('y',String((y1+y2)/2-7));label.setAttribute('fill','#a65b3b');label.setAttribute('font-size','10');label.setAttribute('text-anchor','middle');label.textContent=String(branch);svg.appendChild(label)}};if(edges){const byId=new Map(visible.map(el=>[String(el.dataset.nodeId||''),el]));edges.forEach(edge=>{const from=byId.get(String(edge.from??edge.source??'')),to=byId.get(String(edge.to??edge.target??''));if(from&&to)drawEdge(from,to,edge.branch||edge.label||'')})}else{for(let i=0;i<visible.length-1;i++)drawEdge(visible[i],visible[i+1])}};apply();items.forEach((el,i)=>{el.dataset.moveKey=el.dataset.moveKey||String(i);el.setAttribute('draggable','false');el.style.touchAction='none';let start=null;el.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('a,input,textarea,select,[contenteditable="true"]'))return;start={x:e.clientX,y:e.clientY,dx:parseFloat(saved[el.dataset.moveKey]?.x)||0,dy:parseFloat(saved[el.dataset.moveKey]?.y)||0,moved:false};el.setPointerCapture?.(e.pointerId);el.classList.add('is-dragging')});el.addEventListener('pointermove',e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>4)start.moved=true;if(start.moved){el.style.setProperty('--drag-x',(start.dx+dx)+'px');el.style.setProperty('--drag-y',(start.dy+dy)+'px');draw()}});const finish=e=>{if(!start)return;el.classList.remove('is-dragging');if(start.moved){saved[el.dataset.moveKey]={x:start.dx+(e.clientX-start.x),y:start.dy+(e.clientY-start.y)};try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch(err){}el.dataset.movedClickBlock='1';setTimeout(()=>delete el.dataset.movedClickBlock,0)}start=null;draw()};el.addEventListener('pointerup',finish);el.addEventListener('pointercancel',finish)});const reset=document.getElementById(resetButtonId);if(reset)reset.onclick=()=>{saved={};try{localStorage.removeItem(storageKey)}catch(e){}items.forEach(el=>{el.style.setProperty('--drag-x','0px');el.style.setProperty('--drag-y','0px')});draw();toast('Workflow layout reset to default')};root.addEventListener('click',e=>{const moved=e.target.closest('[data-moved-click-block]');if(moved){e.preventDefault();e.stopImmediatePropagation()}},true);root.addEventListener('scroll',draw,{passive:true});window.addEventListener('resize',draw);requestAnimationFrame(draw)}
 function agentBlueprintFor(a){if(!a)return null;const key=String(a.workflowBlueprint||'');if(key&&INDUSTRY_TEMPLATE_LOOKUP[key])return INDUSTRY_TEMPLATE_LOOKUP[key];const industry=agentIndustryInfo(a),text=[a.name,a.role,a.goal,a.desc].join(' ').toLowerCase(),type=/research|insight|analyst|report|data|intelligence/.test(text)?'insights':/customer|client|support|service|helpdesk|success/.test(text)?'client':/sales|lead|growth|outreach|revenue/.test(text)?'sales':/quality|audit|risk|review|compliance|inspection/.test(text)?'quality':/workflow|automation|process|integration/.test(text)?'automation':'operations';return INDUSTRY_TEMPLATE_LOOKUP['industry-'+industry.id+'-'+type]||INDUSTRY_TEMPLATE_LOOKUP['industry-'+industry.id+'-operations']||null}
 function agentDetailPage(){
  const a=agents.find(x=>String(x.id)===String(selectedAgentId));
@@ -2076,19 +2014,63 @@ function templateModelRecommendations(template){const sets={operations:[['openai
 function blueprintGraphMarkup(nodes,links,mode){
  const list=Array.isArray(nodes)?nodes:[],rawEdges=Array.isArray(links)?links:[];
  if(!list.length)return '<div class="blueprint-graph-empty">No workflow nodes yet</div>';
- const knownIds=new Set(list.map((n,i)=>String(n.id??n.nodeId??i))),seenEdges=new Set(),edges=rawEdges.filter(e=>{const from=String(e.from??e.source??e.sourceNode??''),to=String(e.to??e.target??e.targetNode??'');if(!knownIds.has(from)||!knownIds.has(to)||from===to)return false;const key=from+'→'+to+'|'+String(e.branch||'');if(seenEdges.has(key))return false;seenEdges.add(key);return true});
- const mini=mode==='mini',nodeW=mini?112:220,nodeH=mini?86:170,gapX=mini?76:84,gapY=mini?24:28;
- const ids=list.map((n,i)=>String(n.id??n.nodeId??i)),index=new Map(ids.map((id,i)=>[id,i])),depth=list.map(()=>null),rows=list.map(()=>0),incoming=list.map(()=>0);
- edges.forEach(e=>{const a=index.get(String(e.from??e.source??e.sourceNode??'')),b=index.get(String(e.to??e.target??e.targetNode??''));if(a!==undefined&&b!==undefined)incoming[b]++});
- const queue=[];incoming.forEach((v,i)=>{if(v===0){depth[i]=0;queue.push(i)}});
- for(let q=0;q<queue.length;q++){const a=queue[q];edges.forEach(e=>{if(index.get(String(e.from??e.source??e.sourceNode??''))!==a)return;const b=index.get(String(e.to??e.target??e.targetNode??''));if(b===undefined||depth[b]!==null)return;depth[b]=(depth[a]||0)+1;queue.push(b)})}
- let last=Math.max(0,...depth.filter(v=>v!==null));depth.forEach((v,i)=>{if(v===null)depth[i]=++last});
- const layerRows=new Map();depth.forEach((d,i)=>{rows[i]=layerRows.get(d)||0;layerRows.set(d,rows[i]+1)});
- const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),width=40+(maxLayer+1)*(nodeW+gapX)-gapX,height=40+maxRows*(nodeH+gapY)-gapY;
- const pos=ids.map((id,i)=>({x:20+depth[i]*(nodeW+gapX),y:20+rows[i]*(nodeH+gapY)}));
- const paths=edges.map(e=>{const a=index.get(String(e.from??e.source??e.sourceNode??'')),b=index.get(String(e.to??e.target??e.targetNode??''));if(a===undefined||b===undefined)return '';const p=pos[a],t=pos[b],x1=p.x+nodeW,y1=p.y+nodeH/2,x2=t.x,y2=t.y+nodeH/2,curve=Math.max(28,Math.abs(x2-x1)*.42),d='M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2,branch=String(e.branch||'');return '<path d="'+d+'" fill="none" stroke="'+(branch==='true'?'#55a77b':branch==='false'?'#e28b50':'#d98b69')+'" stroke-width="'+(mini?2:2.8)+'" stroke-linecap="round" marker-end="url(#blueprintArrow-'+mode+')"/>'+(branch?'<text x="'+((x1+x2)/2)+'" y="'+((y1+y2)/2-7)+'" class="blueprint-edge-label">'+escapeHtml(branch.toUpperCase())+'</text>':'')}).join('');
- const cards=list.map((n,i)=>{const v=workflowNodeVisual(n.type||n.title||n.name||'Node'),family=v.family==='integration'?'app':v.family,cls=mini?'store-mini-node':'template-flow-node',title=n.title||n.name||n.type||'Workflow node',type=n.type||'Node',detail=n.detail||n.description||'Configured workflow step',tag=mini?'div':'button',attrs=mini?'':' type="button" data-template-flow-step="'+i+'" data-node-id="'+escapeHtml(ids[i])+'" aria-label="Show explanation for workflow step '+(i+1)+': '+escapeHtml(title)+'"';return '<'+tag+attrs+' class="'+cls+' '+escapeHtml(family)+'" data-blueprint-node="'+escapeHtml(ids[i])+'" style="left:'+pos[i].x+'px;top:'+pos[i].y+'px;width:'+nodeW+'px;min-height:'+nodeH+'px"><span class="store-mini-port in"></span><div class="'+(mini?'store-mini-node-icon':'template-flow-node-icon')+'">'+v.icon+'</div><span class="'+(mini?'':'template-flow-node-kind')+'">'+escapeHtml(type)+'</span><b>'+escapeHtml(title)+'</b>'+(mini?'':'<small>'+escapeHtml(detail)+'</small>')+(mini?'<small>'+escapeHtml(type)+'</small>':'')+'<span class="store-mini-port out"></span></'+tag+'>'}).join('');
- return '<div class="blueprint-graph '+(mini?'blueprint-graph-mini':'blueprint-graph-detail')+'" style="width:'+width+'px;height:'+height+'px"><svg class="blueprint-graph-links" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="blueprintArrow-'+mode+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#d98b69"/></marker></defs>'+paths+'</svg>'+cards+'</div>';
+ const knownIds=new Set(list.map((n,i)=>String(n.id??n.nodeId??i))),seenEdges=new Set();
+ const edges=rawEdges.filter(e=>{
+  const from=String(e.from??e.source??e.sourceNode??''),to=String(e.to??e.target??e.targetNode??'');
+  if(!knownIds.has(from)||!knownIds.has(to)||from===to)return false;
+  const key=from+'→'+to+'|'+String(e.branch||e.oracleOutcome||'');
+  if(seenEdges.has(key))return false;seenEdges.add(key);return true;
+ });
+ const mini=mode==='mini',nodeW=mini?112:220,nodeH=mini?86:170,margin=24;
+ const ids=list.map((n,i)=>String(n.id??n.nodeId??i)),index=new Map(ids.map((id,i)=>[id,i]));
+ const oraclePoints=list.map(n=>({x:Number(n.oracleNode?.diagram?.x),y:Number(n.oracleNode?.diagram?.y)}));
+ const hasOracleLayout=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length>=Math.max(3,Math.ceil(list.length*.7));
+ const pos=ids.map((id,i)=>({x:0,y:0}));
+ let width=0,height=0;
+ if(hasOracleLayout){
+  const valid=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  const minX=Math.min(...valid.map(p=>p.x)),maxX=Math.max(...valid.map(p=>p.x));
+  const minY=Math.min(...valid.map(p=>p.y)),maxY=Math.max(...valid.map(p=>p.y));
+  const sx=mini?.82:1.28,sy=mini?.5:.92;
+  list.forEach((n,i)=>{const p=oraclePoints[i];if(Number.isFinite(p.x)&&Number.isFinite(p.y))pos[i]={x:margin+(p.x-minX)*sx,y:margin+(p.y-minY)*sy}});
+  const endIds=new Set(ids.filter(id=>id.toLowerCase()==='end'));
+  endIds.forEach(id=>{
+   const i=index.get(id),incoming=edges.filter(e=>String(e.to)===id).map(e=>pos[index.get(String(e.from))]).filter(Boolean);
+   pos[i]={x:margin+(maxX-minX)*sx+nodeW*.8,y:incoming.length?incoming.reduce((sum,p)=>sum+p.y,0)/incoming.length:margin+(maxY-minY)*sy};
+  });
+  const placed=pos.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  width=Math.max(320,...placed.map(p=>p.x+nodeW))+margin;
+  height=Math.max(nodeH+margin*2,...placed.map(p=>p.y+nodeH))+margin;
+ }else{
+  const depth=list.map(()=>null),rows=list.map(()=>0),incoming=list.map(()=>0);
+  edges.forEach(e=>{const a=index.get(String(e.from??e.source??'')),b=index.get(String(e.to??e.target??''));if(a!==undefined&&b!==undefined)incoming[b]++});
+  const queue=[];incoming.forEach((v,i)=>{if(v===0){depth[i]=0;queue.push(i)}});
+  for(let q=0;q<queue.length;q++){const a=queue[q];edges.forEach(e=>{if(index.get(String(e.from??e.source??''))!==a)return;const b=index.get(String(e.to??e.target??''));if(b===undefined||depth[b]!==null)return;depth[b]=(depth[a]||0)+1;queue.push(b)})}
+  let last=Math.max(0,...depth.filter(v=>v!==null));depth.forEach((v,i)=>{if(v===null)depth[i]=++last});
+  const layerRows=new Map();depth.forEach((d,i)=>{rows[i]=layerRows.get(d)||0;layerRows.set(d,rows[i]+1)});
+  const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?76:84,gapY=mini?24:28;
+  depth.forEach((d,i)=>{pos[i]={x:margin+d*(nodeW+gapX),y:margin+rows[i]*(nodeH+gapY)}});
+  width=margin*2+(maxLayer+1)*nodeW+maxLayer*gapX;height=margin*2+maxRows*nodeH+(maxRows-1)*gapY;
+ }
+ const paths=edges.map(e=>{
+  const a=index.get(String(e.from??e.source??e.sourceNode??'')),b=index.get(String(e.to??e.target??e.targetNode??''));
+  if(a===undefined||b===undefined)return '';
+  const p=pos[a],t=pos[b],branch=String(e.branch||'');
+  const forward=t.x>=p.x+nodeW+8;
+  let d;
+  if(forward){const x1=p.x+nodeW,y1=p.y+nodeH/2,x2=t.x,y2=t.y+nodeH/2,curve=Math.max(30,(x2-x1)*.42);d='M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2}
+  else{const down=t.y>=p.y+nodeH/2,x1=p.x+nodeW/2,y1=down?p.y+nodeH:x1,y2=down?t.y:t.y+nodeH,x2=t.x+nodeW/2,curve=Math.max(28,Math.abs(y2-y1)*.38);d='M '+x1+' '+y1+' C '+x1+' '+(y1+(down?curve:-curve))+', '+x2+' '+(y2-(down?curve:-curve))+', '+x2+' '+y2}
+  const stroke=branch==='true'?'#299b68':branch==='false'?'#d78a43':'#8a79bd';
+  const label=branch||String(e.oracleOutcome||'');
+  return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+(mini?2.2:2.8)+'" stroke-linecap="round" marker-end="url(#blueprintArrow-'+mode+')"/>'+(label?'<text x="'+((p.x+t.x+nodeW)/2)+'" y="'+((p.y+t.y+nodeH)/2-7)+'" class="blueprint-edge-label">'+escapeHtml(label.toUpperCase())+'</text>':'');
+ }).join('');
+ const cards=list.map((n,i)=>{
+  const v=workflowNodeVisual(n.type||n.title||n.name||'Node'),family=v.family==='integration'?'app':v.family;
+  const cls=mini?'store-mini-node':'template-flow-node',title=n.title||n.name||n.type||'Workflow node',type=n.type||'Node',detail=n.detail||n.description||'Configured workflow step';
+  const tag=mini?'div':'button',attrs=mini?'':' type="button" data-template-flow-step="'+i+'" data-node-id="'+escapeHtml(ids[i])+'" aria-label="Show explanation for workflow step '+(i+1)+': '+escapeHtml(title)+'"';
+  return '<'+tag+attrs+' class="'+cls+' '+escapeHtml(family)+'" data-blueprint-node="'+escapeHtml(ids[i])+'" style="left:'+pos[i].x+'px;top:'+pos[i].y+'px;width:'+nodeW+'px;min-height:'+nodeH+'px"><span class="store-mini-port in"></span><div class="'+(mini?'store-mini-node-icon':'template-flow-node-icon')+'">'+v.icon+'</div><span class="'+(mini?'':'template-flow-node-kind')+'">'+escapeHtml(type)+'</span><b>'+escapeHtml(title)+'</b>'+(mini?'<small>'+escapeHtml(type)+'</small>':'<small>'+escapeHtml(detail)+'</small>')+'<span class="store-mini-port out"></span></'+tag+'>';
+ }).join('');
+ return '<div class="blueprint-graph '+(mini?'blueprint-graph-mini':'blueprint-graph-detail')+'" style="width:'+width+'px;height:'+height+'px"><svg class="blueprint-graph-links" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="blueprintArrow-'+mode+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8a79bd"/></marker></defs>'+paths+'</svg>'+cards+'</div>';
 }
 function storeMiniWorkflow(t){
  const wf=storeTemplateWorkflowData(t)||industryTemplateWorkflowData(t),nodes=Array.isArray(wf.nodes)?wf.nodes:[],links=Array.isArray(wf.links)?wf.links:[];
