@@ -61,6 +61,18 @@ Example request body:
 ## Current scope
 The dashboard, agent builder, node canvas, and playground are frontend foundations. Live chat and Agent workflow nodes use the configured OpenAI-compatible provider when the backend is deployed and configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
 
+## Workflow persistence and integration availability
+The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. A Render Free service using local JSON storage can lose data when its ephemeral filesystem is replaced, so configure `DATABASE_URL` for persistent hosted use.
+
+The Integrations screen reads live backend health and labels capabilities according to actual configuration:
+- **MCP servers** — HTTPS allowlisted MCP discovery and tool invocation; configure `MCP_SERVERS_JSON` and `MCP_ALLOWED_HOSTS`.
+- **Slack** — outgoing incoming-webhook delivery from workflow Tool Call nodes; configure `SLACK_WEBHOOK_URL`.
+- **AI provider** — OpenAI-compatible chat and Agent workflow reasoning; configure `OPENAI_API_KEY` and optionally `OPENAI_BASE_URL`.
+- **Knowledge retrieval** — indexed document retrieval for agents.
+- **Persistent database** — PostgreSQL when `DATABASE_URL` is configured.
+
+Google Drive, GitHub actions, Gmail, Notion, arbitrary OpenAPI actions, and inbound webhook triggers are not active adapters in this build. They are shown as planned capabilities rather than falsely reported as connected.
+
 ## Security note
 This starter does not yet include user authentication, workspace isolation, or production-grade authorization. Run it on your own machine or behind a trusted private network only. Do not expose the API directly to the public internet until authentication, authorization, HTTPS, secret management, and deployment hardening have been added. The server deliberately does not serve `.env`, `server.js`, or the local `data/` directory as static files.
 
