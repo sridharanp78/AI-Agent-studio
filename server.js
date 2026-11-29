@@ -394,7 +394,7 @@ async function executeWorkflow(body) {
       const agent = db.agents.find(a => a.id === node.agentId) || null;
       output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
       output.context = context; if (agent) { agent.runs = (agent.runs || 0) + 1; agent.updatedAt = new Date().toISOString(); }
-      detail = "Executed through the configured AI provider." + (aiComponents.length ? " Attached AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + "." : "");
+      detail = "Executed through the configured AI provider." + (aiComponents.length ? " Connected AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + ". The connected OpenAI Chat Model can select the model; connected tools, memory, retrievers, parsers, and vector stores are not yet invoked by this execution adapter." : "");
     } else if (type === "Condition") {
       const field = safeString(node.conditionField, 200) || "payload.message", operator = safeString(node.conditionOperator, 40) || "contains", expected = node.conditionValue ?? "Sample";
       const actual = valueAtPath(context, field), matched = testCondition(actual, operator, expected);
