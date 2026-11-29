@@ -26,10 +26,11 @@
   const byId=new Map(nodes.map(n=>[String(n.id),n])),links={};
   (data?.links||[]).forEach(edge=>{
    const from=byId.get(String(edge.from)),to=byId.get(String(edge.to));if(!from||!to)return;
-   const sourceType=from.type,branch=String(edge.branch||''),out=Number.isInteger(edge.outputIndex)?edge.outputIndex:(sourceType==='n8n-nodes-base.if'?(branch==='false'?1:0):0);
-   links[from.name]=links[from.name]||{};links[from.name].main=links[from.name].main||[];
-   while(links[from.name].main.length<=out)links[from.name].main.push([]);
-   const arr=links[from.name].main[out];if(!arr.some(x=>x.node===to.name))arr.push({node:to.name,type:'main',index:0});
+   const sourceType=from.type,branch=String(edge.branch||''),connectionType=String(edge.connectionType||'main'),out=Number.isInteger(edge.outputIndex)?edge.outputIndex:(sourceType==='n8n-nodes-base.if'?(branch==='false'?1:0):0);
+   links[from.name]=links[from.name]||{};links[from.name][connectionType]=links[from.name][connectionType]||[];
+   while(links[from.name][connectionType].length<=out)links[from.name][connectionType].push([]);
+   const arr=links[from.name][connectionType][out],inputIndex=Number.isInteger(edge.inputIndex)?edge.inputIndex:0;
+   if(!arr.some(x=>x.node===to.name&&x.index===inputIndex))arr.push({node:to.name,type:connectionType,index:inputIndex});
   });
   return {name:name||'Workflow',nodes,connections:links,active:false};
  }
@@ -47,7 +48,7 @@
      (targets||[]).forEach(target=>{
       const source=nodes.find(n=>n.n8n.name===from),to=names.get(target.node);if(!source||!to)return;
       const branch=connectionType==='main'&&source.type==='IF'?(outputIndex===0?'true':'false'):connectionType==='main'&&source.type==='Switch'?(outputIndex===0?'case-1':outputIndex===1?'case-2':'default'):'';
-      links.push({from:source.id,to,...(branch?{branch}:{}),outputIndex,connectionType});
+      links.push({from:source.id,to,...(branch?{branch}:{}),outputIndex,connectionType,inputIndex:Number.isInteger(target.index)?target.index:0});
      });
     });
    });
