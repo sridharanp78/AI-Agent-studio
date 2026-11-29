@@ -2643,7 +2643,26 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
  function consumeEditorResult(){
   const raw=localStorage.getItem('ai-studio-n8n-editor-result');if(!raw)return;
   const result=safeJson(raw,null);if(!result?.workflow?.nodes||!result?.meta)return;
-  const {meta,workflow}=result,data=fromN8n(workflow),now=new Date().toISOString();
+  const {meta,workflow}=result,now=new Date().toISOString();
+  if(result.deleted){
+   if(meta.kind==='agent'&&meta.agentId){
+    const agent=agents.find(a=>String(a.id)===String(meta.agentId));
+    if(agent)deleteAgentWorkflowEntry(agent,String(meta.workflowId));
+    else{const map=readAgentWorkflowMap();map[String(meta.agentId)]={deleted:true,updatedAt:now};localStorage.setItem(AGENT_WORKFLOWS_KEY,JSON.stringify(map));localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(getWorkflowItems().filter(x=>String(x.id)!==String(meta.workflowId))))}
+    fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'}).catch(()=>{});
+    if(agent)fetch('/api/agents/'+encodeURIComponent(meta.agentId),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:agent.workflowData||{nodes:[],links:[],groups:[]}})}).catch(()=>{});
+   }else if(meta.kind==='store'&&meta.templateKey){
+    const map=readStoreWorkflowMap();delete map[String(meta.templateKey)];localStorage.setItem('ai-studio-store-workflows-v1',JSON.stringify(map));
+    localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(getWorkflowItems().filter(x=>String(x.id)!==String(meta.workflowId))));
+    fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'}).catch(()=>{});
+    activeStoreTemplateKey=String(meta.templateKey);
+   }
+   localStorage.removeItem('ai-studio-n8n-editor-result');localStorage.removeItem('ai-studio-n8n-editor-meta');
+   if(meta.kind==='agent'){selectedAgentId=String(meta.agentId);render('agent-detail');toast('Agent workflow deleted.')}
+   else if(meta.kind==='store'){render('store-agent-detail');toast('Agent Store workflow reset to its original blueprint.')}
+   return;
+  }
+  const data=fromN8n(workflow);
   data.n8nWorkflow={...workflow};
   if(meta.kind==='agent'&&meta.agentId){
    const agent=agents.find(a=>String(a.id)===String(meta.agentId));
