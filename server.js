@@ -190,7 +190,9 @@ async function executeAgentNode(node, agent, input) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
   const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = safeString(node.model, 100) || agent?.model || process.env.OPENAI_MODEL || "gpt-4o-mini";
+  const connectedModel = Array.isArray(input.aiComponents) ? input.aiComponents.find(component => /OpenAI Chat Model/i.test(component.type || "")) : null;
+  const connectedModelName = connectedModel?.model || connectedModel?.n8n?.parameters?.model || connectedModel?.n8n?.parameters?.modelName;
+  const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || agent?.model || process.env.OPENAI_MODEL || "gpt-4o-mini";
   const instructions = agent?.instructions || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
   const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(input).slice(0, 20000);
   const upstream = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
@@ -344,9 +346,20 @@ async function executeWorkflow(body) {
   const byId = new Map();
   for (const n of nodes) { const id = safeString(String(n?.id ?? ""), 100); if (!id || byId.has(id)) throw new Error("Workflow nodes must have unique IDs."); const aliases={"Manual Trigger":"Trigger","Webhook":"Trigger","Schedule Trigger":"Trigger","Form Trigger":"Trigger","Chat Trigger":"Trigger","Error Trigger":"Trigger","AI Agent":"Agent","IF":"Condition","Loop Over Items":"Loop","No Operation":"No Operation"};const normalized={...n,type:aliases[n.type]||n.type,originalType:n.type,id};if (!["Trigger","Agent","Condition","Switch","Tool call","Transform","Loop","Edit Fields (Set)","Set","Merge","Filter","Sort","Limit","Aggregate","Split Out","Remove Duplicates","No Operation","Wait","HTTP Request","Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Date & Time","Crypto","XML","HTML","Convert to File","Extract from File","Read/Write Files","Respond to Webhook"].includes(normalized.type)) throw new Error("Unsupported workflow node type: "+n.type);byId.set(id,normalized); }
   const incoming = new Map(nodes.map(n => [String(n.id), []])), outgoing = new Map(nodes.map(n => [String(n.id), []]));
+  const aiConnections = new Map(nodes.map(n => [String(n.id), []]));
+  const mainLinks = [];
   for (const link of links) {
     const from = String(link?.from ?? ""), to = String(link?.to ?? "");
     if (!byId.has(from) || !byId.has(to) || from === to) throw new Error("A workflow connection references an invalid node.");
+    const connectionType = safeString(link?.connectionType || link?.type, 60);
+    if (connectionType && connectionType !== "main") {
+      if (!/^ai_[a-zA-Z0-9_]+$/.test(connectionType)) throw new Error("Unsupported workflow connection type: " + connectionType + ".");
+      const targetType = byId.get(to).type;
+      if (!["Agent", "Basic LLM Chain", "Text Classifier", "Information Extractor"].includes(targetType)) throw new Error("AI component connections must target an AI processing node.");
+      aiConnections.get(to).push({ connectionType, node: byId.get(from) });
+      continue;
+    }
+    mainLinks.push(link);
     const sourceType = byId.get(from).type, branch = safeString(link?.branch, 40);
     if (branch) {
       const allowed = sourceType === "Condition" ? ["true", "false"] : sourceType === "Switch" ? ["case-1", "case-2", "default"] : [];
@@ -363,17 +376,24 @@ async function executeWorkflow(body) {
   const outputs = new Map(), conditions = new Map(), steps = [], started = Date.now();
   for (const id of order) {
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
-    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edge = links.find(l => String(l.from) === parent && String(l.to) === id); return !edge?.branch || String(conditions.get(parent)) === edge.branch; })());
+    const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
+    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edge = mainLinks.find(l => String(l.from) === parent && String(l.to) === id); return !edge?.branch || String(conditions.get(parent)) === edge.branch; })());
     if (parents.length && !active.length) { steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status: "skipped", duration: 0 }); continue; }
     const inputItems = active.length ? active.map(parent => ({ node: safeString(byId.get(parent).title, 120) || parent, data: outputs.get(parent) })) : [{ node: "workflow input", data: { payload: input } }];
     const context = inputItems.reduce((all, item) => Object.assign(all, getContext(item.data)), {});
     const stepStart = Date.now(); let output, status = "completed", detail = "";
+    const aiComponentTypes = ["OpenAI Chat Model", "Anthropic Chat Model", "Google Gemini Chat Model", "Embeddings", "Vector Store", "MCP Client"];
+    if (aiComponentTypes.includes(type) && links.some(link => String(link.from) === id && /^ai_/.test(String(link.connectionType || link.type || "")))) {
+      status = "attached"; output = { component: type, attached: true }; detail = "AI component is attached to its consumer and is not a main data-flow step.";
+      steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status, detail, duration: Date.now() - stepStart });
+      outputs.set(id, output); continue;
+    }
     if (type === "Trigger") { output = { event: "workflow.started", payload: input, context: { event: "workflow.started", payload: input } }; detail = "Trigger accepted the supplied input."; }
     else if (type === "Agent") {
       const agent = db.agents.find(a => a.id === node.agentId) || null;
-      output = await executeAgentNode(node, agent, { inputs: inputItems, context });
+      output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
       output.context = context; if (agent) { agent.runs = (agent.runs || 0) + 1; agent.updatedAt = new Date().toISOString(); }
-      detail = "Executed through the configured AI provider.";
+      detail = "Executed through the configured AI provider." + (aiComponents.length ? " Attached AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + "." : "");
     } else if (type === "Condition") {
       const field = safeString(node.conditionField, 200) || "payload.message", operator = safeString(node.conditionOperator, 40) || "contains", expected = node.conditionValue ?? "Sample";
       const actual = valueAtPath(context, field), matched = testCondition(actual, operator, expected);
