@@ -86,7 +86,7 @@ function rateLimited(req) {
   return bucket.length > 60;
 }
 function mime(file) {
-  return ({ ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".jpg":"image/jpeg", ".ico":"image/x-icon" })[path.extname(file)] || "application/octet-stream";
+  return ({ ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".jpg":"image/jpeg", ".webp":"image/webp", ".ico":"image/x-icon" })[path.extname(file)] || "application/octet-stream";
 }
 async function staticFile(req, res, pathname) {
   const requested = pathname === "/" ? "/index.html" : decodeURIComponent(pathname);
