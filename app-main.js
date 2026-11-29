@@ -591,13 +591,15 @@ view.querySelectorAll('.store-template-details').forEach(d=>d.addEventListener('
 const storeSearchInput=document.getElementById('storeSearch');
 let selectedStoreGroup='',selectedStoreIndustry='';
 function cardModelChoice(card){return card?.querySelector('.store-model-option.selected')||card?.querySelector('.store-model-option')||null}
-function storeTemplateMatches(t,q){return !q||[t.name,t.goal,t.industryPath,t.description,t.domain,...(t.sampleUseCases||[]),...(t.capabilities||'').split(' · ')].join(' ').toLowerCase().includes(q)}
+const storeTemplateSearchCache=new WeakMap();
+const storeIndustryById=new Map(LINKEDIN_INDUSTRIES.map(industry=>[String(industry.id),industry]));
+function storeTemplateMatches(t,q){if(!q)return true;if(!t||typeof t!=='object')return false;let haystack=storeTemplateSearchCache.get(t);if(!haystack){haystack=[t.name,t.goal,t.industryPath,t.description,t.domain,...(t.sampleUseCases||[]),...(t.capabilities||'').split(' · ')].join(' ').toLowerCase();storeTemplateSearchCache.set(t,haystack)}return haystack.includes(q)}
 function updateStoreGallery(){
  const q=(storeSearchInput?.value||'').trim().toLowerCase();
  const categoryStage=document.getElementById('storeCategoryStage'),industryStage=document.getElementById('storeIndustryStage'),agentStage=document.getElementById('storeAgentStage');
  const categoryCards=[...view.querySelectorAll('[data-store-category]')];
  categoryCards.forEach(card=>{const g=card.dataset.storeCategory;card.hidden=!!q&&!g.toLowerCase().includes(q)&&!LINKEDIN_INDUSTRIES.some(x=>x.group===g&&(x.label+' '+x.path+' '+x.description).toLowerCase().includes(q))&&!INDUSTRY_TEMPLATE_CATALOG.some(t=>t.industryGroup===g&&storeTemplateMatches(t,q));card.classList.toggle('selected',g===selectedStoreGroup)});
- view.querySelectorAll('[data-store-industry-select]').forEach(card=>{const industry=LINKEDIN_INDUSTRIES.find(x=>String(x.id)===String(card.dataset.storeIndustrySelect));const show=card.dataset.storeGroup===selectedStoreGroup;card.hidden=!show||(!!q&&!((industry?.path+' '+industry?.description+' '+industry?.label).toLowerCase().includes(q))&&!INDUSTRY_TEMPLATE_CATALOG.some(t=>String(t.industryId)===String(card.dataset.storeIndustrySelect)&&storeTemplateMatches(t,q)));card.classList.toggle('selected',String(card.dataset.storeIndustrySelect)===String(selectedStoreIndustry))});
+ view.querySelectorAll('[data-store-industry-select]').forEach(card=>{const industry=storeIndustryById.get(String(card.dataset.storeIndustrySelect));const show=card.dataset.storeGroup===selectedStoreGroup;card.hidden=!show||(!!q&&!((industry?.path+' '+industry?.description+' '+industry?.label).toLowerCase().includes(q))&&!INDUSTRY_TEMPLATE_CATALOG.some(t=>String(t.industryId)===String(card.dataset.storeIndustrySelect)&&storeTemplateMatches(t,q)));card.classList.toggle('selected',String(card.dataset.storeIndustrySelect)===String(selectedStoreIndustry))});
  const agentGrid=document.getElementById('storeAgentGrid');
  if(agentGrid&&selectedStoreIndustry&&agentGrid.dataset.loadedIndustry!==String(selectedStoreIndustry)){
   const matchingTemplates=INDUSTRY_TEMPLATE_CATALOG.filter(t=>String(t.industryId)===String(selectedStoreIndustry));
