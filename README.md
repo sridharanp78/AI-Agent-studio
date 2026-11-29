@@ -129,3 +129,17 @@ Set `DATABASE_URL` on the backend service to enable PostgreSQL persistence. On f
 ## Deployment verification and recovery
 For the production service, confirm that Render is tracking the `main` branch of this repository and that automatic deploys are enabled for commits. After each push, check the Render Events and Deploys pages and confirm the deployed commit SHA matches the latest commit on `main`; a successful build alone is not sufficient. The application startup checks run `node --check server.js` and `node scripts/check-inline-js.mjs` before `npm start`. After the deploy becomes live, verify `GET /api/health` and inspect the service logs for startup errors. If a commit does not produce a deploy event, check the Git provider connection and Render webhook delivery before retrying; do not create repeated manual deploys while automatic deploys are enabled.
 
+## Oracle Fusion Agent Store collection
+
+The Agent Store includes a curated set of adapted workflow blueprints sourced from Oracle's [Fusion AI Agent Studio sample repository](https://github.com/oracle/fusion-ai-studio/tree/release-26D) (`release-26D`):
+
+- Finance: Ledger Context Switch and Ledger Close Orchestrator
+- Supply Chain: Inventory Valuation Advisor
+- Procurement: Purchase Order Status Insights and Purchase Agreement Status Insights
+- Human Resources: Team Compensation Summary
+
+The catalog is stored in `oracle-fusion-agent-store.js` and rendered inside the existing Agent Store. Each entry preserves Oracle node payloads, source workflow references, graph connections, and attribution. Users can import a sample into the shared workflow editor or create an Agent draft with the workflow attached.
+
+Oracle Business Object and Oracle Workflow nodes are represented explicitly in the editor. Local workflow previews simulate these external calls; they do not connect to an Oracle Fusion tenant. Configure an authorized Oracle Fusion environment, business objects, and credentials before production execution.
+
+Adapted samples retain attribution to Oracle and are distributed under the [Universal Permissive License (UPL) 1.0](https://oss.oracle.com/licenses/upl/). See the source repository for the original workflow files and product-specific requirements.
