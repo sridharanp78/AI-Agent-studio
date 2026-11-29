@@ -2009,7 +2009,7 @@ function storeTemplateWorkflowData(template){
   nodes.forEach(n=>{byId.set(String(n.id),String(n.id));if(n.name)byName.set(String(n.name),String(n.id))});
   const resolve=v=>{const raw=typeof v==='object'&&v?v.id??v.node??v.name:v;return byId.get(String(raw))||byName.get(String(raw))||String(raw??'')};
   let links=[];
-  const edgeSource=Array.isArray(source.links)?source.links:Array.isArray(source.edges)?source.edges:null;
+  const edgeSource=Array.isArray(source.links)&&source.links.length?source.links:Array.isArray(source.edges)&&source.edges.length?source.edges:null;
   if(edgeSource){
    links=edgeSource.map(e=>({...e,from:resolve(e.from??e.source?.id??e.source??e.sourceNode??''),to:resolve(e.to??e.target?.id??e.target??e.targetNode??'')}));
   }else if(source.connections&&typeof source.connections==='object'){
