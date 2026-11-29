@@ -2492,7 +2492,7 @@ function persistWorkflow(){const c=document.getElementById('canvas');if(!c)retur
  source.forEach(n=>{
   const outcomes=n?.outcomes&&typeof n.outcomes==='object'?Object.entries(n.outcomes):[];
   const sourceId=String(n.id??'');
-  const isSwitch=String(n.type||'').toUpperCase()==='SWITCH',isIf=String(n.type||'').toUpperCase()==='IF';
+  const oracleOutcomeType=String(n.type||'').toUpperCase(),isSwitch=oracleOutcomeType==='SWITCH',isIf=oracleOutcomeType==='IF'||oracleOutcomeType==='CONDITION';
   let branchCount=0;
   outcomes.forEach(([outcome,target])=>{
    const to=String(target??'');
