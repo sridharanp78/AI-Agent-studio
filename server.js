@@ -385,6 +385,27 @@ async function executeWorkflow(body) {
   const finished = Date.now(), blocked = steps.some(x => x.status === "blocked"), completed = steps.filter(x => x.status === "completed").length;
   return { id: randomUUID(), status: blocked ? "blocked" : "completed", steps: completed, duration: finished - started, createdAt: new Date(finished).toISOString(), stepRecords: steps, outputs: Object.fromEntries(outputs), message: blocked ? "Execution stopped at an unconfigured tool node." : "Workflow completed." };
 }
+function studioWorkflowDataFromN8n(workflow) {
+  const aliases = { manualTrigger:"Manual Trigger", webhook:"Webhook", scheduleTrigger:"Schedule Trigger", formTrigger:"Form Trigger", if:"IF", switch:"Switch", merge:"Merge", splitInBatches:"Loop Over Items", wait:"Wait", code:"Code", set:"Edit Fields (Set)", httpRequest:"HTTP Request", googleSheets:"Google Sheets", googleDrive:"Google Drive", gmail:"Gmail", slack:"Slack", agent:"AI Agent", lmChatOpenAi:"OpenAI Chat Model", chainLlm:"Basic LLM Chain", memoryBufferWindow:"Window Buffer Memory", toolCalculator:"Calculator Tool", mcpClientTool:"MCP Client" };
+  const nodes = (workflow.nodes || []).map((node, index) => {
+    const rawType = String(node.type || "n8n-nodes-base.noOp"), leaf = rawType.split(".").pop();
+    const type = aliases[leaf] || leaf.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/^./, value => value.toUpperCase());
+    return { id: String(node.id || node.name || "node-" + index), type, title: String(node.name || type), detail: String(node.notes || rawType), left: (Number(node.position?.[0]) || 0) + "px", top: (Number(node.position?.[1]) || 0) + "px", n8n: node };
+  });
+  const ids = new Map(nodes.map(node => [node.n8n.name, node.id])), links = [];
+  for (const [from, types] of Object.entries(workflow.connections || {})) {
+    for (const [connectionType, groups] of Object.entries(types || {})) {
+      (groups || []).forEach((targets, outputIndex) => (targets || []).forEach(target => {
+        const source = nodes.find(node => node.n8n.name === from), to = ids.get(target.node);
+        if (!source || !to) return;
+        const branch = connectionType === "main" && source.type === "IF" ? (outputIndex === 0 ? "true" : "false") : connectionType === "main" && source.type === "Switch" ? (outputIndex === 0 ? "case-1" : outputIndex === 1 ? "case-2" : "default") : "";
+        links.push({ from: source.id, to, outputIndex, connectionType, ...(branch ? { branch } : {}) });
+      }));
+    }
+  }
+  return { nodes, links, groups: [], n8nWorkflow: workflow };
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const pathname = url.pathname;
@@ -502,6 +523,10 @@ async function handle(req, res) {
       if (body.kind !== undefined) workflow.kind = safeString(body.kind, 30);
       if (body.agentId !== undefined) workflow.agentId = safeString(body.agentId, 120);
       if (body.templateKey !== undefined) workflow.templateKey = safeString(body.templateKey, 240);
+      if (workflow.kind === "agent" && workflow.agentId && workflow.n8nWorkflow) {
+        const agent = db.agents.find(item => String(item.id) === String(workflow.agentId));
+        if (agent) { agent.workflowData = studioWorkflowDataFromN8n(workflow.n8nWorkflow); agent.updatedAt = now; }
+      }
       workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
     }
     if (workflowMatch && req.method === "DELETE") {
