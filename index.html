@@ -2857,12 +2857,21 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
     const agent=agents.find(a=>String(a.id)===String(meta.agentId));
     if(agent)deleteAgentWorkflowEntry(agent,String(meta.workflowId));
     else{const map=readAgentWorkflowMap();map[String(meta.agentId)]={deleted:true,updatedAt:now};localStorage.setItem(AGENT_WORKFLOWS_KEY,JSON.stringify(map));localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(getWorkflowItems().filter(x=>String(x.id)!==String(meta.workflowId))))}
-    fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'}).catch(()=>{});
-    if(agent)fetch('/api/agents/'+encodeURIComponent(meta.agentId),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:agent.workflowData||{nodes:[],links:[],groups:[]}})}).catch(()=>{});
+    try{
+     const removeResponse=await fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'});
+     if(!removeResponse.ok&&removeResponse.status!==404)throw new Error('Workflow delete returned HTTP '+removeResponse.status);
+     if(agent){
+      const agentResponse=await fetch('/api/agents/'+encodeURIComponent(meta.agentId),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:agent.workflowData||{nodes:[],links:[],groups:[]}})});
+      if(!agentResponse.ok)throw new Error('Agent update returned HTTP '+agentResponse.status);
+     }
+    }catch(error){console.error('Agent workflow delete sync failed',error);toast('The workflow was removed from this browser, but server sync failed. Keep this page open and retry.');return;}
    }else if(meta.kind==='store'&&meta.templateKey){
     const map=readStoreWorkflowMap();delete map[String(meta.templateKey)];localStorage.setItem('ai-studio-store-workflows-v1',JSON.stringify(map));
     localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(getWorkflowItems().filter(x=>String(x.id)!==String(meta.workflowId))));
-    fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'}).catch(()=>{});
+    try{
+     const removeResponse=await fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'DELETE'});
+     if(!removeResponse.ok&&removeResponse.status!==404)throw new Error('Store workflow delete returned HTTP '+removeResponse.status);
+    }catch(error){console.error('Store workflow delete sync failed',error);toast('The Store workflow reset locally, but server sync failed. Keep this page open and retry.');return;}
     activeStoreTemplateKey=String(meta.templateKey);
    }
    localStorage.removeItem('ai-studio-n8n-editor-result');localStorage.removeItem('ai-studio-n8n-editor-meta');
