@@ -2848,7 +2848,7 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(existing?items.map(x=>x.id===id?item:x):[item,...items]));
   launchN8nEditor(data,{kind:'store',templateKey:key,workflowId:id,name:item.name,returnPage:'store-agent-detail'});
  };
- function consumeEditorResult(){
+ async function consumeEditorResult(){
   const raw=localStorage.getItem('ai-studio-n8n-editor-result');if(!raw)return;
   const result=safeJson(raw,null);if(!result?.workflow?.nodes||!result?.meta)return;
   const {meta,workflow}=result,now=new Date().toISOString();
@@ -2883,15 +2883,25 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   const items=getWorkflowItems(),existing=items.find(x=>String(x.id)===String(meta.workflowId)),item={...(existing||{}),id:String(meta.workflowId),...(meta.agentId?{agentId:String(meta.agentId)}:{}),name:workflow.name||meta.name||'Workflow',data,updatedAt:now,createdAt:existing?.createdAt||now};
   localStorage.setItem(WORKFLOW_COLLECTION_KEY,JSON.stringify(existing?items.map(x=>String(x.id)===String(meta.workflowId)?item:x):[item,...items]));
   const backendPayload={name:item.name,nodes:data.nodes,links:data.links,connections:workflow.connections||{},n8nWorkflow:workflow,data,kind:meta.kind,agentId:meta.agentId||'',templateKey:meta.templateKey||''};
-  fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(backendPayload)}).catch(error=>console.warn('Workflow backend save unavailable',error));
-  if(meta.kind==='agent'&&meta.agentId)fetch('/api/agents/'+encodeURIComponent(meta.agentId),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:data})}).catch(error=>console.warn('Agent workflow backend save unavailable',error));
+  try{
+   const workflowResponse=await fetch('/api/workflows/'+encodeURIComponent(meta.workflowId),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(backendPayload)});
+   if(!workflowResponse.ok)throw new Error('Workflow save returned HTTP '+workflowResponse.status);
+   if(meta.kind==='agent'&&meta.agentId){
+    const agentResponse=await fetch('/api/agents/'+encodeURIComponent(meta.agentId),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:data})});
+    if(!agentResponse.ok)throw new Error('Agent workflow sync returned HTTP '+agentResponse.status);
+   }
+  }catch(error){
+   console.error('Workflow backend save unavailable',error);
+   toast('Workflow is saved in this browser, but server sync failed. Keep this page open and retry before switching devices.');
+   return;
+  }
   activeWorkflowId=String(meta.workflowId);localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
   localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
   localStorage.removeItem('ai-studio-n8n-editor-result');localStorage.removeItem('ai-studio-n8n-editor-meta');
   if(meta.kind==='agent'){selectedAgentId=String(meta.agentId);render('agent-detail');toast('n8n workflow saved to this agent.')}
   else if(meta.kind==='store'){render('store-agent-detail');toast('n8n workflow saved to this Agent Store blueprint.')}
  }
- try{consumeEditorResult()}catch(error){console.error('Could not import edited n8n workflow',error);toast('Workflow return data could not be loaded. Your n8n editor copy remains saved.')}
+ consumeEditorResult().catch(error=>{console.error('Could not import edited n8n workflow',error);toast('Workflow return data could not be loaded. Your n8n editor copy remains saved.')});
 })();
 </script>
 
