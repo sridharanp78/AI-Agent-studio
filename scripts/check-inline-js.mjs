@@ -5,14 +5,14 @@ const files = ["index.html", "n8n-workflow-editor.html"];
 let checked = 0;
 for (const file of files) {
   const html = await readFile(new URL("../" + file, import.meta.url), "utf8");
-  const tags = html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi);
+  const tags = html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi);
   let index = 0;
   for (const match of tags) {
     index += 1;
-    const src = (match[1].match(/\\bsrc=["']([^"']+)["']/i) || [])[1];
+    const src = (match[1].match(/\bsrc=["']([^"']+)["']/i) || [])[1];
     if (src) {
-      if (/^(?:https?:)?\\/\\//i.test(src) || !src.startsWith("/")) continue;
-      const localPath = src.split("?")[0].replace(/^\\/+/, "");
+      if (/^(?:https?:)?\/\//i.test(src) || !src.startsWith("/")) continue;
+      const localPath = src.split("?")[0].replace(/^\/+/, "");
       const source = await readFile(new URL("../" + localPath, import.meta.url), "utf8");
       new vm.Script(source, { filename: localPath });
       checked += 1;
