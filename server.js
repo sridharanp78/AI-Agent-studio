@@ -378,7 +378,7 @@ async function executeWorkflow(body) {
   for (const id of order) {
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
-    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edge = mainLinks.find(l => String(l.from) === parent && String(l.to) === id); return !edge?.branch || String(conditions.get(parent)) === edge.branch; })());
+    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainLinks.filter(link => String(link.from) === parent && String(link.to) === id); return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
     if (parents.length && !active.length) { steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status: "skipped", duration: 0 }); continue; }
     const inputItems = active.length ? active.map(parent => ({ node: safeString(byId.get(parent).title, 120) || parent, data: outputs.get(parent) })) : [{ node: "workflow input", data: { payload: input } }];
     const context = inputItems.reduce((all, item) => Object.assign(all, getContext(item.data)), {});
