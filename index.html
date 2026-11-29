@@ -2031,7 +2031,7 @@ function blueprintGraphMarkup(nodes,links,mode){
   const valid=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   const minX=Math.min(...valid.map(p=>p.x)),maxX=Math.max(...valid.map(p=>p.x));
   const minY=Math.min(...valid.map(p=>p.y)),maxY=Math.max(...valid.map(p=>p.y));
-  const sx=mini?.82:1.28,sy=mini?.5:.92;
+  const sx=mini ? 0.82 : 1.28,sy=mini ? 0.5 : 0.92;
   list.forEach((n,i)=>{const p=oraclePoints[i];if(Number.isFinite(p.x)&&Number.isFinite(p.y))pos[i]={x:margin+(p.x-minX)*sx,y:margin+(p.y-minY)*sy}});
   const endIds=new Set(ids.filter(id=>id.toLowerCase()==='end'));
   endIds.forEach(id=>{
@@ -2059,7 +2059,7 @@ function blueprintGraphMarkup(nodes,links,mode){
   const forward=t.x>=p.x+nodeW+8;
   let d;
   if(forward){const x1=p.x+nodeW,y1=p.y+nodeH/2,x2=t.x,y2=t.y+nodeH/2,curve=Math.max(30,(x2-x1)*.42);d='M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2}
-  else{const down=t.y>=p.y+nodeH/2,x1=p.x+nodeW/2,y1=down?p.y+nodeH:x1,y2=down?t.y:t.y+nodeH,x2=t.x+nodeW/2,curve=Math.max(28,Math.abs(y2-y1)*.38);d='M '+x1+' '+y1+' C '+x1+' '+(y1+(down?curve:-curve))+', '+x2+' '+(y2-(down?curve:-curve))+', '+x2+' '+y2}
+  else{const down=t.y>=p.y+nodeH/2,x1=p.x+nodeW/2,y1=down?p.y+nodeH:p.y,y2=down?t.y:t.y+nodeH,x2=t.x+nodeW/2,curve=Math.max(28,Math.abs(y2-y1)*.38);d='M '+x1+' '+y1+' C '+x1+' '+(y1+(down?curve:-curve))+', '+x2+' '+(y2-(down?curve:-curve))+', '+x2+' '+y2}
   const stroke=branch==='true'?'#299b68':branch==='false'?'#d78a43':'#8a79bd';
   const label=branch||String(e.oracleOutcome||'');
   return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+(mini?2.2:2.8)+'" stroke-linecap="round" marker-end="url(#blueprintArrow-'+mode+')"/>'+(label?'<text x="'+((p.x+t.x+nodeW)/2)+'" y="'+((p.y+t.y+nodeH)/2-7)+'" class="blueprint-edge-label">'+escapeHtml(label.toUpperCase())+'</text>':'');
