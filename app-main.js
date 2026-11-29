@@ -173,15 +173,17 @@ function blueprintGraphMarkup(nodes,links,mode){
  const mini=mode==='mini',nodeW=mini?112:220,nodeH=mini?86:170,margin=24;
  const ids=list.map((n,i)=>String(n.id??n.nodeId??i)),index=new Map(ids.map((id,i)=>[id,i]));
  const oraclePoints=list.map(n=>({x:Number(n.oracleNode?.diagram?.x),y:Number(n.oracleNode?.diagram?.y)}));
- const hasOracleLayout=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length>=Math.max(3,Math.ceil(list.length*.7));
+ const validOracleCount=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length;
+ const hasOracleLayout=validOracleCount>=Math.max(1,Math.ceil(list.length*.7));
  const pos=ids.map((id,i)=>({x:0,y:0}));
  let width=0,height=0;
- if(hasOracleLayout&&!mini){
+ if(hasOracleLayout){
   const valid=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   const minX=Math.min(...valid.map(p=>p.x)),maxX=Math.max(...valid.map(p=>p.x));
   const minY=Math.min(...valid.map(p=>p.y)),maxY=Math.max(...valid.map(p=>p.y));
-  const sx=mini ? 0.82 : 1.28,sy=mini ? 0.5 : 0.92;
-  list.forEach((n,i)=>{const p=oraclePoints[i];if(Number.isFinite(p.x)&&Number.isFinite(p.y))pos[i]={x:margin+(p.x-minX)*sx,y:margin+(p.y-minY)*sy}});
+  const sx=mini ? 0.58 : 1.28,sy=mini ? 0.58 : 0.92;
+  let fallbackRow=0;
+  list.forEach((n,i)=>{const p=oraclePoints[i];if(Number.isFinite(p.x)&&Number.isFinite(p.y))pos[i]={x:margin+(p.x-minX)*sx,y:margin+(p.y-minY)*sy};else pos[i]={x:margin+(maxX-minX)*sx+nodeW+28,y:margin+fallbackRow++*(nodeH+18)}});
   const endIds=new Set(ids.filter(id=>id.toLowerCase()==='end'));
   endIds.forEach(id=>{
    const i=index.get(id),incoming=edges.filter(e=>String(e.to)===id).map(e=>pos[index.get(String(e.from))]).filter(Boolean);
