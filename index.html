@@ -1809,6 +1809,32 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 @media(max-width:1000px){.oracle-fusion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.oracle-fusion-stage{padding:14px}.oracle-fusion-grid{grid-template-columns:1fr}}
 </style>
+<style id="oracle-workflow-node-language">
+/* Oracle-inspired workflow diagram language, scoped to Store and Agent blueprint previews. */
+.blueprint-graph .store-mini-node,.blueprint-graph .template-flow-node{
+ border:1px solid #dfe4ed!important;border-left:3px solid #8a79bd!important;border-radius:9px!important;
+ background:#fff!important;color:#263248!important;box-shadow:0 3px 12px rgba(34,45,68,.07)!important;
+}
+.blueprint-graph .store-mini-node.trigger,.blueprint-graph .template-flow-node.trigger{border-left-color:#d97750!important}
+.blueprint-graph .store-mini-node.logic,.blueprint-graph .template-flow-node.logic{border-left-color:#d5a33f!important}
+.blueprint-graph .store-mini-node.ai,.blueprint-graph .template-flow-node.ai{border-left-color:#8a79bd!important}
+.blueprint-graph .store-mini-node.app,.blueprint-graph .template-flow-node.app{border-left-color:#4c91b8!important}
+.blueprint-graph .store-mini-node.data,.blueprint-graph .template-flow-node.data{border-left-color:#4f9a78!important}
+.blueprint-graph .store-mini-node-icon,.blueprint-graph .template-flow-node-icon{
+ display:grid!important;place-items:center!important;width:34px!important;height:34px!important;
+ margin:0 0 7px!important;border:1px solid #e5e8f0!important;border-radius:8px!important;
+ background:#f0edfb!important;color:#6956ac!important;font-size:18px!important;
+}
+.blueprint-graph .store-mini-node.trigger .store-mini-node-icon,.blueprint-graph .template-flow-node.trigger .template-flow-node-icon{background:#fff1eb!important;color:#c76543!important}
+.blueprint-graph .store-mini-node.logic .store-mini-node-icon,.blueprint-graph .template-flow-node.logic .template-flow-node-icon{background:#fff7e7!important;color:#a77a27!important}
+.blueprint-graph .store-mini-node.app .store-mini-node-icon,.blueprint-graph .template-flow-node.app .template-flow-node-icon{background:#edf5fb!important;color:#397fa6!important}
+.blueprint-graph .store-mini-node.data .store-mini-node-icon,.blueprint-graph .template-flow-node.data .template-flow-node-icon{background:#edf7f0!important;color:#42815f!important}
+.blueprint-graph .store-mini-node b,.blueprint-graph .template-flow-node b{color:#263248!important;font-size:11px!important;line-height:1.35!important;white-space:normal!important}
+.blueprint-graph .store-mini-node small,.blueprint-graph .template-flow-node small,.blueprint-graph .template-flow-node-kind{color:#718096!important;font-size:9px!important;line-height:1.35!important}
+.blueprint-graph .store-mini-port{width:8px!important;height:8px!important;border:2px solid #8a79bd!important;background:#fff!important}
+.blueprint-graph-links path{stroke-linecap:round!important;stroke-linejoin:round!important}
+.blueprint-graph .blueprint-edge-label{fill:#56627a!important;font-size:9px!important;font-weight:700!important}
+</style>
 </head>
 <body><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo">✦</div><span>AI Studio</span></div>
