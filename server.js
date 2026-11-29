@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -97,7 +98,17 @@ async function staticFile(req, res, pathname) {
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) return json(res, 403, { error: "Forbidden" });
   try {
     const body = await readFile(file);
-    res.writeHead(200, { "content-type": mime(file), "x-content-type-options": "nosniff" });
+    const headers = { "content-type": mime(file), "x-content-type-options": "nosniff", "cache-control": "public, max-age=300", "vary": "Accept-Encoding" };
+    const acceptsGzip = /(?:^|,)\\s*gzip\\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
+    if (acceptsGzip && body.length >= 1024 && ![".png", ".jpg", ".jpeg", ".ico"].includes(path.extname(file).toLowerCase())) {
+      const compressed = gzipSync(body, { level: 6 });
+      headers["content-encoding"] = "gzip";
+      headers["content-length"] = compressed.length;
+      res.writeHead(200, headers);
+      return res.end(compressed);
+    }
+    headers["content-length"] = body.length;
+    res.writeHead(200, headers);
     res.end(body);
   } catch { json(res, 404, { error: "Not found" }); }
 }
