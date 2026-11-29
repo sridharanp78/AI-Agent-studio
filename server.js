@@ -535,7 +535,14 @@ async function handle(req, res) {
       if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
       if (body.connections !== undefined) workflow.connections = body.connections && typeof body.connections === "object" ? body.connections : {};
       if (body.n8nWorkflow !== undefined) workflow.n8nWorkflow = body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null;
-      if (body.data !== undefined) workflow.data = body.data && typeof body.data === "object" ? body.data : null;
+      if (body.data !== undefined) {
+        workflow.data = body.data && typeof body.data === "object" ? body.data : null;
+        // A Studio save is authoritative. Clear an older n8n export unless this request
+        // explicitly includes a fresh export (or the submitted data carries one).
+        if (body.n8nWorkflow === undefined) {
+          workflow.n8nWorkflow = workflow.data?.n8nWorkflow && typeof workflow.data.n8nWorkflow === "object" ? workflow.data.n8nWorkflow : null;
+        }
+      }
       if (body.kind !== undefined) workflow.kind = safeString(body.kind, 30);
       if (body.agentId !== undefined) workflow.agentId = safeString(body.agentId, 120);
       if (body.templateKey !== undefined) workflow.templateKey = safeString(body.templateKey, 240);
