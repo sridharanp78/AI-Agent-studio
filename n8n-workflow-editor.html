@@ -463,7 +463,10 @@ function aiPorts(n){
 }
 function aiPortPoint(n,type,index,dir){
  var p=aiPorts(n),list=dir==="in"?p.inputs:p.outputs,idx=list.indexOf(type),count=list.length;
- return [n.position[0]+OX+200*(idx+1)/(count+1),n.position[1]+OY+100]
+ if(idx<0)idx=Math.max(0,Number(index)||0);
+ var x=n.position[0]+OX+(dir==="out"?200:0);
+ var y=n.position[1]+OY+32+91*(idx+1)/(count+1);
+ return [x,y]
 }
 function drawAiPorts(n,x,y){
  var p=aiPorts(n);
