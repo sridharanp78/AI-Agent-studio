@@ -2364,5 +2364,156 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
 <script id="agent-workflow-list-actions">
 (function(){const root=document.getElementById('view');if(!root||root.dataset.agentWorkflowListActions)return;root.dataset.agentWorkflowListActions='1';root.addEventListener('click',function(event){const open=event.target.closest('[data-agent-workflow-open]'),del=event.target.closest('[data-agent-workflow-delete]');if(!open&&!del)return;const id=String((open||del).dataset.agentWorkflowOpen||(open||del).dataset.agentWorkflowDelete||''),agent=agents.find(a=>String(a.id)===String(selectedAgentId)),item=getWorkflowItems().find(x=>String(x.id)===id);if(!agent||!item)return;if(open){activeWorkflowId=id;workflowLinks=Array.isArray(item.data?.links)?item.data.links:[];workflowGroups=Array.isArray(item.data?.groups)?item.data.groups:[];localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(item.data||{nodes:[],links:[]}));localStorage.setItem('ai-studio-active-workflow-id',id);render('workflows');return}if(!confirm('Delete this workflow? The agent and its other workflows will remain.'))return;deleteAgentWorkflowEntry(agent,id);if(String(activeWorkflowId)===id){localStorage.removeItem(WORKFLOW_STORAGE_KEY);localStorage.removeItem('ai-studio-active-workflow-id')}render('agent-detail');toast('Workflow deleted')},true)})();
 </script>
+
+<style id="agent-workflow-reliability-styles">
+#canvas .node{z-index:5!important;pointer-events:auto!important;touch-action:pan-x pan-y}
+#canvas .node-input-port,#canvas .node-output-port,#canvas .node-ai-input-port,#canvas .node-ai-output-port{position:absolute!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:100!important;width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;border:2px solid #f0a17c!important;border-radius:50%!important;background:#241c20!important;color:#fff!important;box-shadow:0 0 0 3px #10141d,0 2px 10px #0009!important;cursor:crosshair!important;transform:none!important}
+#canvas .node-input-port{left:-12px!important;top:calc(50% - 11px)!important}
+#canvas .node-output-port{right:-12px!important;left:auto!important}
+#canvas .node-ai-output-port{right:26px!important;bottom:-12px!important;top:auto!important}
+#canvas .node-ai-input-port{top:auto!important;bottom:-12px!important;left:20px!important;width:auto!important;min-width:48px!important;height:22px!important;border-radius:7px!important;padding:0 6px!important;font-size:9px!important}
+#canvas .node.connection-target-candidate .node-input-port,#canvas .node.connection-target-candidate .node-ai-input-port{background:#287b5b!important;border-color:#75e2ad!important;transform:scale(1.12)!important}
+#canvas .node.connection-source{outline:2px solid #a58cff!important;outline-offset:4px}
+#canvas .workflow-links{z-index:3!important;overflow:visible!important}
+#canvas .workflow-links path{pointer-events:stroke!important}
+#canvas .node-multi-selected{outline:2px solid #a58cff!important;outline-offset:3px}
+</style>
+<script id="agent-workflow-reliability-hotfix">
+(function(){
+ if(window.__agentWorkflowReliabilityHotfix)return;
+ window.__agentWorkflowReliabilityHotfix=true;
+ const viewRoot=document.getElementById('view');
+ const safeStore=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch(error){toast('Could not save workflow in this browser: '+error.message);return false}};
+ const agentSlug=id=>String(id||'agent').replace(/[^a-z0-9_-]/gi,'-');
+ function syncActiveWorkflow(data,id,name,agent){
+  const now=new Date().toISOString();
+  activeWorkflowId=String(id);
+  workflowLinks=Array.isArray(data.links)?data.links:[];
+  workflowGroups=Array.isArray(data.groups)?data.groups:[];
+  localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
+  localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
+  const items=getWorkflowItems().filter(item=>String(item.id)!==activeWorkflowId);
+  items.unshift({id:activeWorkflowId,...(agent?{agentId:String(agent.id)}:{}),name:name||'Untitled workflow',data,createdAt:now,updatedAt:now});
+  safeStore(WORKFLOW_COLLECTION_KEY,items);
+  if(agent){saveAgentWorkflow(agent.id,data,activeWorkflowId);agent.workflowData=data}
+ }
+ function createAgentWorkflow(agent){
+  if(!agent)return;
+  const id='agent-wf-'+agentSlug(agent.id)+'-'+Date.now();
+  const data={nodes:[],links:[],groups:[]};
+  syncActiveWorkflow(data,id,(agent.name||'Agent')+' · New workflow',agent);
+  selectedAgentId=String(agent.id);
+  render('workflows');
+  const name=document.getElementById('workflowName');
+  if(name)name.value=(agent.name||'Agent')+' · New workflow';
+  try{refreshWorkflowChoices()}catch(error){}
+  toast('New workflow created for '+(agent.name||'agent')+'. Add nodes from the node library.');
+ }
+ function openAgentWorkflow(id,agent){
+  const item=getWorkflowItems().find(x=>String(x.id)===String(id));
+  if(!item||!agent)return;
+  const data=item.data&&Array.isArray(item.data.nodes)?item.data:{nodes:[],links:[],groups:[]};
+  selectedAgentId=String(agent.id);
+  activeWorkflowId=String(item.id);
+  workflowLinks=Array.isArray(data.links)?data.links:[];
+  workflowGroups=Array.isArray(data.groups)?data.groups:[];
+  localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
+  localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
+  render('workflows');
+  const name=document.getElementById('workflowName');
+  if(name)name.value=item.name||'Untitled workflow';
+  toast('Agent workflow opened in the visual editor.');
+ }
+ function removeAgentWorkflow(id,agent){
+  if(!agent)return;
+  const item=getWorkflowItems().find(x=>String(x.id)===String(id));
+  if(!item)return;
+  if(!window.confirm('Delete this workflow? The agent and its other workflows will remain.'))return;
+  deleteAgentWorkflowEntry(agent,String(id));
+  if(String(activeWorkflowId)===String(id)){
+   localStorage.removeItem(WORKFLOW_STORAGE_KEY);
+   localStorage.removeItem('ai-studio-active-workflow-id');
+   activeWorkflowId='default';
+  }
+  render('agent-detail');
+  toast('Workflow deleted. The agent was kept.');
+ }
+ function createStandaloneWorkflow(){
+  const now=new Date().toISOString(),id='wf-'+Date.now(),data={nodes:[],links:[],groups:[]};
+  syncActiveWorkflow(data,id,'Untitled workflow',null);
+  render('workflows');
+  const name=document.getElementById('workflowName');
+  if(name)name.value='Untitled workflow';
+  try{refreshWorkflowChoices()}catch(error){}
+  toast('New workflow created. Add nodes to begin.');
+ }
+ function handleWorkflowDelete(){
+  const id=String(activeWorkflowId||'');
+  const item=getWorkflowItems().find(x=>String(x.id)===id);
+  const agent=item?.agentId?agents.find(a=>String(a.id)===String(item.agentId)):agents.find(a=>'agent-wf-'+agentSlug(a.id)===id);
+  if(agent&&id.startsWith('agent-wf-')){removeAgentWorkflow(id,agent);return}
+  if(id.startsWith('store-wf-')){
+   if(!window.confirm('Reset this Agent Store workflow to its original template?'))return;
+   const key=String(activeStoreTemplateKey||localStorage.getItem('ai-studio-active-store-template-key')||'');
+   const map=readStoreWorkflowMap();delete map[key];safeStore('ai-studio-store-workflows-v1',map);
+   localStorage.removeItem(WORKFLOW_STORAGE_KEY);localStorage.removeItem('ai-studio-active-workflow-id');
+   activeWorkflowId='default';render('store-agent-detail');toast('Agent Store workflow reset to its original blueprint.');return;
+  }
+  if(!window.confirm('Delete this workflow?'))return;
+  safeStore(WORKFLOW_COLLECTION_KEY,getWorkflowItems().filter(x=>String(x.id)!==id));
+  localStorage.removeItem(WORKFLOW_STORAGE_KEY);localStorage.removeItem('ai-studio-active-workflow-id');
+  activeWorkflowId='default';workflowLinks=[];workflowGroups=[];render('workflows');toast('Workflow deleted.');
+ }
+ function addPaletteNode(type){
+  const canvas=document.getElementById('canvas');if(!canvas)return;
+  const existing=[...canvas.querySelectorAll('.node')],width=220,gap=76,columns=Math.max(1,Math.floor((canvas.clientWidth-48)/(width+gap))),slot=existing.length;
+  const left=24+(slot%columns)*(width+gap),top=24+Math.floor(slot/columns)*190;
+  const node=document.createElement('div');node.className='node';node.dataset.nodeId='node-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  node.style.left=left+'px';node.style.top=top+'px';canvas.style.minHeight=Math.max(620,top+190)+'px';
+  const help={'Manual Trigger':'Start this workflow manually.','Webhook':'Receive an HTTP request.','Schedule Trigger':'Start on a recurring schedule.','IF':'Route items through true and false outputs.','Switch':'Route items across multiple cases.','Merge':'Combine incoming branches.','Loop Over Items':'Process incoming items in batches.','Wait':'Pause until a time or event.','Code':'Run code against incoming data.','AI Agent':'Run an AI agent with connected model, memory and tools.','OpenAI Chat Model':'Provide a language model connection.','Gmail':'Read, send and manage email.','Google Sheets':'Read and write spreadsheet rows.','Slack':'Send messages to Slack.','HTTP Request':'Call an HTTP endpoint.'};
+  const detail=help[type]||('Configure '+type+' operation and credentials.');
+  node.innerHTML='<div class="node-type">'+escapeHtml(type)+'</div><b>'+escapeHtml(type)+'</b><small>'+escapeHtml(detail)+'</small>';
+  attachWorkflowNodeHover(node,type,type,detail);canvas.appendChild(node);makeDraggable(node);
+  node.addEventListener('click',event=>{if(event.target.closest('button'))return;chooseWorkflowNode(node);selectWorkflowNode(node,event)});
+  try{selectWorkflowNode(node,{})}catch(error){}
+  persistWorkflow();drawWorkflowLinks();refreshWorkflowReadiness();
+  toast(type+' node added. Drag it or connect its output socket to another node.');
+ }
+ document.addEventListener('click',function(event){
+  const target=event.target.closest('button,[data-node]');
+  if(!target)return;
+  const build=target.closest('[data-agent-detail-build]');
+  const openDetail=target.closest('[data-agent-detail-workflow]');
+  const open=target.closest('[data-agent-workflow-open]');
+  const del=target.closest('[data-agent-workflow-delete]');
+  const deletePrimary=target.closest('[data-agent-detail-delete-workflow]');
+  const newWorkflow=target.closest('[data-action="new-workflow"]');
+  const deleteCurrent=target.closest('[data-workflow-delete]');
+  const palette=target.closest('[data-node]');
+  if(build||openDetail||open||del||deletePrimary||newWorkflow||deleteCurrent||palette){
+   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  }else return;
+  if(build){const agent=agents.find(a=>String(a.id)===String(selectedAgentId));createAgentWorkflow(agent);return}
+  if(openDetail){const agent=agents.find(a=>String(a.id)===String(selectedAgentId));if(!agent)return;const items=getWorkflowItems().filter(x=>String(x.agentId||'')===String(agent.id));if(items.length){const current=items.find(x=>String(x.id)===String(readAgentWorkflowMap()[String(agent.id)]?.workflowId))||items[0];openAgentWorkflow(current.id,agent)}else createAgentWorkflow(agent);return}
+  if(open){const agent=agents.find(a=>String(a.id)===String(selectedAgentId));openAgentWorkflow(open.dataset.agentWorkflowOpen,agent);return}
+  if(del){const agent=agents.find(a=>String(a.id)===String(selectedAgentId));removeAgentWorkflow(del.dataset.agentWorkflowDelete,agent);return}
+  if(deletePrimary){const agent=agents.find(a=>String(a.id)===String(selectedAgentId));if(!agent)return;const map=readAgentWorkflowMap(),id=map[String(agent.id)]?.workflowId||'agent-wf-'+agentSlug(agent.id);removeAgentWorkflow(id,agent);return}
+  if(newWorkflow){
+   const currentItem=getWorkflowItems().find(x=>String(x.id)===String(activeWorkflowId));
+   const agent=currentItem?.agentId?agents.find(a=>String(a.id)===String(currentItem.agentId)):String(activeWorkflowId).startsWith('agent-wf-')?agents.find(a=>'agent-wf-'+agentSlug(a.id)===String(activeWorkflowId).split('-').slice(0,3).join('-')):null;
+   if(agent)createAgentWorkflow(agent);else createStandaloneWorkflow();return;
+  }
+  if(deleteCurrent){handleWorkflowDelete();return}
+  if(palette){addPaletteNode(palette.dataset.node);return}
+ },true);
+ document.addEventListener('keydown',function(event){
+  if(!document.getElementById('canvas')||!['Delete','Backspace'].includes(event.key)||event.target.matches('input,textarea,select,[contenteditable="true"]'))return;
+  const selected=window.selectedWorkflowNodes instanceof Set?Array.from(window.selectedWorkflowNodes):[];
+  if(selected.length){event.preventDefault();selected.forEach(node=>{const id=String(node.dataset.nodeId);workflowLinks=workflowLinks.filter(link=>String(link.from)!==id&&String(link.to)!==id);node.remove()});window.selectedWorkflowNodes.clear();window.__workflowSelection=window.selectedWorkflowNodes;selectedWorkflowNode=null;selectedWorkflowLink=null;persistWorkflow();drawWorkflowLinks();updateWorkflowGroupButtons();toast('Selected nodes deleted.');return}
+  if(selectedWorkflowLink){event.preventDefault();workflowLinks=workflowLinks.filter(link=>link!==selectedWorkflowLink);selectedWorkflowLink=null;persistWorkflow();drawWorkflowLinks();toast('Connection deleted.')}
+ });
+})();
+</script>
+
 </body></html>
 
