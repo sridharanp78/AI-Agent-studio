@@ -829,7 +829,7 @@ $("ov").addEventListener("input",onEdit);$("ov").addEventListener("change",funct
 /* menu, json */
 $("bMenu").onclick=function(e){e.stopPropagation();$("menu").hidden=!$("menu").hidden};
 document.addEventListener("click",function(e){if(!e.target.closest(".menu"))$("menu").hidden=true});
-$("bSave").onclick=function(){save();var b=$("bSave");b.textContent="Saved";setTimeout(function(){b.textContent="Save"},1200)};
+$("bSave").onclick=function(){save();var meta=null;try{meta=JSON.parse(localStorage.getItem("ai-studio-n8n-editor-meta")||"null")}catch(e){}if(meta&&CUR){fetch("/api/workflows/"+encodeURIComponent(meta.workflowId),{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({name:CUR.wf.name,nodes:CUR.wf.nodes,connections:CUR.wf.connections||{},n8nWorkflow:CUR.wf,kind:meta.kind,agentId:meta.agentId||"",templateKey:meta.templateKey||""})}).then(function(response){if(!response.ok)throw new Error("Workflow API returned "+response.status);return response.json()}).catch(function(error){console.warn("Workflow server save failed",error)})}var b=$("bSave");b.textContent="Saved";setTimeout(function(){b.textContent="Save"},1200)};
 $("mJson").onclick=function(){$("menu").hidden=true;$("md").hidden=false;$("jx").onclick()};
 function expJ(){var o={name:S.name,nodes:S.nodes,connections:S.connections,active:false};if(S.pinData)o.pinData=S.pinData;return JSON.stringify(o,null,2)}
 $("jx").onclick=function(){$("io").value=expJ();$("je").textContent=""};
