@@ -194,7 +194,8 @@ async function executeAgentNode(node, agent, input) {
   const connectedModelName = connectedModel?.model || connectedModel?.n8n?.parameters?.model || connectedModel?.n8n?.parameters?.modelName;
   const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || agent?.model || process.env.OPENAI_MODEL || "gpt-4o-mini";
   const instructions = agent?.instructions || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
-  const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(input).slice(0, 20000);
+  const taskInput = { inputs: Array.isArray(input.inputs) ? input.inputs : [], context: input.context && typeof input.context === "object" ? input.context : {} };
+  const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(taskInput).slice(0, 20000);
   const upstream = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
   const result = await upstream.json().catch(() => ({}));
   if (!upstream.ok) throw new Error(result.error?.message || "AI provider request failed with status " + upstream.status);
