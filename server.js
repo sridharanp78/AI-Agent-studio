@@ -523,6 +523,11 @@ async function handle(req, res) {
       if (body.kind !== undefined) workflow.kind = safeString(body.kind, 30);
       if (body.agentId !== undefined) workflow.agentId = safeString(body.agentId, 120);
       if (body.templateKey !== undefined) workflow.templateKey = safeString(body.templateKey, 240);
+      // The standalone n8n editor saves the canonical graph directly before returning to the parent app.
+      // Always derive the Studio representation when that request does not include a separate data object.
+      if (workflow.n8nWorkflow && (!workflow.data || body.data === undefined)) {
+        workflow.data = studioWorkflowDataFromN8n(workflow.n8nWorkflow);
+      }
       if (workflow.kind === "agent" && workflow.agentId && workflow.n8nWorkflow) {
         const agent = db.agents.find(item => String(item.id) === String(workflow.agentId));
         if (agent) { agent.workflowData = studioWorkflowDataFromN8n(workflow.n8nWorkflow); agent.updatedAt = now; }
