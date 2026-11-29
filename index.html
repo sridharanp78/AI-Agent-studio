@@ -1970,9 +1970,9 @@ function createAgentDraftFromTemplate(t,chosen){if(!t)return false;const provide
 function readStoreWorkflowMap(){try{return JSON.parse(localStorage.getItem('ai-studio-store-workflows-v1')||'{}')}catch(e){return {}}}
 function storeTemplateWorkflowData(template){
  if(!template)return null;
- const key=String(template.key),map=readStoreWorkflowMap(),saved=map[key];
- if(saved?.data&&Array.isArray(saved.data.nodes))return saved.data;
- const source=template.workflowData||template.workflowBlueprintData||template.workflow||null;
+ const key=String(template.key),map=readStoreWorkflowMap(),saved=map[key],source=template.workflowData||template.workflowBlueprintData||template.workflow||null;
+ const sourceHasN8n=!!(source&&Array.isArray(source.nodes)&&source.nodes.some(n=>String(n.type||'').includes('n8n-nodes-base.')||String(n.type||'').startsWith('@n8n/')));
+ if(saved?.data&&Array.isArray(saved.data.nodes)&&(!sourceHasN8n||saved.data.nodes.some(n=>n.n8n)))return saved.data;
  let data;
  if(source&&Array.isArray(source.nodes)){
   const aliases={
