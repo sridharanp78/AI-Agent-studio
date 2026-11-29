@@ -2090,11 +2090,20 @@ function blueprintGraphMarkup(nodes,links,mode){
   const label=branch||String(e.oracleOutcome||'');
   return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+(mini?2.2:2.8)+'" stroke-linecap="round" marker-end="url(#blueprintArrow-'+mode+')"/>'+(label?'<text x="'+((p.x+t.x+nodeW)/2)+'" y="'+((p.y+t.y+nodeH)/2-7)+'" class="blueprint-edge-label">'+escapeHtml(label.toUpperCase())+'</text>':'');
  }).join('');
+ const oracleVisuals={
+  START:{family:'trigger',icon:'⚡',label:'Start'},END:{family:'trigger',icon:'⏹',label:'End'},
+  WORKFLOW:{family:'app',icon:'▣',label:'Workflow'},CODE:{family:'transform',icon:'</>',label:'Code'},
+  CONDITION:{family:'logic',icon:'⇄',label:'Condition'},LLM:{family:'ai',icon:'✦',label:'LLM'},
+  BO_FUNCTION:{family:'app',icon:'▦',label:'Business Object'},SWITCH:{family:'logic',icon:'⑂',label:'Switch'},
+  PARALLEL:{family:'logic',icon:'⑉',label:'Parallel'},RETURN:{family:'data',icon:'↩',label:'Return'},
+  SET_FIELDS:{family:'data',icon:'☷',label:'Set Fields'},LOOP:{family:'logic',icon:'↻',label:'Loop'}
+ };
  const cards=list.map((n,i)=>{
-  const v=workflowNodeVisual(n.type||n.title||n.name||'Node'),family=v.family==='integration'?'app':v.family;
-  const cls=mini?'store-mini-node':'template-flow-node',title=n.title||n.name||n.type||'Workflow node',type=n.type||'Node',detail=n.detail||n.description||'Configured workflow step';
+  const oracleType=String(n.oracleNode?.type||'').toUpperCase(),oracleVisual=oracleVisuals[oracleType];
+  const v=oracleVisual||workflowNodeVisual(n.type||n.title||n.name||'Node'),family=v.family==='integration'?'app':v.family;
+  const cls=mini?'store-mini-node':'template-flow-node',title=n.title||n.name||n.type||'Workflow node',type=v.label||n.type||'Node',detail=n.detail||n.description||n.oracleNode?.metadata?.description||'Configured workflow step';
   const tag=mini?'div':'button',attrs=mini?'':' type="button" data-template-flow-step="'+i+'" data-node-id="'+escapeHtml(ids[i])+'" aria-label="Show explanation for workflow step '+(i+1)+': '+escapeHtml(title)+'"';
-  return '<'+tag+attrs+' class="'+cls+' '+escapeHtml(family)+'" data-blueprint-node="'+escapeHtml(ids[i])+'" style="left:'+pos[i].x+'px;top:'+pos[i].y+'px;width:'+nodeW+'px;min-height:'+nodeH+'px"><span class="store-mini-port in"></span><div class="'+(mini?'store-mini-node-icon':'template-flow-node-icon')+'">'+v.icon+'</div><span class="'+(mini?'':'template-flow-node-kind')+'">'+escapeHtml(type)+'</span><b>'+escapeHtml(title)+'</b>'+(mini?'<small>'+escapeHtml(type)+'</small>':'<small>'+escapeHtml(detail)+'</small>')+'<span class="store-mini-port out"></span></'+tag+'>';
+  return '<'+tag+attrs+' class="'+cls+' '+escapeHtml(family)+'" data-blueprint-node="'+escapeHtml(ids[i])+'" data-oracle-type="'+escapeHtml(oracleType)+'" style="left:'+pos[i].x+'px;top:'+pos[i].y+'px;width:'+nodeW+'px;min-height:'+nodeH+'px"><span class="store-mini-port in"></span><div class="'+(mini?'store-mini-node-icon':'template-flow-node-icon')+'">'+v.icon+'</div><span class="'+(mini?'':'template-flow-node-kind')+'">'+escapeHtml(type)+'</span><b>'+escapeHtml(title)+'</b>'+(mini?'<small>'+escapeHtml(type)+'</small>':'<small>'+escapeHtml(detail)+'</small>')+'<span class="store-mini-port out"></span></'+tag+'>';
  }).join('');
  return '<div class="blueprint-graph '+(mini?'blueprint-graph-mini':'blueprint-graph-detail')+'" style="width:'+width+'px;height:'+height+'px"><svg class="blueprint-graph-links" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="blueprintArrow-'+mode+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#8a79bd"/></marker></defs>'+paths+'</svg>'+cards+'</div>';
 }
