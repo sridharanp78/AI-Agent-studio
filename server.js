@@ -98,7 +98,8 @@ async function staticFile(req, res, pathname) {
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) return json(res, 403, { error: "Forbidden" });
   try {
     const body = await readFile(file);
-    const headers = { "content-type": mime(file), "x-content-type-options": "nosniff", "cache-control": "public, max-age=300", "vary": "Accept-Encoding" };
+    const versionedAsset = /\\.(?:js|css)$/i.test(file) && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");
+    const headers = { "content-type": mime(file), "x-content-type-options": "nosniff", "cache-control": versionedAsset ? "public, max-age=31536000, immutable" : "public, max-age=300", "vary": "Accept-Encoding" };
     const acceptsGzip = /(?:^|,)\\s*gzip\\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
     if (acceptsGzip && body.length >= 1024 && ![".png", ".jpg", ".jpeg", ".ico"].includes(path.extname(file).toLowerCase())) {
       const compressed = gzipSync(body, { level: 6 });
