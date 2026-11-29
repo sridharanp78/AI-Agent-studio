@@ -573,7 +573,7 @@ function execStep(name){RES={};ORDER=[];execNode(name,[])}
 var KEY="n8n-cold-mail-v4",OX=60,OY=300,Z=1,S,sel=null,pend=null,drag=null,addFrom=null,vis={},ndvName=null,tab="p",vw="t",busy=0,lastTap={n:"",t:0},inTab=0,outTab=0,pinEdit=0;
 var $=function(i){return document.getElementById(i)},st=$("st"),W=$("w");
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
-function save(){if(CUR)CUR.updated=Date.now();try{localStorage.setItem("n8n-cold-mail-v5",JSON.stringify(DB))}catch(e){}}
+function save(){if(CUR)CUR.updated=Date.now();try{localStorage.setItem("n8n-cold-mail-v5",JSON.stringify(DB));var metaRaw=localStorage.getItem("ai-studio-n8n-editor-meta");if(metaRaw&&CUR&&CUR.wf){localStorage.setItem("ai-studio-n8n-editor-result",JSON.stringify({meta:JSON.parse(metaRaw),workflow:CUR.wf,savedAt:new Date().toISOString()}))}}catch(e){}}
 function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
 var DB={list:[]},CUR=null;
 function loadDB(){var o=null,f=null;try{var t=localStorage.getItem("n8n-cold-mail-v5");if(t){o=JSON.parse(t);if(o&&Array.isArray(o.list))return o}}catch(e){}try{var t4=localStorage.getItem(KEY);if(t4){var q=JSON.parse(t4);if(q&&q.nodes)f=q}}catch(e){}return{list:[{id:uid(),wf:f||clone(SEED),updated:Date.now()}]}}
@@ -967,11 +967,11 @@ $("home").addEventListener("click",function(e){
  if(t.dataset.del)delWf(id);else if(t.dataset.dup)dupWf(id);else openWf(id)});
 $("home").addEventListener("input",function(e){if(e.target.id==="hs")renderHome()});
 function openWf(id){CUR=DB.list.filter(function(x){return x.id===id})[0];if(!CUR)return;S=CUR.wf;sel=null;pend=null;RES={};vis={};closeNDV();closeNC();$("wn").value=S.name;show("ed");var overlap=false;for(var i=0;i<S.nodes.length&&!overlap;i++)for(var j=i+1;j<S.nodes.length;j++){var a=S.nodes[i].position,b=S.nodes[j].position;if(Math.abs(a[0]-b[0])<224&&Math.abs(a[1]-b[1])<124){overlap=true;break}}if(overlap)tidyLayout();else fit()}
-function goHome(){if(CUR)save();closeNDV();closeNC();$("md").hidden=true;$("menu").hidden=true;show("home");renderHome()}
+function goHome(){if(CUR)save();var meta=null;try{meta=JSON.parse(localStorage.getItem("ai-studio-n8n-editor-meta")||"null")}catch(e){}if(meta&&meta.returnUrl){location.href=meta.returnUrl;return}closeNDV();closeNC();$("md").hidden=true;$("menu").hidden=true;show("home");renderHome()}
 function createWf(){var e={id:uid(),wf:{name:wfName("My workflow"),nodes:[],connections:{}},updated:Date.now()};DB.list.unshift(e);CUR=e;save();openWf(e.id)}
 function dupWf(id){var o=DB.list.filter(function(x){return x.id===id})[0];if(!o)return;var w=clone(o.wf);w.name=wfName(o.wf.name+" copy");w.nodes.forEach(function(n){n.id=uid()});DB.list.unshift({id:uid(),wf:w,updated:Date.now()});save();if($("home").hidden)goHome();else renderHome()}
 function delWf(id){var o=DB.list.filter(function(x){return x.id===id})[0];if(!o)return;ask("Delete workflow?","“"+o.wf.name+"” and its nodes will be removed. This cannot be undone.","Delete",function(){DB.list=DB.list.filter(function(x){return x.id!==id});if(CUR===o)CUR=null;save();goHome()})}
-$("bHome").onclick=goHome;$("bStudioHome").onclick=function(){location.href="index.html#workflows"};$("wn").onchange=function(){var v=this.value.trim()||"My workflow";S.name=v;this.value=v;save()};
+$("bHome").onclick=goHome;$("bStudioHome").onclick=function(){if(CUR)save();var meta=null;try{meta=JSON.parse(localStorage.getItem("ai-studio-n8n-editor-meta")||"null")}catch(e){}location.href=meta&&meta.returnUrl?meta.returnUrl:"index.html#workflows"};$("wn").onchange=function(){var v=this.value.trim()||"My workflow";S.name=v;this.value=v;save()};
 $("mNew").onclick=function(){$("menu").hidden=true;save();createWf()};$("mDup").onclick=function(){$("menu").hidden=true;dupWf(CUR.id)};$("mDel").onclick=function(){$("menu").hidden=true;delWf(CUR.id)};
 $("empty").onclick=function(){addFrom=null;openNC()};
 function tidyLayout(){
