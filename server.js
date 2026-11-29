@@ -492,7 +492,8 @@ async function handle(req, res) {
       if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
       if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
       if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
-      if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
+      if (body.workflowData === null) agent.workflowData = null;
+      else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
       if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
       agent.updatedAt = new Date().toISOString(); await saveDB();
       return json(res, 200, { agent });
@@ -550,9 +551,18 @@ async function handle(req, res) {
       workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
     }
     if (workflowMatch && req.method === "DELETE") {
-      const before = db.workflows.length; db.workflows = db.workflows.filter(w => String(w.id) !== workflowMatch[1]);
-      if (before === db.workflows.length) return json(res, 404, { error: "Workflow not found." });
-      await saveDB(); return json(res, 200, { ok: true });
+      const removed = db.workflows.find(w => String(w.id) === workflowMatch[1]);
+      if (!removed) return json(res, 404, { error: "Workflow not found." });
+      db.workflows = db.workflows.filter(w => String(w.id) !== workflowMatch[1]);
+      if (removed.kind === "agent" && removed.agentId) {
+        const agent = db.agents.find(item => String(item.id) === String(removed.agentId));
+        if (agent) {
+          const remaining = db.workflows.filter(item => item.kind === "agent" && String(item.agentId) === String(removed.agentId)).sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))[0];
+          agent.workflowData = remaining ? (remaining.data && Array.isArray(remaining.data.nodes) ? remaining.data : remaining.n8nWorkflow ? studioWorkflowDataFromN8n(remaining.n8nWorkflow) : null) : null;
+          agent.updatedAt = new Date().toISOString();
+        }
+      }
+      await saveDB(); return json(res, 200, { ok: true, deleted: true });
     }
     if (req.method === "POST" && pathname === "/api/chat") {
       const body=await readBody(req),message=safeString(body.message,12000);
