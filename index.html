@@ -2506,12 +2506,6 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   if(deleteCurrent){handleWorkflowDelete();return}
   if(palette){addPaletteNode(palette.dataset.node);return}
  },true);
- document.addEventListener('keydown',function(event){
-  if(!document.getElementById('canvas')||!['Delete','Backspace'].includes(event.key)||event.target.matches('input,textarea,select,[contenteditable="true"]'))return;
-  const selected=window.selectedWorkflowNodes instanceof Set?Array.from(window.selectedWorkflowNodes):[];
-  if(selected.length){event.preventDefault();selected.forEach(node=>{const id=String(node.dataset.nodeId);workflowLinks=workflowLinks.filter(link=>String(link.from)!==id&&String(link.to)!==id);node.remove()});window.selectedWorkflowNodes.clear();window.__workflowSelection=window.selectedWorkflowNodes;selectedWorkflowNode=null;selectedWorkflowLink=null;persistWorkflow();drawWorkflowLinks();updateWorkflowGroupButtons();toast('Selected nodes deleted.');return}
-  if(selectedWorkflowLink){event.preventDefault();workflowLinks=workflowLinks.filter(link=>link!==selectedWorkflowLink);selectedWorkflowLink=null;persistWorkflow();drawWorkflowLinks();toast('Connection deleted.')}
- });
 })();
 </script>
 
