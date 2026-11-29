@@ -2715,7 +2715,7 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   try{refreshWorkflowChoices()}catch(error){}
   toast('New workflow created. Add nodes to begin.');
  }
- function handleWorkflowDelete(){
+ async function handleWorkflowDelete(){
   const id=String(activeWorkflowId||'');
   const item=getWorkflowItems().find(x=>String(x.id)===id);
   const agent=item?.agentId?agents.find(a=>String(a.id)===String(item.agentId)):agents.find(a=>'agent-wf-'+agentSlug(a.id)===id);
