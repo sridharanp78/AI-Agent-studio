@@ -176,7 +176,7 @@ function blueprintGraphMarkup(nodes,links,mode){
  const hasOracleLayout=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length>=Math.max(3,Math.ceil(list.length*.7));
  const pos=ids.map((id,i)=>({x:0,y:0}));
  let width=0,height=0;
- if(hasOracleLayout){
+ if(hasOracleLayout&&!mini){
   const valid=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   const minX=Math.min(...valid.map(p=>p.x)),maxX=Math.max(...valid.map(p=>p.x));
   const minY=Math.min(...valid.map(p=>p.y)),maxY=Math.max(...valid.map(p=>p.y));
