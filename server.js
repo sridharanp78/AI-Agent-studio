@@ -475,10 +475,13 @@ async function handle(req, res) {
       const agent = db.agents.find(a => a.id === agentMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
-      for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : 1000);
+      for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
+      if (body.temperature !== undefined && Number.isFinite(Number(body.temperature))) agent.temperature = Math.min(2, Math.max(0, Number(body.temperature)));
+      if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) agent.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
+      if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
       if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
       if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
-      if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && Array.isArray(body.workflowData.nodes)) agent.workflowData = body.workflowData;
+      if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
       if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
       agent.updatedAt = new Date().toISOString(); await saveDB();
       return json(res, 200, { agent });
