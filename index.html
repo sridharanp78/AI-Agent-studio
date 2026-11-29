@@ -2688,13 +2688,16 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
   launchN8nEditor(data,{kind:'agent',agentId:String(agent.id),workflowId:String(item.id),name:item.name||'Untitled workflow',returnPage:'agent-detail'});
  }
- function removeAgentWorkflow(id,agent){
+ async function removeAgentWorkflow(id,agent){
   if(!agent)return;
   const item=getWorkflowItems().find(x=>String(x.id)===String(id));
   if(!item)return;
   if(!window.confirm('Delete this workflow? The agent and its other workflows will remain.'))return;
+  try{
+   const response=await fetch('/api/workflows/'+encodeURIComponent(String(id)),{method:'DELETE'});
+   if(!response.ok&&response.status!==404)throw new Error('Workflow delete returned HTTP '+response.status);
+  }catch(error){console.error('Workflow backend delete failed',error);toast('Could not delete this workflow on the server. Nothing was removed. Please retry.');return;}
   deleteAgentWorkflowEntry(agent,String(id));
-  fetch('/api/workflows/'+encodeURIComponent(String(id)),{method:'DELETE'}).catch(error=>console.warn('Workflow backend delete unavailable',error));
   if(String(activeWorkflowId)===String(id)){
    localStorage.removeItem(WORKFLOW_STORAGE_KEY);
    localStorage.removeItem('ai-studio-active-workflow-id');
@@ -2720,11 +2723,19 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
   if(id.startsWith('store-wf-')){
    if(!window.confirm('Reset this Agent Store workflow to its original template?'))return;
    const key=String(activeStoreTemplateKey||localStorage.getItem('ai-studio-active-store-template-key')||'');
-   const map=readStoreWorkflowMap();delete map[key];safeStore('ai-studio-store-workflows-v1',map);fetch('/api/workflows/'+encodeURIComponent(id),{method:'DELETE'}).catch(error=>console.warn('Store workflow backend delete unavailable',error));
+   try{
+    const response=await fetch('/api/workflows/'+encodeURIComponent(id),{method:'DELETE'});
+    if(!response.ok&&response.status!==404)throw new Error('Store workflow delete returned HTTP '+response.status);
+   }catch(error){console.error('Store workflow backend delete failed',error);toast('Could not reset this Store workflow on the server. Nothing was removed. Please retry.');return;}
+   const map=readStoreWorkflowMap();delete map[key];safeStore('ai-studio-store-workflows-v1',map);
    localStorage.removeItem(WORKFLOW_STORAGE_KEY);localStorage.removeItem('ai-studio-active-workflow-id');
    activeWorkflowId='default';render('store-agent-detail');toast('Agent Store workflow reset to its original blueprint.');return;
   }
   if(!window.confirm('Delete this workflow?'))return;
+  try{
+   const response=await fetch('/api/workflows/'+encodeURIComponent(id),{method:'DELETE'});
+   if(!response.ok&&response.status!==404)throw new Error('Workflow delete returned HTTP '+response.status);
+  }catch(error){console.error('Workflow backend delete failed',error);toast('Could not delete this workflow on the server. Nothing was removed. Please retry.');return;}
   safeStore(WORKFLOW_COLLECTION_KEY,getWorkflowItems().filter(x=>String(x.id)!==id));
   localStorage.removeItem(WORKFLOW_STORAGE_KEY);localStorage.removeItem('ai-studio-active-workflow-id');
   activeWorkflowId='default';workflowLinks=[];workflowGroups=[];render('workflows');toast('Workflow deleted.');
