@@ -125,3 +125,7 @@ The model can choose among only the tools assigned to that agent. The backend va
 
 ## PostgreSQL storage
 Set `DATABASE_URL` on the backend service to enable PostgreSQL persistence. On first startup, the app creates `app_state` and `knowledge_documents` tables and migrates existing `data/db.json` state and knowledge chunks if present. Agent, workflow, run and knowledge metadata is stored in PostgreSQL; knowledge chunks and embeddings are stored in a separate table. When `DATABASE_URL` is absent, the app falls back to local JSON files, which are ephemeral on hosted free services. Optional settings: `PGSSLMODE=require` for TLS-required database providers and `PG_POOL_MAX=5` to tune the connection pool.
+
+## Deployment verification and recovery
+For the production service, confirm that Render is tracking the `main` branch of this repository and that automatic deploys are enabled for commits. After each push, check the Render Events and Deploys pages and confirm the deployed commit SHA matches the latest commit on `main`; a successful build alone is not sufficient. The application startup checks run `node --check server.js` and `node scripts/check-inline-js.mjs` before `npm start`. After the deploy becomes live, verify `GET /api/health` and inspect the service logs for startup errors. If a commit does not produce a deploy event, check the Git provider connection and Render webhook delivery before retrying; do not create repeated manual deploys while automatic deploys are enabled.
+
