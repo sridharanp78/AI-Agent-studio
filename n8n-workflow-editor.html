@@ -929,7 +929,7 @@ $("authForm").addEventListener("submit",function(e){
     }).catch(function(){$("authError").textContent="Authentication is unavailable in this browser."});
   }
 });
-var activeWorkflowSession=sessionStorage.getItem("workflowStudio.session");$("authScreen").hidden=!!activeWorkflowSession;if(!activeWorkflowSession){$("authPassword").value="";setAuthMode("login");}
+var activeWorkflowSession=sessionStorage.getItem("workflowStudio.session"),studioHandoff=!!localStorage.getItem("ai-studio-n8n-editor-meta");$("authScreen").hidden=!!activeWorkflowSession||studioHandoff;if(!activeWorkflowSession&&!studioHandoff){$("authPassword").value="";setAuthMode("login");}
 $("logoutBtn").onclick=function(){
   sessionStorage.removeItem("workflowStudio.session");
   $("authPassword").value="";
