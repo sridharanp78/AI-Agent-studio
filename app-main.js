@@ -193,10 +193,10 @@ function blueprintGraphMarkup(nodes,links,mode){
   width=Math.max(320,...placed.map(p=>p.x+nodeW))+margin;
   height=Math.max(nodeH+margin*2,...placed.map(p=>p.y+nodeH))+margin;
  }else{
-  const depth=list.map(()=>null),rows=list.map(()=>0),incoming=list.map(()=>0);
-  edges.forEach(e=>{const a=index.get(String(e.from??e.source??'')),b=index.get(String(e.to??e.target??''));if(a!==undefined&&b!==undefined)incoming[b]++});
+  const depth=list.map(()=>null),rows=list.map(()=>0),incoming=list.map(()=>0),outgoing=list.map(()=>[]);
+  edges.forEach(e=>{const a=index.get(String(e.from??e.source??'')),b=index.get(String(e.to??e.target??''));if(a!==undefined&&b!==undefined){incoming[b]++;outgoing[a].push(b)}});
   const queue=[];incoming.forEach((v,i)=>{if(v===0){depth[i]=0;queue.push(i)}});
-  for(let q=0;q<queue.length;q++){const a=queue[q];edges.forEach(e=>{if(index.get(String(e.from??e.source??''))!==a)return;const b=index.get(String(e.to??e.target??''));if(b===undefined||depth[b]!==null)return;depth[b]=(depth[a]||0)+1;queue.push(b)})}
+  for(let q=0;q<queue.length;q++){const a=queue[q];for(const b of outgoing[a]){if(depth[b]!==null)continue;depth[b]=(depth[a]||0)+1;queue.push(b)}}
   let last=Math.max(0,...depth.filter(v=>v!==null));depth.forEach((v,i)=>{if(v===null)depth[i]=++last});
   const layerRows=new Map();depth.forEach((d,i)=>{rows[i]=layerRows.get(d)||0;layerRows.set(d,rows[i]+1)});
   const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?76:84,gapY=mini?24:28;
