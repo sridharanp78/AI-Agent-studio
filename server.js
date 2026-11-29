@@ -187,21 +187,46 @@ function testCondition(actual, operator, expected) {
   throw new Error("Unsupported condition operator: " + operator);
 }
 async function executeAgentNode(node, agent, input) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
-  const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const connectedModel = Array.isArray(input.aiComponents) ? input.aiComponents.find(component => /OpenAI Chat Model/i.test(component.type || "")) : null;
+  const components = Array.isArray(input.aiComponents) ? input.aiComponents : [];
+  const connectedModel = components.find(component => /(?:OpenAI|Anthropic|Google Gemini) Chat Model/i.test(component.type || ""));
+  const connectedType = connectedModel?.type || "";
+  const configuredProvider = safeString(agent?.provider || process.env.AI_PROVIDER || "openai", 40).toLowerCase();
+  const provider = /Anthropic/.test(connectedType) ? "anthropic" : /Gemini/.test(connectedType) ? "google" : /OpenAI/.test(connectedType) ? "openai" : configuredProvider;
   const connectedModelName = connectedModel?.model || connectedModel?.n8n?.parameters?.model || connectedModel?.n8n?.parameters?.modelName;
-  const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || agent?.model || process.env.OPENAI_MODEL || "gpt-4o-mini";
-  const instructions = agent?.instructions || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
+  const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || safeString(agent?.model, 100) ||
+    (provider === "anthropic" ? process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest" : provider === "google" ? process.env.GOOGLE_GEMINI_MODEL || "gemini-2.0-flash" : process.env.OPENAI_MODEL || "gpt-4o-mini");
+  const instructions = safeString(agent?.instructions, 12000) || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
   const taskInput = { inputs: Array.isArray(input.inputs) ? input.inputs : [], context: input.context && typeof input.context === "object" ? input.context : {} };
   const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(taskInput).slice(0, 20000);
-  const upstream = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
-  const result = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) throw new Error(result.error?.message || "AI provider request failed with status " + upstream.status);
-  const reply = result.choices?.[0]?.message?.content;
+  let reply = "", usage = null;
+  if (provider === "anthropic") {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured on the backend.");
+    const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message || "Anthropic request failed with status " + response.status);
+    reply = (result.content || []).filter(part => part.type === "text").map(part => part.text).join("\n");
+    usage = result.usage || null;
+  } else if (provider === "google" || provider === "gemini") {
+    const apiKey = process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error("GOOGLE_GEMINI_API_KEY is not configured on the backend.");
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message || "Google Gemini request failed with status " + response.status);
+    reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
+    usage = result.usageMetadata || null;
+  } else {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
+    const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
+    const response = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message || "OpenAI-compatible provider request failed with status " + response.status);
+    reply = result.choices?.[0]?.message?.content || "";
+    usage = result.usage || null;
+  }
   if (!reply) throw new Error("AI provider returned an empty response.");
-  return { agent: agent?.name || null, model, reply, usage: result.usage || null };
+  return { agent: agent?.name || null, provider: provider === "gemini" ? "google" : provider, model, reply, usage };
 }
 
 function isPublicAddress(address) {
