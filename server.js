@@ -544,9 +544,9 @@ async function handle(req, res) {
       if (workflow.n8nWorkflow && (!workflow.data || body.data === undefined)) {
         workflow.data = studioWorkflowDataFromN8n(workflow.n8nWorkflow);
       }
-      if (workflow.kind === "agent" && workflow.agentId && workflow.n8nWorkflow) {
+      if (workflow.kind === "agent" && workflow.agentId && (workflow.n8nWorkflow || workflow.data)) {
         const agent = db.agents.find(item => String(item.id) === String(workflow.agentId));
-        if (agent) { agent.workflowData = studioWorkflowDataFromN8n(workflow.n8nWorkflow); agent.updatedAt = now; }
+        if (agent) { agent.workflowData = workflow.data && Array.isArray(workflow.data.nodes) ? workflow.data : workflow.n8nWorkflow ? studioWorkflowDataFromN8n(workflow.n8nWorkflow) : null; agent.updatedAt = now; }
       }
       workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
     }
