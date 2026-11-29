@@ -456,6 +456,8 @@ async function handle(req, res) {
       for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : 1000);
       if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
       if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
+      if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && Array.isArray(body.workflowData.nodes)) agent.workflowData = body.workflowData;
+      if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
       agent.updatedAt = new Date().toISOString(); await saveDB();
       return json(res, 200, { agent });
     }
@@ -478,9 +480,34 @@ async function handle(req, res) {
     }
     if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: db.workflows });
     if (req.method === "POST" && pathname === "/api/workflows") {
-      const body = await readBody(req);
-      const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 100) : [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      const body = await readBody(req), now = new Date().toISOString();
+      const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
       db.workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
+    }
+    const workflowMatch = pathname.match(/^\\/api\\/workflows\\/([\\w-]+)$/);
+    if (workflowMatch && req.method === "GET") {
+      const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
+      return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
+    }
+    if (workflowMatch && (req.method === "PUT" || req.method === "PATCH")) {
+      const body = await readBody(req), id = workflowMatch[1], now = new Date().toISOString();
+      let workflow = db.workflows.find(w => String(w.id) === id);
+      if (!workflow) { workflow = { id, createdAt: now }; db.workflows.unshift(workflow); }
+      if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
+      if (body.nodes !== undefined) workflow.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
+      if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
+      if (body.connections !== undefined) workflow.connections = body.connections && typeof body.connections === "object" ? body.connections : {};
+      if (body.n8nWorkflow !== undefined) workflow.n8nWorkflow = body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null;
+      if (body.data !== undefined) workflow.data = body.data && typeof body.data === "object" ? body.data : null;
+      if (body.kind !== undefined) workflow.kind = safeString(body.kind, 30);
+      if (body.agentId !== undefined) workflow.agentId = safeString(body.agentId, 120);
+      if (body.templateKey !== undefined) workflow.templateKey = safeString(body.templateKey, 240);
+      workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
+    }
+    if (workflowMatch && req.method === "DELETE") {
+      const before = db.workflows.length; db.workflows = db.workflows.filter(w => String(w.id) !== workflowMatch[1]);
+      if (before === db.workflows.length) return json(res, 404, { error: "Workflow not found." });
+      await saveDB(); return json(res, 200, { ok: true });
     }
     if (req.method === "POST" && pathname === "/api/chat") {
       const body=await readBody(req),message=safeString(body.message,12000);
