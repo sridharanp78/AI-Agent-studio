@@ -2621,11 +2621,17 @@ const initialHash=location.hash.slice(1),[initialPage,initialQuery='']=initialHa
    return {id:String(n.id||n.name||'node-'+i),type,title:String(n.name||type),detail:String(n.notes||n.type||type),left:(Number(n.position?.[0])||0)+'px',top:(Number(n.position?.[1])||0)+'px',n8n:{...n}};
   });
   const names=new Map(nodes.map(n=>[n.n8n.name,n.id])),links=[];
-  Object.entries(wf.connections||{}).forEach(([from,types])=>Object.entries(types||{}).forEach(([connectionType,groups])=>(groups||[]).forEach((targets,outputIndex)=>(targets||[]).forEach(target=>{
-   const source=nodes.find(n=>n.n8n.name===from),to=names.get(target.node);if(!source||!to)return;
-   const branch=connectionType==='main'&&source.type==='IF'?(outputIndex===0?'true':'false'):connectionType==='main'&&source.type==='Switch'?(outputIndex===0?'case-1':outputIndex===1?'case-2':'default'):'';
-   links.push({from:source.id,to,...(branch?{branch}:{}),outputIndex,connectionType});
-  })))));
+  Object.entries(wf.connections||{}).forEach(([from,types])=>{
+   Object.entries(types||{}).forEach(([connectionType,groups])=>{
+    (groups||[]).forEach((targets,outputIndex)=>{
+     (targets||[]).forEach(target=>{
+      const source=nodes.find(n=>n.n8n.name===from),to=names.get(target.node);if(!source||!to)return;
+      const branch=connectionType==='main'&&source.type==='IF'?(outputIndex===0?'true':'false'):connectionType==='main'&&source.type==='Switch'?(outputIndex===0?'case-1':outputIndex===1?'case-2':'default'):'';
+      links.push({from:source.id,to,...(branch?{branch}:{}),outputIndex,connectionType});
+     });
+    });
+   });
+  });
   return {nodes,links,groups:[],n8nWorkflow:{...wf}};
  }
  window.launchN8nEditor=function(data,meta){
