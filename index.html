@@ -1820,6 +1820,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 .blueprint-graph .store-mini-node.ai,.blueprint-graph .template-flow-node.ai{border-left-color:#8a79bd!important}
 .blueprint-graph .store-mini-node.app,.blueprint-graph .template-flow-node.app{border-left-color:#4c91b8!important}
 .blueprint-graph .store-mini-node.data,.blueprint-graph .template-flow-node.data{border-left-color:#4f9a78!important}
+.blueprint-graph .store-mini-node.transform,.blueprint-graph .template-flow-node.transform{border-left-color:#b77a55!important}
 .blueprint-graph .store-mini-node-icon,.blueprint-graph .template-flow-node-icon{
  display:grid!important;place-items:center!important;width:34px!important;height:34px!important;
  margin:0 0 7px!important;border:1px solid #e5e8f0!important;border-radius:8px!important;
@@ -2082,10 +2083,15 @@ function blueprintGraphMarkup(nodes,links,mode){
   const a=index.get(String(e.from??e.source??e.sourceNode??'')),b=index.get(String(e.to??e.target??e.targetNode??''));
   if(a===undefined||b===undefined)return '';
   const p=pos[a],t=pos[b],branch=String(e.branch||'');
-  const forward=t.x>=p.x+nodeW+8;
+  const dx=t.x-p.x,dy=t.y-p.y;
   let d;
-  if(forward){const x1=p.x+nodeW,y1=p.y+nodeH/2,x2=t.x,y2=t.y+nodeH/2,curve=Math.max(30,(x2-x1)*.42);d='M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2}
-  else{const down=t.y>=p.y+nodeH/2,x1=p.x+nodeW/2,y1=down?p.y+nodeH:p.y,y2=down?t.y:t.y+nodeH,x2=t.x+nodeW/2,curve=Math.max(28,Math.abs(y2-y1)*.38);d='M '+x1+' '+y1+' C '+x1+' '+(y1+(down?curve:-curve))+', '+x2+' '+(y2-(down?curve:-curve))+', '+x2+' '+y2}
+  if(Math.abs(dx)>=Math.abs(dy)*.72){
+   const forward=dx>=0,x1=forward?p.x+nodeW:p.x,y1=p.y+nodeH/2,x2=forward?t.x:t.x+nodeW,y2=t.y+nodeH/2,curve=Math.max(28,Math.abs(x2-x1)*.42),sign=forward?1:-1;
+   d='M '+x1+' '+y1+' C '+(x1+curve*sign)+' '+y1+', '+(x2-curve*sign)+' '+y2+', '+x2+' '+y2;
+  }else{
+   const down=dy>=0,x1=p.x+nodeW/2,y1=down?p.y+nodeH:p.y,y2=down?t.y:t.y+nodeH,x2=t.x+nodeW/2,curve=Math.max(28,Math.abs(y2-y1)*.38),sign=down?1:-1;
+   d='M '+x1+' '+y1+' C '+x1+' '+(y1+curve*sign)+', '+x2+' '+(y2-curve*sign)+', '+x2+' '+y2;
+  }
   const stroke=branch==='true'?'#299b68':branch==='false'?'#d78a43':'#8a79bd';
   const label=branch||String(e.oracleOutcome||'');
   return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+(mini?2.2:2.8)+'" stroke-linecap="round" marker-end="url(#blueprintArrow-'+mode+')"/>'+(label?'<text x="'+((p.x+t.x+nodeW)/2)+'" y="'+((p.y+t.y+nodeH)/2-7)+'" class="blueprint-edge-label">'+escapeHtml(label.toUpperCase())+'</text>':'');
