@@ -2317,5 +2317,37 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="workflow-node-library-context-menu-v2">
+/* Node library is always visible between the toolbar and canvas. */
+#n8nNodeLibrary.workflow-node-library-dock{
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ position:relative!important;inset:auto!important;
+ width:calc(100% - 344px)!important;max-width:calc(100% - 344px)!important;
+ min-width:0!important;max-height:260px!important;overflow:auto!important;
+ margin:10px 344px 12px 0!important;box-sizing:border-box!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ background:#fff!important;border:1px solid #efddd2!important;
+}
+#n8nNodeLibrary.workflow-node-library-dock[hidden]{display:grid!important}
+#n8nNodeLibrary.workflow-node-library-dock details{min-width:0!important}
+#n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid button{min-width:0!important}
+.workflow-node-context-menu{
+ position:fixed;z-index:10000;width:280px;max-height:min(420px,80vh);
+ overflow:auto;padding:12px;display:flex;flex-direction:column;gap:7px;
+ border:1px solid #ead8cd;border-radius:12px;background:#fff;
+ box-shadow:0 16px 48px rgba(45,27,18,.22);color:#45332b;
+}
+.workflow-node-context-menu strong{font-size:13px;padding:3px 4px 7px}
+.workflow-node-context-menu input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ead8cd;border-radius:8px;background:#fffaf7;color:#45332b}
+.workflow-node-context-menu button{width:100%;text-align:left;padding:9px 10px;border:1px solid #efddd2;border-radius:8px;background:#fffaf7;color:#45332b}
+.workflow-node-context-menu button:hover{background:#fff0e6;border-color:#e66a43}
+.workflow-node-context-menu button.danger{color:#b42318}
+.workflow-context-node-results{display:grid;gap:5px;max-height:260px;overflow:auto}
+@media(max-width:900px){
+ #n8nNodeLibrary.workflow-node-library-dock{width:100%!important;max-width:100%!important;margin:10px 0 12px!important;grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+
 </body></html>
 
