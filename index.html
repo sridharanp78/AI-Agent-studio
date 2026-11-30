@@ -1883,7 +1883,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/app-main.js?v=c90dffe" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
+<script src="/app-main.js?v=workflowfix1" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:80!important;touch-action:manipulation!important;cursor:crosshair!important}
@@ -2450,23 +2450,40 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 <script id="provider-specific-node-mark-enhancement">
 (()=>{
  const marks=Object.create(null);
- const fallback=name=>String(name||'Node').split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+ const fallback=name=>String(name||'Node').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+ const readMarks=()=>{
+  (window.AI_STUDIO_EXTRA_NODE_GROUPS||[]).forEach(group=>(group.nodes||'').split('\n').forEach(line=>{
+   const parts=line.split('|');if(parts[0]&&parts[1])marks[parts[0]]=parts[1];
+  }));
+ };
  const refresh=()=>{
-  (window.AI_STUDIO_EXTRA_NODE_GROUPS||[]).forEach(group=>(group.nodes||'').split('\\n').forEach(line=>{const p=line.split('|');if(p[0]&&p[1])marks[p[0]]=p[1]}));
+  readMarks();
   document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]').forEach(button=>{
    const name=button.dataset.node||button.dataset.sharedNodeType;if(!name)return;
    const mark=button.dataset.nodeIcon||marks[name]||fallback(name);
    let badge=button.querySelector('.node-library-mark');
-   if(!badge){badge=document.createElement('span');badge.className='node-library-mark';button.prepend(badge)}
-   badge.textContent=mark;
+   if(!badge){badge=document.createElement('span');badge.className='node-library-mark';button.prepend(badge);}
+   if(badge.textContent!==mark)badge.textContent=mark;
   });
   document.querySelectorAll('#canvas .node').forEach(node=>{
    const name=node.dataset.nodeType||node.querySelector('b')?.textContent;if(!name)return;
    const type=node.querySelector('.node-type');if(!type||type.querySelector('.node-provider-mark'))return;
-   const badge=document.createElement('span');badge.className='node-provider-mark';badge.textContent=node.dataset.nodeIcon||marks[name]||fallback(name);type.prepend(badge);
+   const badge=document.createElement('span');badge.className='node-provider-mark';
+   badge.textContent=node.dataset.nodeIcon||marks[name]||fallback(name);type.prepend(badge);
   });
  };
- const start=()=>{refresh();const observer=new MutationObserver(()=>refresh());observer.observe(document.body,{childList:true,subtree:true});};
+ let scheduled=false;
+ const scheduleRefresh=()=>{
+  if(scheduled)return;scheduled=true;
+  requestAnimationFrame(()=>{scheduled=false;refresh();});
+ };
+ const start=()=>{
+  refresh();
+  const observer=new MutationObserver(records=>{
+   if(records.some(record=>record.addedNodes&&record.addedNodes.length))scheduleRefresh();
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+ };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
