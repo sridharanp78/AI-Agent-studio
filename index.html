@@ -2591,5 +2591,67 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="workflow-studio-final-layout-correction">
+/* Final layout overrides: remove legacy fixed-width library sizing and keep every editor lane inside its parent. */
+.content:has(#canvas){width:100%!important;max-width:1680px!important;min-width:0!important;box-sizing:border-box!important}
+.content:has(#canvas) .panel:has(>.canvas-tools){width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ display:block!important;position:relative!important;inset:auto!important;
+ box-sizing:border-box!important;overflow:auto!important;
+}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock details{
+ display:block!important;width:100%!important;min-width:0!important;
+ margin:0 0 7px!important;box-sizing:border-box!important;
+}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))!important;
+ gap:7px!important;min-width:0!important;
+}
+.content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{
+ display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+ min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+.content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools>*{min-width:0}
+.content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;isolation:isolate;
+}
+.content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;overflow:auto!important;
+}
+@media(min-width:1101px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){
+  grid-template-columns:minmax(0,1fr) minmax(310px,350px)!important;
+  grid-template-rows:auto auto auto minmax(180px,auto) minmax(520px,1fr)!important;
+  column-gap:18px!important;row-gap:12px!important;
+ }
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{max-height:320px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{min-height:540px!important;height:min(70vh,780px)!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+  position:sticky!important;top:78px!important;align-self:start!important;
+  max-height:calc(100vh - 96px)!important;
+ }
+}
+@media(max-width:1100px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:12px!important;
+ }
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{max-height:300px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{height:60vh!important;min-height:440px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{position:relative!important;top:auto!important;max-height:none!important}
+}
+@media(max-width:700px){
+ .content:has(#canvas){padding:10px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools){padding:10px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{height:56vh!important;min-height:380px!important}
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{max-height:260px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.panel-head{align-items:flex-start!important}
+}
+</style>
+
 </body></html>
 
