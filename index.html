@@ -2402,5 +2402,44 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 @media(max-width:760px){.unified-node-groups{grid-template-columns:1fr}.unified-node-groups .n8n-node-grid{grid-template-columns:1fr 1fr}}
 </style>
 
+
+<style id="workflow-node-library-polish">
+/* Keep the node library inside the workflow column; render integrations as individual node tiles. */
+#n8nNodeLibrary.n8n-node-library{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  max-height:390px!important;overflow:auto!important;overscroll-behavior:contain;
+  margin:12px 0 14px!important;padding:12px!important;
+  border:1px solid var(--line)!important;border-radius:12px!important;
+  background:var(--panel)!important;box-sizing:border-box!important;
+}
+#n8nNodeLibrary>details{min-width:0!important;margin:0!important;border:1px solid var(--line)!important;border-radius:9px!important;background:var(--panel2)!important}
+#n8nNodeLibrary>details>summary{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 10px!important;background:var(--panel2)!important;cursor:pointer}
+#n8nNodeLibrary .n8n-node-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;gap:7px!important;padding:8px!important}
+#n8nNodeLibrary .n8n-node-grid button[data-node]{
+ display:grid!important;grid-template-columns:28px minmax(0,1fr) auto!important;
+ align-items:center!important;gap:8px!important;min-width:0!important;min-height:44px!important;
+ padding:7px 9px!important;border:1px solid var(--line)!important;border-radius:9px!important;
+ background:var(--surface,#fff)!important;color:var(--text)!important;text-align:left!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;cursor:pointer!important;
+}
+#n8nNodeLibrary .n8n-node-grid button[data-node]:hover,
+#n8nNodeLibrary .n8n-node-grid button[data-node]:focus-visible{
+ border-color:var(--accent)!important;background:var(--surface-2)!important;outline:none!important;
+}
+#n8nNodeLibrary .n8n-node-grid button[data-node] .node-library-mark{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:28px!important;height:28px!important;flex:none!important;border-radius:8px!important;
+ font-size:9px!important;font-weight:800!important;letter-spacing:-.2px!important;
+}
+#n8nNodeLibrary .n8n-node-grid button[data-node] .node-library-plus{margin-left:0!important;opacity:.8}
+#n8nNodeLibrary .n8n-node-grid button[data-node][hidden]{display:none!important}
+@media(max-width:760px){
+ #n8nNodeLibrary.n8n-node-library{max-height:340px!important;padding:8px!important}
+ #n8nNodeLibrary .n8n-node-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:420px){#n8nNodeLibrary .n8n-node-grid{grid-template-columns:minmax(0,1fr)!important}}
+</style>
+
 </body></html>
 
