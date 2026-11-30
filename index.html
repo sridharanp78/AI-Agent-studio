@@ -1919,5 +1919,102 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 
 
 <script src="/oracle-workflow-actions.js?v=bbbf2b7" defer></script>
+
+<style id="workflow-studio-fixed-navigation">
+/* Stable desktop workspace: toolbar and inspector align to the same canvas frame. */
+@media (min-width:1101px){
+  .content:has(#canvas) .canvas-tools{
+    position:sticky!important;
+    top:72px!important;
+    z-index:40!important;
+    min-height:48px;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    justify-content:flex-start;
+    overflow-x:auto!important;
+    overscroll-behavior-x:contain;
+    transform:none!important;
+    user-select:none;
+    -webkit-user-select:none;
+    cursor:default;
+  }
+  .content:has(#canvas) .canvas-tools>*{flex-shrink:0}
+  .content:has(#canvas) .canvas-tools .node-palette-search{flex:0 0 190px}
+  .content:has(#canvas) .canvas{
+    margin-right:356px!important;
+    min-width:0;
+    height:calc(100dvh - 232px)!important;
+    min-height:440px;
+    max-height:calc(100dvh - 190px)!important;
+  }
+  .content:has(#canvas) #nodeConfigPanel{
+    position:fixed!important;
+    top:142px!important;
+    right:18px!important;
+    bottom:18px!important;
+    width:326px!important;
+    max-width:326px!important;
+    max-height:none!important;
+    height:auto!important;
+    margin:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    transform:none!important;
+    resize:none!important;
+    user-select:text;
+    z-index:35!important;
+  }
+}
+@media (min-width:701px) and (max-width:1100px){
+  .content:has(#canvas) .canvas-tools{
+    position:sticky!important;
+    top:68px!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    transform:none!important;
+  }
+  .content:has(#canvas) .canvas{margin-right:0!important;height:58vh!important;min-height:430px}
+  .content:has(#canvas) #nodeConfigPanel{
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    max-height:42vh!important;
+    height:auto!important;
+    margin:12px 0 0!important;
+    transform:none!important;
+    resize:none!important;
+  }
+}
+@media (max-width:700px){
+  .content:has(#canvas) .canvas-tools{
+    position:relative!important;
+    top:auto!important;
+    flex-wrap:wrap!important;
+    transform:none!important;
+    user-select:none;
+  }
+  .content:has(#canvas) .canvas{margin:0!important;min-height:400px}
+  .content:has(#canvas) #nodeConfigPanel{
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    max-width:none!important;
+    max-height:42vh!important;
+    height:auto!important;
+    margin:12px 0 0!important;
+    transform:none!important;
+    resize:none!important;
+  }
+}
+/* Navigation chrome is anchored; only workflow nodes themselves remain draggable. */
+.content:has(#canvas) .canvas-tools,
+.content:has(#canvas) #nodeConfigPanel{
+  animation:none!important;
+  transition:none!important;
+}
+</style>
+
 </body></html>
 
