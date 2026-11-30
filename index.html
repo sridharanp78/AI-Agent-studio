@@ -2129,5 +2129,81 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="workflow-studio-no-overlap-v3">
+/* Final desktop correction: reserve the inspector lane explicitly; never let the toolbar cross it. */
+@media (min-width:901px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){
+   display:block!important;
+   position:relative!important;
+   min-width:0!important;
+   overflow:visible!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{
+   display:flex!important;
+   position:relative!important;
+   top:auto!important;
+   left:auto!important;
+   right:auto!important;
+   width:calc(100% - 344px)!important;
+   max-width:calc(100% - 344px)!important;
+   min-width:0!important;
+   box-sizing:border-box!important;
+   flex-wrap:nowrap!important;
+   overflow-x:auto!important;
+   overflow-y:hidden!important;
+   margin:0 0 8px!important;
+   transform:none!important;
+   z-index:5!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{
+   display:block!important;
+   width:auto!important;
+   max-width:none!important;
+   min-width:0!important;
+   box-sizing:border-box!important;
+   height:calc(100vh - 260px)!important;
+   min-height:430px!important;
+   max-height:none!important;
+   margin:0 344px 0 0!important;
+   overflow:auto!important;
+   transform:none!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+   position:fixed!important;
+   top:164px!important;
+   right:26px!important;
+   bottom:18px!important;
+   left:auto!important;
+   width:326px!important;
+   max-width:calc(100vw - 32px)!important;
+   height:auto!important;
+   max-height:none!important;
+   min-height:0!important;
+   margin:0!important;
+   box-sizing:border-box!important;
+   overflow:auto!important;
+   resize:none!important;
+   transform:none!important;
+   z-index:24!important;
+ }
+}
+@media (max-width:900px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){display:block!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{
+   width:100%!important;max-width:100%!important;min-width:0!important;
+   box-sizing:border-box!important;overflow-x:auto!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{
+   width:100%!important;margin:0!important;min-width:0!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+   position:relative!important;inset:auto!important;width:100%!important;
+   max-width:none!important;height:auto!important;max-height:60vh!important;
+   margin:12px 0 0!important;resize:none!important;
+ }
+}
+</style>
+
 </body></html>
 
