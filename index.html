@@ -2441,5 +2441,35 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 @media(max-width:420px){#n8nNodeLibrary .n8n-node-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 
+
+<style id="provider-specific-node-mark-styles">
+.node-provider-mark{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 4px;margin-right:7px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);font-size:9px;font-weight:800;letter-spacing:-.2px;vertical-align:middle}
+#n8nNodeLibrary .node-library-mark,.unified-node-catalog .node-library-mark{font-size:9px;font-weight:800;letter-spacing:-.25px}
+.node .node-type{display:flex;align-items:center;gap:4px}
+</style>
+<script id="provider-specific-node-mark-enhancement">
+(()=>{
+ const marks=Object.create(null);
+ const fallback=name=>String(name||'Node').split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+ const refresh=()=>{
+  (window.AI_STUDIO_EXTRA_NODE_GROUPS||[]).forEach(group=>(group.nodes||'').split('\\n').forEach(line=>{const p=line.split('|');if(p[0]&&p[1])marks[p[0]]=p[1]}));
+  document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]').forEach(button=>{
+   const name=button.dataset.node||button.dataset.sharedNodeType;if(!name)return;
+   const mark=button.dataset.nodeIcon||marks[name]||fallback(name);
+   let badge=button.querySelector('.node-library-mark');
+   if(!badge){badge=document.createElement('span');badge.className='node-library-mark';button.prepend(badge)}
+   badge.textContent=mark;
+  });
+  document.querySelectorAll('#canvas .node').forEach(node=>{
+   const name=node.dataset.nodeType||node.querySelector('b')?.textContent;if(!name)return;
+   const type=node.querySelector('.node-type');if(!type||type.querySelector('.node-provider-mark'))return;
+   const badge=document.createElement('span');badge.className='node-provider-mark';badge.textContent=node.dataset.nodeIcon||marks[name]||fallback(name);type.prepend(badge);
+  });
+ };
+ const start=()=>{refresh();const observer=new MutationObserver(()=>refresh());observer.observe(document.body,{childList:true,subtree:true});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
 </body></html>
 
