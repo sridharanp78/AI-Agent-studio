@@ -1883,7 +1883,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/app-main.js?v=workflowfix9" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
+<script src="/app-main.js?v=workflowfix10" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:80!important;touch-action:manipulation!important;cursor:crosshair!important}
@@ -2653,5 +2653,30 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="workflow-studio-inspector-polish-v1">
+/* Keep the inspector readable while its own panel scrolls, and stop controls from forcing horizontal overflow. */
+@media(min-width:1101px){
+ .content:has(#canvas) #nodeConfigPanel>.panel-head{position:sticky!important;top:-1px!important;z-index:3!important;padding:10px 0 14px!important;background:linear-gradient(180deg,#10141d 82%,rgba(16,20,29,.94))!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-intro{align-items:flex-start!important;min-width:0!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-intro>div{flex:1 1 auto!important;min-width:0!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-step{flex:0 0 auto!important}
+}
+.content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools .btn{min-height:34px!important;line-height:1.25!important}
+.content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools .node-palette-search{min-width:0!important;max-width:100%!important}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock summary{position:sticky!important;top:0!important;z-index:2!important;padding:10px 12px!important;background:#151b27!important;border:1px solid #30394a!important;border-radius:8px!important}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock details[open] summary{margin-bottom:8px!important}
+.content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid>button{min-width:0!important;min-height:36px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+@media(max-width:1100px){
+ .content:has(#canvas) #nodeConfigPanel>.panel-head{position:relative!important;top:auto!important;background:transparent!important}
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock summary{position:relative!important;top:auto!important}
+}
+@media(max-width:700px){
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools .btn{flex:1 1 auto!important;min-width:42px!important;padding:8px 9px!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-intro{flex-wrap:wrap!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-step{margin-left:48px!important}
+ .content:has(#canvas) #nodeConfigPanel .node-config-basics{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
 </body></html>
 
