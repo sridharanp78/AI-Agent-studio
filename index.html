@@ -1883,7 +1883,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/app-main.js?v=workflowfix7" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
+<script src="/app-main.js?v=workflowfix8" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:80!important;touch-action:manipulation!important;cursor:crosshair!important}
@@ -2487,6 +2487,109 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+
+<style id="workflow-studio-aligned-layout-v1">
+/* Consistent editor geometry: canvas and node library share one column; inspector owns a dedicated lane. */
+@media (min-width:1101px){
+ .content:has(#canvas){max-width:1600px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(290px,326px)!important;
+  grid-template-areas:
+   "editor-head inspector"
+   "editor-input inspector"
+   "editor-toolbar inspector"
+   "editor-library inspector"
+   "editor-canvas inspector"!important;
+  grid-template-rows:auto auto auto auto minmax(520px,1fr)!important;
+  align-items:start!important;
+  column-gap:16px!important;
+  row-gap:10px!important;
+  min-width:0!important;
+  overflow:visible!important;
+  padding:16px!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.panel-head{
+  grid-area:editor-head!important;min-width:0!important;margin:0!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;flex-wrap:wrap!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.workflow-input-drawer{
+  grid-area:editor-input!important;width:100%!important;min-width:0!important;margin:0!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{
+  grid-area:editor-toolbar!important;position:relative!important;top:auto!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:42px!important;flex-wrap:wrap!important;overflow:visible!important;
+  margin:0!important;padding:8px!important;gap:7px!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools .node-palette-search{
+  flex:1 1 180px!important;min-width:150px!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools>.btn{
+  flex:0 0 auto!important;min-height:34px!important;white-space:nowrap!important;
+ }
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{
+  grid-area:editor-library!important;display:block!important;position:relative!important;
+  inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  max-height:320px!important;min-height:0!important;overflow:auto!important;
+  margin:0!important;padding:12px!important;box-sizing:border-box!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{
+  grid-area:editor-canvas!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;height:min(68vh,760px)!important;min-height:520px!important;
+  max-height:none!important;margin:0!important;overflow:auto!important;
+  position:relative!important;align-self:stretch!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+  grid-area:inspector!important;position:sticky!important;top:82px!important;
+  right:auto!important;bottom:auto!important;left:auto!important;
+  width:100%!important;max-width:none!important;height:auto!important;
+  min-width:0!important;min-height:0!important;max-height:calc(100vh - 100px)!important;
+  margin:0!important;overflow:auto!important;resize:none!important;
+  align-self:start!important;box-sizing:border-box!important;z-index:8!important;
+ }
+}
+@media (min-width:701px) and (max-width:1100px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){
+  display:flex!important;flex-direction:column!important;gap:10px!important;
+  min-width:0!important;overflow:visible!important;padding:14px!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.panel-head,
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.workflow-input-drawer,
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools,
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock,
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas,
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+  position:relative!important;inset:auto!important;width:100%!important;
+  max-width:100%!important;min-width:0!important;height:auto!important;
+  max-height:none!important;margin:0!important;transform:none!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{
+  flex-wrap:wrap!important;overflow:visible!important;top:auto!important;
+ }
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{
+  display:block!important;max-height:300px!important;overflow:auto!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{
+  height:62vh!important;min-height:460px!important;max-height:720px!important;
+ }
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{
+  max-height:none!important;overflow:visible!important;resize:none!important;
+ }
+}
+@media (max-width:700px){
+ .content:has(#canvas) .panel:has(>.canvas-tools){display:flex!important;flex-direction:column!important;gap:9px!important;padding:10px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.panel-head{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.panel-head>div:last-child{width:100%!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;position:relative!important;top:auto!important;width:100%!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas-tools .node-palette-search{flex:1 1 100%!important;min-width:0!important}
+ .content:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock{display:block!important;position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;max-height:280px!important;margin:0!important;overflow:auto!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>.canvas{width:100%!important;height:58vh!important;min-height:420px!important;max-height:680px!important;margin:0!important}
+ .content:has(#canvas) .panel:has(>.canvas-tools)>#nodeConfigPanel{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;max-height:none!important;height:auto!important;margin:0!important;overflow:visible!important}
+}
+</style>
 
 </body></html>
 
