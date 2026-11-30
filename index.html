@@ -2251,5 +2251,71 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="workflow-node-library-visible-dock-v1">
+/* Node library is a first-class workspace panel, directly above the editable canvas. */
+.workflow-node-library-dock{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:8px!important;
+ width:calc(100% - 344px)!important;
+ min-width:0!important;
+ max-width:calc(100% - 344px)!important;
+ box-sizing:border-box!important;
+ flex:none!important;
+ margin:0 0 12px!important;
+ padding:12px!important;
+ max-height:248px!important;
+ overflow:auto!important;
+ border:1px solid var(--line)!important;
+ border-radius:12px!important;
+ background:var(--panel, #fff)!important;
+ color:var(--text, #302a26)!important;
+}
+.workflow-node-library-dock:before{
+ content:"NODE LIBRARY  ·  Click a node to add it to the canvas";
+ display:block;
+ grid-column:1/-1;
+ color:var(--muted,#88796f);
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:.07em;
+ padding:0 2px 3px;
+}
+.workflow-node-library-dock details{
+ min-width:0;
+ border:1px solid var(--line)!important;
+ border-radius:9px!important;
+ background:var(--surface, #fff)!important;
+}
+.workflow-node-library-dock summary{
+ color:var(--text,#302a26)!important;
+ font-size:12px!important;
+}
+.workflow-node-library-dock summary small{color:var(--muted,#88796f)!important}
+.workflow-node-library-dock .n8n-node-grid{
+ grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;
+}
+.workflow-node-library-dock .n8n-node-grid button{
+ color:var(--text,#302a26)!important;
+ background:var(--surface-2,#fff8f3)!important;
+ border-color:var(--line)!important;
+ font-size:11px!important;
+ min-height:36px!important;
+}
+.workflow-node-library-dock .n8n-node-grid button:hover{
+ border-color:var(--accent)!important;
+ background:var(--surface-2,#fff8f3)!important;
+ color:var(--text,#302a26)!important;
+}
+@media(max-width:900px){
+ .workflow-node-library-dock{
+  width:100%!important;max-width:100%!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  max-height:260px!important;
+ }
+}
+</style>
+
 </body></html>
 
