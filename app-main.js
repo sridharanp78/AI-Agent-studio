@@ -762,11 +762,12 @@ if(workflowCanvasContext){
    menu.querySelector('[data-node-action="delete"]').onclick=()=>{closeWorkflowNodeMenu();document.getElementById('deleteWorkflowNode')?.click()};
    return;
   }
-  const buttons=[...nodeLibraryDock?.querySelectorAll('[data-node]')||[]];
-  const items=buttons.map(b=>b.dataset.node).filter(Boolean);
+  const buttons=[...document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]')];
+  const nodeName=b=>b.dataset.node||b.dataset.sharedNodeType||'';
+  const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
   showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" autocomplete="off"><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
   const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results');
-  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=buttons.filter(b=>b.dataset.node.toLowerCase().includes(q)).slice(0,40);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+b.dataset.node;item.onclick=()=>{closeWorkflowNodeMenu();b.click()};results.appendChild(item)})};
+  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{closeWorkflowNodeMenu();b.click()};results.appendChild(item)})};
   input.addEventListener('input',renderResults);renderResults();input.focus();
  });
  document.addEventListener('click',e=>{if(!e.target.closest('#workflowNodeContextMenu'))closeWorkflowNodeMenu()});
