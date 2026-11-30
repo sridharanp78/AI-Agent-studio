@@ -2382,5 +2382,25 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 }
 </style>
 
+
+<style id="unified-node-catalog-surfaces">
+.unified-node-catalog{margin:14px 0!important;padding:16px!important}
+.unified-node-catalog .panel-head{align-items:flex-start;gap:12px}
+.unified-node-search{display:flex;align-items:center;gap:9px;margin:10px 0 12px;padding:0 12px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff)}
+.unified-node-search>span{font-size:20px;color:var(--muted)}
+.unified-node-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important}
+.unified-node-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:440px;overflow:auto;padding-right:4px}
+.unified-node-groups details{min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface-2,rgba(255,255,255,.7))}
+.unified-node-groups summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:12px;font-weight:700;list-style:none}
+.unified-node-groups summary::-webkit-details-marker{display:none}
+.unified-node-groups .n8n-node-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.unified-node-groups [data-shared-node-type]{display:flex;align-items:center;gap:7px;min-width:0;min-height:39px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--text);font-size:10px;text-align:left;cursor:pointer}
+.unified-node-groups [data-shared-node-type]:hover{border-color:var(--accent);background:var(--surface-2)}
+.unified-node-groups [data-shared-node-type]>span:nth-child(2){overflow-wrap:anywhere}
+.unified-node-groups [data-shared-node-type][hidden],.unified-node-groups details[hidden]{display:none!important}
+.unified-node-catalog .node-library-mark{width:26px;height:26px;flex-basis:26px;font-size:8px}
+@media(max-width:760px){.unified-node-groups{grid-template-columns:1fr}.unified-node-groups .n8n-node-grid{grid-template-columns:1fr 1fr}}
+</style>
+
 </body></html>
 
