@@ -118,7 +118,7 @@ test("node dragging updates only affected existing connector elements", () => {
 });
 
 test("dragging uses a precomputed node-to-connector index instead of scanning every link per frame", () => {
-  assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\);workflowLinks\.forEach\(\(link,index\)=>\{/);
+  assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\),linkElementsByIndex=buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\);workflowLinks\.forEach\(\(link,index\)=>\{/);
   assert.match(source, /linksByNodeId\.get\(id\)\.push\(index\)/);
   assert.match(source, /movingNodeIds:movingIds,linksByNodeId,linkElementsByIndex,alignmentTargets/);
   assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId,start\.linkElementsByIndex\)/);
