@@ -82,3 +82,9 @@ test("workflow restore preserves original fallback node IDs when malformed entri
 test("workflow restore keeps the first node when saved node IDs are duplicated", () => {
   assert.match(source, /seenNodeIds=new Set\(\),nodes=rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
 });
+
+test("empty workflows do not create or initialize an SVG connector layer", () => {
+  assert.match(source, /function drawWorkflowLinks\(updateGroups=true\)\{const c=document\.getElementById\('canvas'\);if\(!c\)return;let svg=c\.querySelector\('\.workflow-links'\);if\(!workflowLinks\.length\)\{if\(svg\)\{svg\.replaceChildren\(\);svg\.removeAttribute\('width'\);svg\.removeAttribute\('height'\);svg\.removeAttribute\('viewBox'\);svg\.style\.width='100%'/);
+  assert.match(source, /if\(!workflowLinks\.length\)\{if\(svg\)\{/);
+  assert.doesNotMatch(source, /svg\.replaceChildren\(defs\);if\(!workflowLinks\.length\)/);
+});
