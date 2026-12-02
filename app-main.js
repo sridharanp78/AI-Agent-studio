@@ -467,7 +467,7 @@ function applyRealWorkflowNodeImages(root=document){
 }
 if(!window.__realWorkflowNodeImagesObserver){
  window.__realWorkflowNodeImagesObserver=new MutationObserver(records=>{
-  for(const record of records)for(const added of record.addedNodes||[])if(added.nodeType===1)applyRealWorkflowNodeImages(added);
+  for(const record of records)for(const added of record.addedNodes||[])if(added.nodeType===1)applyRealWorkflowNodeImages(added.parentElement||added);
  });
  window.__realWorkflowNodeImagesObserver.observe(document.body,{subtree:true,childList:true});
 }
