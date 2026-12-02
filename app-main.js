@@ -446,7 +446,7 @@ function workflowNodeImageElement(label){
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
- const scope=root&&root.querySelectorAll?root:document;const all=selector=>[...(scope.matches&&scope.matches(selector)?[scope]:[]),...all(selector)];
+ const scope=root&&root.querySelectorAll?root:document;const all=selector=>[...(scope.matches&&scope.matches(selector)?[scope]:[]),...scope.querySelectorAll(selector)];
  all('button[data-node],button[data-shared-node-type]').forEach(button=>{
   let mark=button.querySelector('.node-library-mark');
   if(!mark){mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');button.insertBefore(mark,button.firstChild);}
