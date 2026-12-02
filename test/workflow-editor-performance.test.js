@@ -191,3 +191,9 @@ test("drag caches connector SVG elements once instead of querying selectors ever
   assert.doesNotMatch(updater, /svg\\.querySelector/);
   assert.match(source, /linkElementsByIndex=buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\)/);
 });
+
+
+test("drag start skips empty group and connector indexing work", () => {
+  assert.match(source, /if\\(workflowGroups\\.length\\)workflowGroups\\.forEach\\(/);
+  assert.match(source, /linkElementsByIndex=workflowLinks\\.length\\?buildWorkflowLinkElementIndex\\(canvas\\.querySelector\\('\\.workflow-links'\\)\\):new Map\\(\\);if\\(workflowLinks\\.length\\)workflowLinks\\.forEach\\(/);
+});
