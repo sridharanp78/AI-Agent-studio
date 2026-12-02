@@ -37,3 +37,18 @@ test("drag completion always refreshes overlays and redraws connectors only for 
 test("workflow connector redraws are coalesced into one animation frame", () => {
   assert.match(source, /function scheduleWorkflowVisuals\(\)\{if\(workflowVisualFrame\)return;workflowVisualFrame=requestAnimationFrame\(/);
 });
+
+test("workflow restore replaces canvas children in one operation", () => {
+  assert.match(source, /function restoreWorkflow\(\)[\s\S]*?c\.replaceChildren\(\)/);
+  assert.doesNotMatch(source, /function restoreWorkflow\(\)[\s\S]*?querySelectorAll\('\.node,\.connector,\.workflow-links,\.workflow-group-frame'\)\.forEach\(n=>n\.remove\(\)\)/);
+});
+
+test("workflow restore drops links that point to missing nodes", () => {
+  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&validNodeIds\.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
+});
+
+test("readiness diagnostics cap retained issue details without capping total count", () => {
+  assert.match(source, /let hasTrigger=false,isolated=0,issueCount=0/);
+  assert.match(source, /issueCount\+\+;if\(problems\.length<30\)problems\.push/);
+  assert.match(source, /status\.textContent=issueCount\+' item\(s\) to review'/);
+});
