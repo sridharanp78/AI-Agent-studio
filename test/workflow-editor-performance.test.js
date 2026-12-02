@@ -211,3 +211,10 @@ test("drag precomputes affected connector indexes outside pointer-frame updates"
 test("drag completion skips group overlay redraw when there are no groups", () => {
   assert.ok(source.includes("finally{if(hadConnections)drawWorkflowLinks(false);if(workflowGroups.length)drawWorkflowGroups()}};n.onpointerdown"));
 });
+
+
+test("drag adjacency indexing avoids allocating a Set for every connector", () => {
+  assert.ok(source.includes("const fromId=String(link.from),toId=String(link.to);"));
+  assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
+  assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
+});
