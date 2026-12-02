@@ -120,7 +120,7 @@ test("node dragging updates only affected existing connector elements", () => {
 test("dragging uses a precomputed node-to-connector index instead of scanning every link per frame", () => {
   assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\);workflowLinks\.forEach\(\(link,index\)=>\{/);
   assert.match(source, /linksByNodeId\.get\(id\)\.push\(index\)/);
-  assert.match(source, /movingNodeIds:movingIds,linksByNodeId,alignmentTargets/);
+  assert.match(source, /movingNodeIds:movingIds,linksByNodeId,linkElementsByIndex,alignmentTargets/);
   assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId\)/);
 });
 
@@ -175,4 +175,19 @@ test("incremental connector updates preserve SVG hit targets and existing event 
   assert.match(fn, /dot\.setAttribute\('cx',end\.x\);dot\.setAttribute\('cy',end\.y\)/);
   assert.match(fn, /label\.setAttribute\('x'/);
   assert.doesNotMatch(fn, /addEventListener|replaceWith|remove\(\)/);
+});
+
+test("drag caches connector SVG elements once instead of querying selectors every frame", () => {
+  assert.match(source, /function buildWorkflowLinkElementIndex\(svg\)/);
+  assert.match(source, /svg\.querySelectorAll\('\[data-workflow-link-index\]'\)/);
+  assert.match(source, /entry\.visible=element/);
+  assert.match(source, /entry\.hit=element/);
+  assert.match(source, /entry\.dot=element/);
+  assert.match(source, /entry\.label=element/);
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const updater = source.slice(start, end);
+  assert.match(updater, /linkElementsByIndex\?\.get\(index\)/);
+  assert.doesNotMatch(updater, /querySelector/);
+  assert.match(source, /linkElementsByIndex=buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\)/);
 });
