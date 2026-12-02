@@ -487,8 +487,21 @@ function applyRealWorkflowNodeImages(root=document){
  });
 }
 if(!window.__realWorkflowNodeImagesObserver){
+ const pendingNodeImageRoots=new Set();let nodeImageFrame=0;
+ const nodeImageTargets='.node,button[data-node],button[data-shared-node-type],.template-flow-node-icon,.store-mini-node-icon';
  window.__realWorkflowNodeImagesObserver=new MutationObserver(records=>{
-  for(const record of records)for(const added of record.addedNodes||[])if(added.nodeType===1)applyRealWorkflowNodeImages(added);
+  for(const record of records)for(const added of record.addedNodes||[]){
+   if(added.nodeType!==1)continue;
+   if(!added.matches(nodeImageTargets)&&!added.querySelector(nodeImageTargets))continue;
+   pendingNodeImageRoots.add(added);
+  }
+  if(!pendingNodeImageRoots.size||nodeImageFrame)return;
+  nodeImageFrame=requestAnimationFrame(()=>{
+   nodeImageFrame=0;
+   const roots=[...pendingNodeImageRoots];pendingNodeImageRoots.clear();
+   const candidates=roots.filter(root=>!roots.some(parent=>parent!==root&&parent.contains(root)));
+   for(const root of candidates)applyRealWorkflowNodeImages(root);
+  });
  });
  window.__realWorkflowNodeImagesObserver.observe(document.body,{subtree:true,childList:true});
 }
