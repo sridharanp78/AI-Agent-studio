@@ -78,3 +78,7 @@ test("workflow restore preserves original fallback node IDs when malformed entri
   assert.match(source, /nodes\.map\(\(\{node,index\}\)=>String\(node\.id\?\?index\)\)/);
   assert.match(source, /nodes\.forEach\(\(\{node:x,index:i\}\)=>\{const n=document\.createElement\('div'\)/);
 });
+
+test("workflow restore keeps the first node when saved node IDs are duplicated", () => {
+  assert.match(source, /seenNodeIds=new Set\(\),nodes=rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
+});
