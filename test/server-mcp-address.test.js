@@ -5,7 +5,7 @@ import { isIP } from "node:net";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-const match = source.match(/function isPublicAddress\\(address\\) \\{[\\s\\S]*?\\n\\}/);
+const match = source.match(/function isPublicAddress\(address\) \{[\s\S]*?\n\}/);
 assert.ok(match, "isPublicAddress must remain present in server.js");
 const isPublicAddress = vm.runInNewContext("(" + match[0] + ")", { net: { isIP } });
 
