@@ -44,7 +44,7 @@ test("workflow restore replaces canvas children in one operation", () => {
 });
 
 test("workflow restore drops links that point to missing nodes", () => {
-  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&validNodeIds\.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
+  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&typeof link==='object'&&!Array\.isArray\(link\)&&link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
 });
 
 test("readiness diagnostics cap retained issue details without capping total count", () => {
@@ -54,7 +54,7 @@ test("readiness diagnostics cap retained issue details without capping total cou
 });
 
 test("workflow restore ignores malformed node, link, and group entries without aborting the canvas", () => {
-  assert.match(source, /const rawNodes=Array\.isArray\(saved\)\?saved:\(Array\.isArray\(saved\.nodes\)\?saved\.nodes:\[\]\),nodes=rawNodes\.filter\(node=>node&&typeof node==='object'&&!Array\.isArray\(node\)\)/);
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>entry\.node&&typeof entry\.node==='object'&&!Array\.isArray\(entry\.node\)\)/);
   assert.match(source, /link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has/);
   assert.match(source, /if\(!group\|\|typeof group!=='object'\|\|Array\.isArray\(group\)\)return null/);
   assert.match(source, /\.filter\(group=>group&&group\.nodeIds\.length>=2\)/);
