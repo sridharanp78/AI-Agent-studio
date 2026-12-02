@@ -75,10 +75,30 @@ function json(res, status, data) {
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = "";
-    req.on("data", chunk => { raw += chunk; if (raw.length > MAX_BODY) { reject(new Error("Request body too large")); req.destroy(); } });
-    req.on("end", () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error("Invalid JSON body")); } });
-    req.on("error", reject);
+    const chunks = [];
+    let byteLength = 0, failed = false;
+    req.on("data", chunk => {
+      if (failed) return;
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      byteLength += bytes.length;
+      if (byteLength > MAX_BODY) {
+        failed = true;
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(bytes);
+    });
+    req.on("end", () => {
+      if (failed) return;
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", error => { if (!failed) reject(error); });
   });
 }
 function safeString(value, max = 8000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
