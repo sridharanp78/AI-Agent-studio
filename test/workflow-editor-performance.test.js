@@ -141,8 +141,8 @@ test("incremental connector geometry matches the full renderer for AI and standa
   const updater = source.slice(updaterStart, selectionStart);
   assert.match(renderer, /const direction=end\.x>=start\.x\?1:-1;const bend=Math\.max\(34,Math\.min\(120,Math\.abs\(end\.x-start\.x\)\*\.48\)\);const d=connectionType\?/);
   assert.ok(updater.includes("direction=end.x>=start.x?1:-1,bend=Math.max(34,Math.min(120,Math.abs(end.x-start.x)*.48)),d=type?"));
-  assert.match(renderer, /start\.x\+48\)/);
-  assert.match(updater, /start\.x\+48\)/);
+  assert.match(renderer, /start\.y\+48\)/);
+  assert.match(updater, /start\.y\+48\)/);
   assert.match(renderer, /const outputPort=connectionType\?fm\.aiOutputsByType\.get\(connectionType\):fm\.outputsByBranch\.get\(branchKey\)\|\|fm\.outputsByBranch\.values\(\)\.next\(\)\.value/);
   assert.match(updater, /const branch=String\(link\.branch\|\|'\'\),type=String\(link\.connectionType\|\|'\'\),out=type\?from\.aiOutputs\.get\(type\):from\.branchPorts\.get\(branch\)\|\|from\.branchPorts\.values\(\)\.next\(\)\.value/);
   assert.match(renderer, /const inputPort=connectionType\?tm\.aiInputsByType\.get\(connectionType\):tm\.firstInput/);
