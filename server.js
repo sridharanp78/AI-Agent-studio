@@ -15,6 +15,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
+const staticResponseCache = new Map();
 
 const pgPool = process.env.DATABASE_URL ? new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -97,20 +98,34 @@ async function staticFile(req, res, pathname) {
   const file = path.resolve(ROOT, "." + normalized);
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) return json(res, 403, { error: "Forbidden" });
   try {
-    const body = await readFile(file);
-    const versionedAsset = /\\.(?:js|css)$/i.test(file) && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");
-    const headers = { "content-type": mime(file), "x-content-type-options": "nosniff", "cache-control": versionedAsset ? "public, max-age=31536000, immutable" : "public, max-age=300", "vary": "Accept-Encoding" };
-    const acceptsGzip = /(?:^|,)\\s*gzip\\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
-    if (acceptsGzip && body.length >= 1024 && ![".png", ".jpg", ".jpeg", ".ico"].includes(path.extname(file).toLowerCase())) {
-      const compressed = gzipSync(body, { level: 6 });
-      headers["content-encoding"] = "gzip";
-      headers["content-length"] = compressed.length;
-      res.writeHead(200, headers);
-      return res.end(compressed);
+    const versionedAsset = /\.(?:js|css)$/i.test(file) && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");
+    const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
+    const useGzip = acceptsGzip && ![".png", ".jpg", ".jpeg", ".ico", ".webp"].includes(path.extname(file).toLowerCase());
+    const cacheKey = file + (useGzip ? "|gzip" : "|identity");
+    let cached = staticResponseCache.get(cacheKey);
+    if (!cached) {
+      const body = await readFile(file);
+      const headers = {
+        "content-type": mime(file),
+        "x-content-type-options": "nosniff",
+        "cache-control": versionedAsset ? "public, max-age=31536000, immutable" : "public, max-age=300",
+        "vary": "Accept-Encoding"
+      };
+      let responseBody = body;
+      if (useGzip && body.length >= 1024) {
+        responseBody = gzipSync(body, { level: 6 });
+        headers["content-encoding"] = "gzip";
+      }
+      headers["content-length"] = responseBody.length;
+      cached = { headers, body: responseBody };
+      if (staticResponseCache.size >= 120) {
+        const oldestKey = staticResponseCache.keys().next().value;
+        if (oldestKey) staticResponseCache.delete(oldestKey);
+      }
+      staticResponseCache.set(cacheKey, cached);
     }
-    headers["content-length"] = body.length;
-    res.writeHead(200, headers);
-    res.end(body);
+    res.writeHead(200, cached.headers);
+    res.end(cached.body);
   } catch { json(res, 404, { error: "Not found" }); }
 }
 
