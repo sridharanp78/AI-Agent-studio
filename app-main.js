@@ -285,7 +285,7 @@ return head('Industry Agent Store','Choose an industry category first, then expl
 }
 
 
-function attachWorkflowNodeHover(node,type,title,detail){if(!node)return;const kind=String(type||'node').toLowerCase();node.dataset.behavior=/trigger|webhook|schedule/.test(kind)?'trigger':/if|switch|condition|filter|merge|loop/.test(kind)?'logic':/agent|openai|anthropic|gemini|llm|embedding|vector|classifier/.test(kind)?'ai':/oracle|business object|workflow|gmail|slack|discord|telegram|sheets|drive|http|hubspot|salesforce|notion|github|postgres|mysql|airtable|stripe|shopify|outlook|teams/.test(kind)?'integration':/code|transform|set|edit-fields|aggregate|sort|date|crypto|xml|html|file/.test(kind)?'transform':'data';const glyph=/webhook|trigger|schedule|form/.test(kind)?'⚡':/\bif\b|switch|condition|filter|merge|loop/.test(kind)?'⑂':/agent/.test(kind)?'✦':/openai|anthropic|gemini|chat model|llm|embedding|vector/.test(kind)?'◎':/google sheets|sheets|excel/.test(kind)?'▦':/slack/.test(kind)?'✣':/telegram/.test(kind)?'➤':/gmail|outlook/.test(kind)?'✉':/http|api/.test(kind)?'◎':/postgres|mysql|mongo|database|redis/.test(kind)?'▤':/code|javascript/.test(kind)?'‹›':/file|drive|document/.test(kind)?'▧':/github/.test(kind)?'⌘':/notion/.test(kind)?'N':/calendar|date/.test(kind)?'▦':'◇';let visual=node.querySelector('.node-visual-icon');if(!visual){visual=document.createElement('div');visual.className='node-visual-icon';visual.setAttribute('aria-hidden','true');visual.textContent=glyph;const badge=node.querySelector('.node-type');node.insertBefore(visual,badge||node.firstChild)}else visual.textContent=glyph;const tip=document.createElement('div');tip.className='node-hover-details';const head=document.createElement('strong');head.textContent=String(title||type||'Workflow node');const kindLine=document.createElement('span');kindLine.textContent=String(type||'Node')+' · '+node.dataset.behavior;const body=document.createElement('p');body.textContent=String(detail||'Select this node to configure its behavior and inputs.');const foot=document.createElement('small');foot.textContent='Click node to open settings';tip.append(head,kindLine,body,foot);node.appendChild(tip);const refreshTip=()=>{const currentTitle=node.querySelector('b')?.textContent||title||type||'Workflow node',currentType=node.querySelector('.node-type')?.textContent||type||'Node',currentDetail=node.querySelector('small')?.textContent||detail||'Select to configure';head.textContent=currentTitle;kindLine.textContent=currentType+' · '+node.dataset.behavior;body.textContent=currentDetail;node.title=currentTitle+' — '+currentDetail};node.addEventListener('mouseenter',refreshTip);refreshTip();}
+function attachWorkflowNodeHover(node,type,title,detail){if(!node)return;const kind=String(type||'node').toLowerCase();node.dataset.behavior=/trigger|webhook|schedule/.test(kind)?'trigger':/if|switch|condition|filter|merge|loop/.test(kind)?'logic':/agent|openai|anthropic|gemini|llm|embedding|vector|classifier/.test(kind)?'ai':/oracle|business object|workflow|gmail|slack|discord|telegram|sheets|drive|http|hubspot|salesforce|notion|github|postgres|mysql|airtable|stripe|shopify|outlook|teams/.test(kind)?'integration':/code|transform|set|edit-fields|aggregate|sort|date|crypto|xml|html|file/.test(kind)?'transform':'data';node.querySelectorAll('.node-visual-icon').forEach(el=>el.remove());const tip=document.createElement('div');tip.className='node-hover-details';const head=document.createElement('strong');head.textContent=String(title||type||'Workflow node');const kindLine=document.createElement('span');kindLine.textContent=String(type||'Node')+' · '+node.dataset.behavior;const body=document.createElement('p');body.textContent=String(detail||'Select this node to configure its behavior and inputs.');const foot=document.createElement('small');foot.textContent='Click node to open settings';tip.append(head,kindLine,body,foot);node.appendChild(tip);const refreshTip=()=>{const currentTitle=node.querySelector('b')?.textContent||title||type||'Workflow node',currentType=node.querySelector('.node-type')?.textContent||type||'Node',currentDetail=node.querySelector('small')?.textContent||detail||'Select to configure';head.textContent=currentTitle;kindLine.textContent=currentType+' · '+node.dataset.behavior;body.textContent=currentDetail;node.title=currentTitle+' — '+currentDetail};node.addEventListener('mouseenter',refreshTip);refreshTip();if(typeof applyRealWorkflowNodeImages==='function')applyRealWorkflowNodeImages(node);}
 let activeStoreTemplateKey='';
 function createAgentDraftFromTemplate(t,chosen){if(!t)return false;const provider=chosen?.dataset.provider||'openai',model=chosen?.dataset.model||'gpt-4o-mini';agentDraft={name:t.name,role:t.role,goal:t.goal,instructions:t.instructions,industryId:t.industryId,industry:t.industry,industryPath:t.industryPath,industryGroup:t.industryGroup,provider,model,temperature:0.4,maxTokens:4096,visibility:'Private',firstMessage:'Hello! I am your '+t.name+'. What would you like to work on?',enabledFeatures:[...t.features],workflowBlueprint:t.key};const workflowData=storeTemplateWorkflowData(t)||industryTemplateWorkflowData(t);agentDraft.workflowData=workflowData;activeWorkflowId='wf-template-'+Date.now();safeWorkflowStorageWrite(WORKFLOW_STORAGE_KEY,JSON.stringify(workflowData));safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);editingAgentId=null;render('editor');toast('Agent draft and workflow canvas created.');return true}
 function readStoreWorkflowMap(){try{return JSON.parse(localStorage.getItem('ai-studio-store-workflows-v1')||'{}')}catch(e){return {}}}
@@ -446,8 +446,8 @@ function workflowNodeImageElement(label){
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
- const scope=root&&root.querySelectorAll?root:document;
- scope.querySelectorAll('button[data-node],button[data-shared-node-type]').forEach(button=>{
+ const scope=root&&root.querySelectorAll?root:document;const all=selector=>[...(scope.matches&&scope.matches(selector)?[scope]:[]),...all(selector)];
+ all('button[data-node],button[data-shared-node-type]').forEach(button=>{
   let mark=button.querySelector('.node-library-mark');
   if(!mark){mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');button.insertBefore(mark,button.firstChild);}
   if(!mark.querySelector('img')){
@@ -455,7 +455,7 @@ function applyRealWorkflowNodeImages(root=document){
    mark.replaceChildren(workflowNodeImageElement(label));
   }
  });
- scope.querySelectorAll('.node').forEach(node=>{
+ all('.node').forEach(node=>{
   const type=node.querySelector(':scope > .node-type');
   if(!type)return;
   let visual=type.querySelector(':scope > .node-visual');
@@ -470,17 +470,17 @@ function applyRealWorkflowNodeImages(root=document){
   }
   node.querySelectorAll(':scope > .node-visual').forEach(duplicate=>duplicate.remove());
  });
- scope.querySelectorAll('.node-library-mark').forEach(mark=>{
+ all('.node-library-mark').forEach(mark=>{
   if(mark.querySelector('img'))return;
   const label=mark.parentElement?.dataset.node||mark.parentElement?.dataset.sharedNodeType||mark.parentElement?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
  });
- scope.querySelectorAll('.template-flow-node-icon').forEach(mark=>{
+ all('.template-flow-node-icon').forEach(mark=>{
   if(mark.querySelector('img'))return;
   const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('.template-flow-node-kind')?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
  });
- scope.querySelectorAll('.store-mini-node-icon').forEach(mark=>{
+ all('.store-mini-node-icon').forEach(mark=>{
   if(mark.querySelector('img'))return;
   const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('small')?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
