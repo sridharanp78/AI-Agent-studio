@@ -107,3 +107,12 @@ test("cached drag alignment skips the full target scan", () => {
   assert.doesNotMatch(fn, /targets\.forEach\(other=>[\s\S]*?\}\);if\(alignmentTargets/);
   assert.match(fn, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
 });
+
+test("node dragging updates only affected existing connector elements", () => {
+  assert.match(source, /function updateWorkflowLinksForNodes\(movingNodes,nodeById\)/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodes,start\.nodeById\)/);
+  assert.match(source, /hit\.classList\.add\('workflow-link-hit'\);hit\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.match(source, /label\.classList\.add\('workflow-link-label'\);label\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.match(source, /dot\.classList\.add\('workflow-link-dot'\);dot\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.doesNotMatch(source, /if\(redrawLinks&&start\.hasConnections\)drawWorkflowLinks\(false\)/);
+});
