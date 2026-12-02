@@ -209,5 +209,5 @@ test("drag precomputes affected connector indexes outside pointer-frame updates"
 
 
 test("drag completion skips group overlay redraw when there are no groups", () => {
-  assert.match(source, /finally\\{if\\(hadConnections\\)drawWorkflowLinks\\(false\\);if\\(workflowGroups\\.length\\)drawWorkflowGroups\\(\\)\\}\\};n\\.onpointerdown/);
+  assert.ok(source.includes("finally{if(hadConnections)drawWorkflowLinks(false);if(workflowGroups.length)drawWorkflowGroups()}};n.onpointerdown"));
 });
