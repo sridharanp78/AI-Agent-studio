@@ -447,15 +447,16 @@ function workflowNodeImageElement(label){
 }
 function applyRealWorkflowNodeImages(root=document){
  const scope=root&&root.querySelectorAll?root:document;const all=selector=>[...(scope.matches&&scope.matches(selector)?[scope]:[]),...scope.querySelectorAll(selector)];
- all('button[data-node],button[data-shared-node-type]').forEach(button=>{
+ all('button[data-node]:not([data-workflow-image-ready]),button[data-shared-node-type]:not([data-workflow-image-ready])').forEach(button=>{
   let mark=button.querySelector('.node-library-mark');
   if(!mark){mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');button.insertBefore(mark,button.firstChild);}
   if(!mark.querySelector('img')){
    const label=button.dataset.node||button.dataset.sharedNodeType||button.textContent||'Workflow node';
    mark.replaceChildren(workflowNodeImageElement(label));
   }
+  button.dataset.workflowImageReady='1';
  });
- all('.node').forEach(node=>{
+ all('.node:not([data-workflow-image-ready])').forEach(node=>{
   const type=node.querySelector(':scope > .node-type');
   if(!type)return;
   let visual=type.querySelector(':scope > .node-visual');
@@ -469,26 +470,30 @@ function applyRealWorkflowNodeImages(root=document){
    visual.replaceChildren(workflowNodeImageElement(label));
   }
   node.querySelectorAll(':scope > .node-visual').forEach(duplicate=>duplicate.remove());
+  node.dataset.workflowImageReady='1';
  });
- all('.node-library-mark').forEach(mark=>{
-  if(mark.querySelector('img'))return;
+ all('.node-library-mark:not([data-workflow-image-ready])').forEach(mark=>{
+  if(mark.querySelector('img')){mark.dataset.workflowImageReady='1';return;}
   const label=mark.parentElement?.dataset.node||mark.parentElement?.dataset.sharedNodeType||mark.parentElement?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
+  mark.dataset.workflowImageReady='1';
  });
- all('.template-flow-node-icon').forEach(mark=>{
-  if(mark.querySelector('img'))return;
+ all('.template-flow-node-icon:not([data-workflow-image-ready])').forEach(mark=>{
+  if(mark.querySelector('img')){mark.dataset.workflowImageReady='1';return;}
   const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('.template-flow-node-kind')?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
+  mark.dataset.workflowImageReady='1';
  });
- all('.store-mini-node-icon').forEach(mark=>{
-  if(mark.querySelector('img'))return;
+ all('.store-mini-node-icon:not([data-workflow-image-ready])').forEach(mark=>{
+  if(mark.querySelector('img')){mark.dataset.workflowImageReady='1';return;}
   const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('small')?.textContent||'Workflow node';
   mark.replaceChildren(workflowNodeImageElement(label));
+  mark.dataset.workflowImageReady='1';
  });
 }
 if(!window.__realWorkflowNodeImagesObserver){
  const pendingNodeImageRoots=new Set();let nodeImageFrame=0;
- const nodeImageTargets='.node,button[data-node],button[data-shared-node-type],.template-flow-node-icon,.store-mini-node-icon';
+ const nodeImageTargets='.node:not([data-workflow-image-ready]),button[data-node]:not([data-workflow-image-ready]),button[data-shared-node-type]:not([data-workflow-image-ready]),.template-flow-node-icon:not([data-workflow-image-ready]),.store-mini-node-icon:not([data-workflow-image-ready])';
  window.__realWorkflowNodeImagesObserver=new MutationObserver(records=>{
   for(const record of records)for(const added of record.addedNodes||[]){
    if(added.nodeType!==1)continue;
