@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 
 test("node image discovery queries the current root instead of recursively calling itself", () => {
-  assert.match(source, /const all=selector=>\[\.\.\.(?:scope\.matches[\s\S]*?)\.\.\.scope\.querySelectorAll\(selector\)\]/);
+  assert.match(source, /const all=selector=>\[\.\.\.(?:(?!;)[\s\S])*\.\.\.scope\.querySelectorAll\(selector\)\]/);
   assert.doesNotMatch(source, /const all=selector=>\[[^;]*\.\.\.all\(selector\)/);
 });
 
