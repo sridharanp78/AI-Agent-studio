@@ -148,3 +148,31 @@ test("incremental connector geometry matches the full renderer for AI and standa
   assert.match(renderer, /const inputPort=connectionType\?tm\.aiInputsByType\.get\(connectionType\):tm\.firstInput/);
   assert.match(updater, /input=type\?to\.aiInputs\.get\(type\):to\.input/);
 });
+
+test("incremental branch labels preserve the full renderer's segment placement", () => {
+  const rendererStart = source.indexOf("function drawWorkflowLinks(");
+  const updaterStart = source.indexOf("function updateWorkflowLinksForNodes(");
+  const selectionStart = source.indexOf("function updateWorkflowLinkSelection", updaterStart);
+  const renderer = source.slice(rendererStart, updaterStart);
+  const updater = source.slice(updaterStart, selectionStart);
+  const placement = "let best=1,bestLength=0;for(let j=1;j<points.length;j++){const length=Math.hypot(points[j].x-points[j-1].x,points[j].y-points[j-1].y);if(length>bestLength){bestLength=length;best=j}}";
+  assert.ok(renderer.includes(placement));
+  assert.ok(updater.includes(placement));
+  assert.match(renderer, /if\(link\.branch\)\{const points=/);
+  assert.match(updater, /if\(label\)\{const points=/);
+  assert.match(renderer, /horizontalSegment\?0:9/);
+  assert.match(updater, /horizontal\?0:9/);
+  assert.match(renderer, /horizontalSegment\?-9:3/);
+  assert.match(updater, /horizontal\?-9:3/);
+});
+
+test("incremental connector updates preserve SVG hit targets and existing event handlers", () => {
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /visible\.setAttribute\('d',d\)/);
+  assert.match(fn, /hit\.setAttribute\('d',d\)/);
+  assert.match(fn, /dot\.setAttribute\('cx',end\.x\);dot\.setAttribute\('cy',end\.y\)/);
+  assert.match(fn, /label\.setAttribute\('x'/);
+  assert.doesNotMatch(fn, /addEventListener|replaceWith|remove\(\)/);
+});
