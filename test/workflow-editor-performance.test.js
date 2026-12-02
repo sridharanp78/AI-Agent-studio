@@ -109,8 +109,8 @@ test("cached drag alignment skips the full target scan", () => {
 });
 
 test("node dragging updates only affected existing connector elements", () => {
-  assert.match(source, /function updateWorkflowLinksForNodes\(movingIds,nodeById,linksByNodeId\)/);
-  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId\)/);
+  assert.match(source, /function updateWorkflowLinksForNodes\(movingIds,nodeById,linksByNodeId,linkElementsByIndex\)/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId,start\.linkElementsByIndex\)/);
   assert.match(source, /hit\.classList\.add\('workflow-link-hit'\);hit\.dataset\.workflowLinkIndex=String\(index\)/);
   assert.match(source, /label\.classList\.add\('workflow-link-label'\);label\.dataset\.workflowLinkIndex=String\(index\)/);
   assert.match(source, /dot\.classList\.add\('workflow-link-dot'\);dot\.dataset\.workflowLinkIndex=String\(index\)/);
@@ -121,7 +121,7 @@ test("dragging uses a precomputed node-to-connector index instead of scanning ev
   assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\);workflowLinks\.forEach\(\(link,index\)=>\{/);
   assert.match(source, /linksByNodeId\.get\(id\)\.push\(index\)/);
   assert.match(source, /movingNodeIds:movingIds,linksByNodeId,linkElementsByIndex,alignmentTargets/);
-  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId\)/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId,start\.linkElementsByIndex\)/);
 });
 
 test("incremental connector updates visit only indexed links connected to moving nodes", () => {
