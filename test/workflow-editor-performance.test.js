@@ -52,3 +52,10 @@ test("readiness diagnostics cap retained issue details without capping total cou
   assert.match(source, /issueCount\+\+;if\(problems\.length<30\)problems\.push/);
   assert.match(source, /status\.textContent=issueCount\+' item\(s\) to review'/);
 });
+
+test("workflow restore ignores malformed node, link, and group entries without aborting the canvas", () => {
+  assert.match(source, /const rawNodes=Array\.isArray\(saved\)\?saved:\(Array\.isArray\(saved\.nodes\)\?saved\.nodes:\[\]\),nodes=rawNodes\.filter\(node=>node&&typeof node==='object'&&!Array\.isArray\(node\)\)/);
+  assert.match(source, /link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has/);
+  assert.match(source, /if\(!group\|\|typeof group!=='object'\|\|Array\.isArray\(group\)\)return null/);
+  assert.match(source, /\.filter\(group=>group&&group\.nodeIds\.length>=2\)/);
+});
