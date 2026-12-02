@@ -408,27 +408,31 @@ function openNativeN8nEditor(){
 
 
 function workflowNodeImageSpec(label){
- const name=String(label||'').trim().toLowerCase();
+ const name=String(label||'').trim().toLowerCase().replace(/\\s+/g,' ');
+ // Brand marks are resolved per integration, not by a shared generic category icon.
  const brands=[
-  [/openai|gpt/,'openai'],[/anthropic|claude/,'anthropic'],[/gemini|google ai/,'googlegemini'],[/bedrock|aws/,'amazonaws'],
-  [/gmail/,'gmail'],[/google sheets/,'googlesheets'],[/google drive/,'googledrive'],[/google calendar/,'googlecalendar'],[/google docs/,'googledocs'],
-  [/slack/,'slack'],[/discord/,'discord'],[/notion/,'notion'],[/airtable/,'airtable'],[/salesforce/,'salesforce'],[/hubspot/,'hubspot'],
-  [/github/,'github'],[/gitlab/,'gitlab'],[/microsoft teams/,'microsoftteams'],[/outlook/,'microsoftoutlook'],[/excel/,'microsoftexcel'],[/onedrive/,'microsoftonedrive'],[/sharepoint/,'microsoftsharepoint'],
-  [/jira/,'jira'],[/trello/,'trello'],[/asana/,'asana'],[/monday/,'monday'],[/shopify/,'shopify'],[/stripe/,'stripe'],[/paypal/,'paypal'],
-  [/postgres/,'postgresql'],[/mysql/,'mysql'],[/mongo/,'mongodb'],[/redis/,'redis'],[/supabase/,'supabase'],[/firebase/,'firebase'],
-  [/twilio/,'twilio'],[/telegram/,'telegram'],[/whatsapp/,'whatsapp'],[/zoom/,'zoom'],[/wordpress/,'wordpress'],[/cloudflare/,'cloudflare'],
-  [/ollama/,'ollama'],[/pinecone/,'pinecone'],[/qdrant/,'qdrant'],[/docker/,'docker'],[/aws/,'amazonaws']
+  [/openai|gpt/,'openai'],[/anthropic|claude/,'anthropic'],[/gemini|google ai studio|vertex ai|google cloud|google workspace|google sheets|google drive|google calendar|google contacts|google tasks|google forms|google slides|google analytics|google ads|google business profile|bigquery|google maps|google search console|google translate|google document ai|google pub/,'google'],[/bedrock|aws|amazon redshift|amazon web services|dynamodb/,'amazonaws'],
+  [/gmail/,'gmail'],[/microsoft teams/,'microsoftteams'],[/microsoft outlook|outlook/,'microsoftoutlook'],[/microsoft excel|excel 365/,'microsoftexcel'],[/microsoft word/,'microsoftword'],[/microsoft onenote/,'microsoftonenote'],[/microsoft planner/,'microsoftplanner'],[/microsoft to do/,'microsofttodo'],[/onedrive/,'microsoftonedrive'],[/sharepoint/,'microsoftsharepoint'],[/azure/,'microsoftazure'],[/dynamics 365/,'dynamics365'],[/power bi/,'powerbi'],
+  [/slack/,'slack'],[/discord/,'discord'],[/notion/,'notion'],[/airtable/,'airtable'],[/salesforce/,'salesforce'],[/hubspot/,'hubspot'],[/pipedrive/,'pipedrive'],[/zoho/,'zoho'],[/freshsales/,'freshworks'],[/zendesk/,'zendesk'],[/intercom/,'intercom'],[/github/,'github'],[/gitlab/,'gitlab'],[/bitbucket/,'bitbucket'],[/jira/,'jira'],[/confluence/,'confluence'],[/trello/,'trello'],[/asana/,'asana'],[/monday/,'monday'],[/linear/,'linear'],[/clickup/,'clickup'],[/basecamp/,'basecamp'],[/todoist/,'todoist'],[/wrike/,'wrike'],[/smartsheet/,'smartsheet'],[/coda/,'coda'],[/miro/,'miro'],[/mural/,'mural'],[/obsidian/,'obsidian'],[/evernote/,'evernote'],[/dropbox/,'dropbox'],[/box/,'box'],[/nextcloud/,'nextcloud'],
+  [/shopify/,'shopify'],[/magento/,'magento'],[/bigcommerce/,'bigcommerce'],[/prestashop/,'prestashop'],[/wix/,'wix'],[/squarespace/,'squarespace'],[/stripe/,'stripe'],[/razorpay/,'razorpay'],[/cashfree/,'cashfree'],[/paypal/,'paypal'],[/paddle/,'paddle'],[/chargebee/,'chargebee'],[/recurly/,'recurly'],[/braintree/,'braintree'],[/square/,'square'],[/quickbooks/,'quickbooks'],[/xero/,'xero'],[/freshbooks/,'freshbooks'],[/odoo/,'odoo'],[/erpnext/,'erpnext'],
+  [/postgres|pgvector/,'postgresql'],[/mysql/,'mysql'],[/mariadb/,'mariadb'],[/mongodb|mongo/,'mongodb'],[/redis/,'redis'],[/supabase/,'supabase'],[/firebase/,'firebase'],[/sqlite/,'sqlite'],[/cockroach/,'cockroachlabs'],[/cassandra/,'apachecassandra'],[/neo4j/,'neo4j'],[/influxdb/,'influxdb'],[/snowflake/,'snowflake'],[/databricks/,'databricks'],[/clickhouse/,'clickhouse'],[/duckdb/,'duckdb'],[/elasticsearch|elastic security/,'elasticsearch'],[/opensearch/,'opensearch'],[/pinecone/,'pinecone'],[/qdrant/,'qdrant'],[/weaviate/,'weaviate'],[/chroma/,'chroma'],[/milvus/,'milvus'],[/faiss/,'meta'],[/dynamodb/,'amazondynamodb'],
+  [/twilio/,'twilio'],[/telegram/,'telegram'],[/whatsapp/,'whatsapp'],[/zoom/,'zoom'],[/wordpress/,'wordpress'],[/webflow/,'webflow'],[/ghost cms/,'ghost'],[/contentful/,'contentful'],[/strapi/,'strapi'],[/sanity/,'sanity'],[/cloudflare/,'cloudflare'],[/ollama/,'ollama'],[/cohere/,'cohere'],[/xai|grok/,'x'],[/perplexity/,'perplexity'],[/groq/,'groq'],[/hugging face/,'huggingface'],[/replicate/,'replicate'],[/stability ai/,'stabilityai'],[/elevenlabs/,'elevenlabs'],[/deepgram/,'deepgram'],[/assemblyai/,'assemblyai'],[/fireworks ai/,'fireworks'],[/openrouter/,'openrouter'],[/together ai/,'together'],[/lm studio/,'lmstudio'],[/ibm watsonx|ibm/,'ibm'],[/datadog/,'datadog'],[/new relic/,'newrelic'],[/grafana/,'grafana'],[/prometheus/,'prometheus'],[/sentry/,'sentry'],[/pagerduty/,'pagerduty'],[/jenkins/,'jenkins'],[/circleci/,'circleci'],[/travis ci/,'travisci'],[/buildkite/,'buildkite'],[/postman/,'postman'],[/docker/,'docker'],[/kubernetes/,'kubernetes'],[/lambda/,'awslambda'],[/eventbridge/,'amazoneventbridge'],[/terraform/,'terraform'],[/pulumi/,'pulumi'],[/render/,'render'],[/railway/,'railway'],[/vercel/,'vercel'],[/netlify/,'netlify'],
+  [/facebook|meta ads/,'facebook'],[/instagram/,'instagram'],[/linkedin/,'linkedin'],[/twitter|^x \\(/,'x'],[/reddit/,'reddit'],[/pinterest/,'pinterest'],[/tiktok/,'tiktok'],[/youtube/,'youtube'],[/buffer/,'buffer'],[/hootsuite/,'hootsuite'],[/activecampaign/,'activecampaign'],[/klaviyo/,'klaviyo'],[/convertkit/,'convertkit'],[/semrush/,'semrush'],[/ahrefs/,'ahrefs'],[/posthog/,'posthog'],[/mixpanel/,'mixpanel'],[/segment/,'segment'],
+  [/oracle/,'oracle'],[/sap/,'sap'],[/workday/,'workday'],[/bamboohr/,'bamboohr'],[/gusto/,'gusto'],[/rippling/,'rippling'],[/deel/,'deel'],[/greenhouse/,'greenhouse'],[/lever ats/,'lever'],[/expensify/,'expensify'],[/ramp/,'ramp'],[/brex/,'brex'],[/wise/,'wise'],[/plaid/,'plaid'],[/netsuite/,'oracle'],[/mulesoft/,'mulesoft'],[/boomi/,'boomi'],[/camunda/,'camunda'],[/uipath/,'uipath'],
+  [/openweathermap/,'openweathermap'],[/weatherapi/,'weatherapi'],[/mapbox/,'mapbox'],[/home assistant/,'homeassistant'],[/philips hue/,'philipshue'],[/strava/,'strava'],[/fitbit/,'fitbit'],[/oura/,'oura'],[/nasa/,'nasa']
  ];
  for(const [re,slug] of brands)if(re.test(name))return {brand:slug,icon:'puzzle'};
  const icons=[
-  [/chat trigger|chat message/,'message-circle'],[/ai agent|agent/,'brain-circuit'],[/memory|conversation memory/,'brain'],
-  [/weather/,'cloud-sun'],[/news|rss/,'newspaper'],[/manual trigger/,'play-circle'],[/webhook/,'webhook'],
-  [/schedule|cron/,'calendar-clock'],[/form trigger|form/,'clipboard-list'],[/error trigger/,'alert-triangle'],
-  [/if$|if node|condition/,'git-branch'],[/switch/,'route'],[/merge/,'git-merge'],[/loop|split in batches/,'repeat'],
-  [/wait|delay/,'timer'],[/code|javascript|python/,'code-2'],[/http request|api/,'globe'],[/email|mail/,'mail'],
-  [/database|postgres|sql/,'database'],[/file|document|drive/,'file-text'],[/search/,'search'],[/calculator/,'calculator'],
-  [/vector|embedding/,'network'],[/tool/,'wrench'],[/transform|set|edit fields/,'wand-sparkles'],[/filter/,'filter'],
-  [/sort/,'arrow-down-wide-narrow'],[/limit/,'list-ordered'],[/aggregate/,'layers'],[/mcp/,'plug'],[/trigger/,'zap']
+  [/chat trigger|chat message/,'message-circle'],[/ai agent/,'brain-circuit'],[/memory/,'brain'],[/weather/,'cloud-sun'],[/news|rss/,'newspaper'],
+  [/manual trigger/,'play-circle'],[/webhook/,'webhook'],[/schedule|cron/,'calendar-clock'],[/form trigger/,'clipboard-list'],[/error trigger/,'alert-triangle'],
+  [/^if$|condition/,'git-branch'],[/switch/,'route'],[/merge/,'git-merge'],[/loop|split in batches/,'repeat'],[/wait|delay/,'timer'],
+  [/javascript|python|\\bcode\\b/,'code-2'],[/http request|api gateway|graph api/,'globe'],[/email|mail/,'mail'],[/database|query|sql/,'database'],
+  [/pdf/,'file-pdf'],[/spreadsheet|excel|csv/,'file-spreadsheet'],[/file|document|binary/,'file-text'],[/search|geocod/,'search'],[/calculator/,'calculator'],
+  [/vector|embedding|rerank/,'network'],[/tool/,'wrench'],[/transform|set|edit fields/,'wand-sparkles'],[/filter/,'filter'],[/sort/,'arrow-down-wide-narrow'],
+  [/limit/,'list-ordered'],[/aggregate/,'layers'],[/mcp/,'plug'],[/trigger/,'zap'],[/ocr|transcri|speech|audio|voice/,'audio-lines'],
+  [/image|video|media/,'image'],[/payment|invoice|billing/,'credit-card'],[/calendar|time zone/,'calendar-days'],[/map|location|geolocation/,'map-pin'],
+  [/security|virus|identity|auth|ldap/,'shield-check'],[/monitor|status|uptime|metric/,'activity'],[/queue|pub.?sub|messaging/,'list-tree'],
+  [/cloud storage|storage|bucket/,'cloud'],[/workflow|automation|orchestrator/,'workflow'],[/hr|recruit|payroll/,'users'],[/weather/,'cloud-sun']
  ];
  const icon=(icons.find(([re])=>re.test(name))||[])[1]||'workflow';
  return {icon};
