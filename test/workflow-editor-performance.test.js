@@ -54,7 +54,7 @@ test("readiness diagnostics cap retained issue details without capping total cou
 });
 
 test("workflow restore ignores malformed node, link, and group entries without aborting the canvas", () => {
-  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>entry\.node&&typeof entry\.node==='object'&&!Array\.isArray\(entry\.node\)\)/);
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
   assert.match(source, /link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has/);
   assert.match(source, /if\(!group\|\|typeof group!=='object'\|\|Array\.isArray\(group\)\)return null/);
   assert.match(source, /\.filter\(group=>group&&group\.nodeIds\.length>=2\)/);
@@ -74,7 +74,7 @@ test("readiness issue list caps visible details and reports the true omitted cou
 });
 
 test("workflow restore preserves original fallback node IDs when malformed entries are skipped", () => {
-  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>entry\.node&&typeof entry\.node==='object'&&!Array\.isArray\(entry\.node\)\)/);
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
   assert.match(source, /nodes\.map\(\(\{node,index\}\)=>String\(node\.id\?\?index\)\)/);
   assert.match(source, /nodes\.forEach\(\(\{node:x,index:i\}\)=>\{const n=document\.createElement\('div'\)/);
 });
