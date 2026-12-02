@@ -1,0 +1,220 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+
+test("node image discovery queries the current root instead of recursively calling itself", () => {
+  assert.match(source, /const all=selector=>\[\.\.\.(?:(?!;)[\s\S])*\.\.\.scope\.querySelectorAll\(selector\)\]/);
+  assert.doesNotMatch(source, /const all=selector=>\[[^;]*\.\.\.all\(selector\)/);
+});
+
+test("node image mutation observer filters and batches inserted roots per animation frame", () => {
+  assert.match(source, /const nodeImageTargets='\.node:not\(\[data-workflow-image-ready\]\)/);
+  assert.match(source, /pendingNodeImageRoots\.add\(added\)/);
+  assert.match(source, /nodeImageFrame=requestAnimationFrame\(/);
+  assert.match(source, /const rootSet=new Set\(roots\),candidates=roots\.filter/);
+});
+
+test("node dragging is restricted to the primary pointer and interactive controls", () => {
+  assert.match(source, /n\.onpointerdown=e=>\{if\(!e\.isPrimary\|\|e\.button!==0\|\|e\.target\.closest\('button,input,textarea,select,\[contenteditable="true"\]'\)\)/);
+});
+
+test("drag movement and completion only accept the pointer that initiated the drag", () => {
+  assert.match(source, /start=\{pointerId:e\.pointerId,/);
+  assert.match(source, /n\.onpointermove=e=>\{if\(!start\|\|e\.pointerId!==start\.pointerId\)return/);
+  assert.match(source, /const finishDrag=e=>\{if\(!start\|\|\(e&&e\.pointerId!==start\.pointerId\)\)return/);
+});
+
+test("pointer capture failure cannot leave a node marked as dragging", () => {
+  assert.match(source, /try\{n\.setPointerCapture\(e\.pointerId\)\}catch\(error\)\{start=null;clearWorkflowAlignmentGuides\(\);return\}group\.forEach\(node=>node\.classList\.add\('node-dragging'\)\)/);
+});
+
+test("drag completion always refreshes overlays and redraws connectors only for connected nodes", () => {
+  assert.match(source, /try\{persistWorkflow\(\)\}finally\{if\(hadConnections\)drawWorkflowLinks\(false\);if\(workflowGroups\.length\)drawWorkflowGroups\(\)\}/);
+});
+
+test("workflow connector redraws are coalesced into one animation frame", () => {
+  assert.match(source, /function scheduleWorkflowVisuals\(\)\{if\(workflowVisualFrame\)return;workflowVisualFrame=requestAnimationFrame\(/);
+});
+
+test("workflow restore replaces canvas children in one operation", () => {
+  assert.match(source, /function restoreWorkflow\(\)[\s\S]*?c\.replaceChildren\(\)/);
+  assert.doesNotMatch(source, /function restoreWorkflow\(\)[\s\S]*?querySelectorAll\('\.node,\.connector,\.workflow-links,\.workflow-group-frame'\)\.forEach\(n=>n\.remove\(\)\)/);
+});
+
+test("workflow restore drops links that point to missing nodes", () => {
+  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&typeof link==='object'&&!Array\.isArray\(link\)&&link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
+});
+
+test("readiness diagnostics cap retained issue details without capping total count", () => {
+  assert.match(source, /let hasTrigger=false,isolated=0,issueCount=0/);
+  assert.match(source, /issueCount\+\+;if\(problems\.length<30\)problems\.push/);
+  assert.match(source, /status\.textContent=issueCount\+' item\(s\) to review'/);
+});
+
+test("workflow restore ignores malformed node, link, and group entries without aborting the canvas", () => {
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
+  assert.match(source, /link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has/);
+  assert.match(source, /if\(!group\|\|typeof group!=='object'\|\|Array\.isArray\(group\)\)return null/);
+  assert.match(source, /\.filter\(group=>group&&group\.nodeIds\.length>=2\)/);
+});
+
+test("workflow run history ignores malformed stored runs and step records", () => {
+  assert.match(source, /const parsed=JSON\.parse\(localStorage\.getItem\(WORKFLOW_RUNS_KEY\)\|\|'\[\]'\);all=Array\.isArray\(parsed\)\?parsed\.filter\(run=>run&&typeof run==='object'&&!Array\.isArray\(run\)\)/);
+  assert.match(source, /stepRecords:Array\.isArray\(run\.stepRecords\)\?run\.stepRecords\.filter\(record=>record&&typeof record==='object'&&!Array\.isArray\(record\)\):\[\]/);
+});
+
+test("readiness issue list caps visible details and reports the true omitted count", () => {
+  assert.match(source, /const add=\(title,type,message\)=>\{issueCount\+\+;if\(problems\.length<30\)problems\.push/);
+  assert.match(source, /if\(nodes\.length&&!hasTrigger\)add\('Workflow entry'/);
+  assert.match(source, /if\(isolated\)add\('Connections'/);
+  assert.match(source, /if\(issueCount>problems\.length\)[\s\S]*?issueCount-problems\.length/);
+  assert.match(source, /if\(!issueCount\)[\s\S]*?status\.textContent='Looks ready'/);
+});
+
+test("workflow restore preserves original fallback node IDs when malformed entries are skipped", () => {
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
+  assert.match(source, /nodes\.map\(\(\{node,index\}\)=>String\(node\.id\?\?index\)\)/);
+  assert.match(source, /nodes\.forEach\(\(\{node:x,index:i\}\)=>\{const n=document\.createElement\('div'\)/);
+});
+
+test("workflow restore keeps the first node when saved node IDs are duplicated", () => {
+  assert.match(source, /seenNodeIds=new Set\(\),nodes=rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
+});
+
+test("empty workflows do not create or initialize an SVG connector layer", () => {
+  assert.match(source, /function drawWorkflowLinks\(updateGroups=true\)\{const c=document\.getElementById\('canvas'\);if\(!c\)return;let svg=c\.querySelector\('\.workflow-links'\);if\(!workflowLinks\.length\)\{if\(svg\)\{svg\.replaceChildren\(\);svg\.removeAttribute\('width'\);svg\.removeAttribute\('height'\);svg\.removeAttribute\('viewBox'\);svg\.style\.width='100%'/);
+  assert.match(source, /if\(!workflowLinks\.length\)\{if\(svg\)\{/);
+  assert.doesNotMatch(source, /svg\.replaceChildren\(defs\);if\(!workflowLinks\.length\)/);
+});
+
+test("drag alignment precomputes sorted coordinates and uses nearest-point lookup", () => {
+  assert.match(source, /alignmentTargets\.xPoints=alignmentTargets\.flatMap\(other=>other\.xPoints\)\.sort\(\(a,b\)=>a-b\)/);
+  assert.match(source, /alignmentTargets\.yPoints=alignmentTargets\.flatMap\(other=>other\.yPoints\)\.sort\(\(a,b\)=>a-b\)/);
+  assert.match(source, /const nearest=\(value,points,best\)=>\{let low=0,high=points\.length;while\(low<high\)/);
+  assert.match(source, /nearest\(value,alignmentTargets\.xPoints,bestX\)/);
+  assert.match(source, /nearest\(value,alignmentTargets\.yPoints,bestY\)/);
+  assert.match(source, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
+});
+
+test("cached drag alignment skips the full target scan", () => {
+  const start = source.indexOf("function updateWorkflowAlignmentGuides(");
+  const end = source.indexOf("function clearWorkflowAlignmentGuides", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /if\(alignmentTargets&&Array\.isArray\(alignmentTargets\.xPoints\)&&Array\.isArray\(alignmentTargets\.yPoints\)\)\{const nearest=/);
+  assert.match(fn, /\}else\{targets\.forEach\(other=>/);
+  assert.doesNotMatch(fn, /targets\.forEach\(other=>[\s\S]*?\}\);if\(alignmentTargets/);
+  assert.match(fn, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
+});
+
+test("node dragging updates only affected existing connector elements", () => {
+  assert.match(source, /function updateWorkflowLinksForNodes\(linkIndexes,nodeById,linkElementsByIndex\)/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingLinkIndexes,start\.nodeById,start\.linkElementsByIndex\)/);
+  assert.match(source, /hit\.classList\.add\('workflow-link-hit'\);hit\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.match(source, /label\.classList\.add\('workflow-link-label'\);label\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.match(source, /dot\.classList\.add\('workflow-link-dot'\);dot\.dataset\.workflowLinkIndex=String\(index\)/);
+  assert.doesNotMatch(source, /if\(redrawLinks&&start\.hasConnections\)drawWorkflowLinks\(false\)/);
+});
+
+test("dragging builds the node-to-connector index once at pointerdown", () => {
+  assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\)/);
+  assert.match(source, /linksByNodeId\.get\(fromId\)\.push\(index\);if\(toId!==fromId\)\{if\(!linksByNodeId\.has\(toId\)\)linksByNodeId\.set\(toId,\[\]\);linksByNodeId\.get\(toId\)\.push\(index\)\}/);
+  assert.match(source, /movingNodeIds:movingIds,movingLinkIndexes:movingLinks,linksByNodeId,linkElementsByIndex,alignmentTargets/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingLinkIndexes,start\.nodeById,start\.linkElementsByIndex\)/);
+});
+
+test("incremental connector updates visit only indexed links connected to moving nodes", () => {
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /linkIndexes\.forEach\(index=>\{const link=workflowLinks\[index\]/);
+  assert.doesNotMatch(fn, /new Set\(\)|movingIds\.forEach|workflowLinks\.forEach/);
+});
+
+test("incremental connector geometry matches the full renderer for AI and standard links", () => {
+  const rendererStart = source.indexOf("function drawWorkflowLinks(");
+  const updaterStart = source.indexOf("function updateWorkflowLinksForNodes(");
+  const selectionStart = source.indexOf("function updateWorkflowLinkSelection", updaterStart);
+  const renderer = source.slice(rendererStart, updaterStart);
+  const updater = source.slice(updaterStart, selectionStart);
+  assert.match(renderer, /const direction=end\.x>=start\.x\?1:-1;const bend=Math\.max\(34,Math\.min\(120,Math\.abs\(end\.x-start\.x\)\*\.48\)\);const d=connectionType\?/);
+  assert.ok(updater.includes("direction=end.x>=start.x?1:-1,bend=Math.max(34,Math.min(120,Math.abs(end.x-start.x)*.48)),d=type?"));
+  assert.match(renderer, /start\.y\+48\)/);
+  assert.match(updater, /start\.y\+48\)/);
+  assert.match(renderer, /const outputPort=connectionType\?fm\.aiOutputsByType\.get\(connectionType\):fm\.outputsByBranch\.get\(branchKey\)\|\|fm\.outputsByBranch\.values\(\)\.next\(\)\.value/);
+  assert.match(updater, /const branch=String\(link\.branch\|\|'\'\),type=String\(link\.connectionType\|\|'\'\),out=type\?from\.aiOutputs\.get\(type\):from\.branchPorts\.get\(branch\)\|\|from\.branchPorts\.values\(\)\.next\(\)\.value/);
+  assert.match(renderer, /const inputPort=connectionType\?tm\.aiInputsByType\.get\(connectionType\):tm\.firstInput/);
+  assert.match(updater, /input=type\?to\.aiInputs\.get\(type\):to\.input/);
+});
+
+test("incremental branch labels preserve the full renderer's segment placement", () => {
+  const rendererStart = source.indexOf("function drawWorkflowLinks(");
+  const updaterStart = source.indexOf("function updateWorkflowLinksForNodes(");
+  const selectionStart = source.indexOf("function updateWorkflowLinkSelection", updaterStart);
+  const renderer = source.slice(rendererStart, updaterStart);
+  const updater = source.slice(updaterStart, selectionStart);
+  const placement = "let best=1,bestLength=0;for(let j=1;j<points.length;j++){const length=Math.hypot(points[j].x-points[j-1].x,points[j].y-points[j-1].y);if(length>bestLength){bestLength=length;best=j}}";
+  assert.ok(renderer.includes(placement));
+  assert.ok(updater.includes(placement));
+  assert.match(renderer, /if\(link\.branch\)\{const points=/);
+  assert.match(updater, /if\(label\)\{const points=/);
+  assert.match(renderer, /horizontalSegment\?0:9/);
+  assert.match(updater, /horizontal\?0:9/);
+  assert.match(renderer, /horizontalSegment\?-9:3/);
+  assert.match(updater, /horizontal\?-9:3/);
+});
+
+test("incremental connector updates preserve SVG hit targets and existing event handlers", () => {
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /visible\.setAttribute\('d',d\)/);
+  assert.match(fn, /hit\.setAttribute\('d',d\)/);
+  assert.match(fn, /dot\.setAttribute\('cx',end\.x\);dot\.setAttribute\('cy',end\.y\)/);
+  assert.match(fn, /label\.setAttribute\('x'/);
+  assert.doesNotMatch(fn, /addEventListener|replaceWith|remove\(\)/);
+});
+
+test("drag caches connector SVG elements once instead of querying selectors every frame", () => {
+  assert.match(source, /function buildWorkflowLinkElementIndex\(svg\)/);
+  assert.match(source, /svg\.querySelectorAll\('\[data-workflow-link-index\]'\)/);
+  assert.match(source, /entry\.visible=element/);
+  assert.match(source, /entry\.hit=element/);
+  assert.match(source, /entry\.dot=element/);
+  assert.match(source, /entry\.label=element/);
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const updater = source.slice(start, end);
+  assert.match(updater, /linkElementsByIndex\?\.get\(index\)/);
+  assert.doesNotMatch(updater, /svg\.querySelector/);
+  assert.match(source, /linkElementsByIndex=workflowLinks\.length\?buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\):new Map\(\)/);
+});
+
+
+test("drag start skips empty group and connector indexing work", () => {
+  assert.match(source, /if\(workflowGroups\.length\)workflowGroups\.forEach\(/);
+  assert.match(source, /linkElementsByIndex=workflowLinks\.length\?buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\):new Map\(\);if\(workflowLinks\.length\)workflowLinks\.forEach\(/);
+});
+
+
+test("drag precomputes affected connector indexes outside pointer-frame updates", () => {
+  assert.match(source, /const movingLinkIndexes=new Set\(\);movingIds\.forEach\(id=>\(linksByNodeId\.get\(id\)\|\|\[\]\)\.forEach\(index=>movingLinkIndexes\.add\(index\)\)\);const movingLinks=Array\.from\(movingLinkIndexes\),hasConnections=movingLinks\.length>0/);
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /linkIndexes\.forEach\(index=>\{const link=workflowLinks\[index\]/);
+  assert.doesNotMatch(fn, /new Set\(\)|movingIds\.forEach/);
+});
+
+
+test("drag completion skips group overlay redraw when there are no groups", () => {
+  assert.ok(source.includes("finally{if(hadConnections)drawWorkflowLinks(false);if(workflowGroups.length)drawWorkflowGroups()}};n.onpointerdown"));
+});
+
+
+test("drag adjacency indexing avoids allocating a Set for every connector", () => {
+  assert.ok(source.includes("const fromId=String(link.from),toId=String(link.to);"));
+  assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
+  assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
+});
