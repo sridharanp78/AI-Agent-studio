@@ -406,6 +406,72 @@ function openNativeN8nEditor(){
  window.open('n8n-workflow-editor.html','_blank','noopener');
 }
 
+
+function workflowNodeImageSpec(label){
+ const name=String(label||'').trim().toLowerCase();
+ const brands=[
+  [/openai|gpt/,'openai'],[/anthropic|claude/,'anthropic'],[/gemini|google ai/,'googlegemini'],[/bedrock|aws/,'amazonaws'],
+  [/gmail/,'gmail'],[/google sheets/,'googlesheets'],[/google drive/,'googledrive'],[/google calendar/,'googlecalendar'],[/google docs/,'googledocs'],
+  [/slack/,'slack'],[/discord/,'discord'],[/notion/,'notion'],[/airtable/,'airtable'],[/salesforce/,'salesforce'],[/hubspot/,'hubspot'],
+  [/github/,'github'],[/gitlab/,'gitlab'],[/microsoft teams/,'microsoftteams'],[/outlook/,'microsoftoutlook'],[/excel/,'microsoftexcel'],[/onedrive/,'microsoftonedrive'],[/sharepoint/,'microsoftsharepoint'],
+  [/jira/,'jira'],[/trello/,'trello'],[/asana/,'asana'],[/monday/,'monday'],[/shopify/,'shopify'],[/stripe/,'stripe'],[/paypal/,'paypal'],
+  [/postgres/,'postgresql'],[/mysql/,'mysql'],[/mongo/,'mongodb'],[/redis/,'redis'],[/supabase/,'supabase'],[/firebase/,'firebase'],
+  [/twilio/,'twilio'],[/telegram/,'telegram'],[/whatsapp/,'whatsapp'],[/zoom/,'zoom'],[/wordpress/,'wordpress'],[/cloudflare/,'cloudflare'],
+  [/ollama/,'ollama'],[/pinecone/,'pinecone'],[/qdrant/,'qdrant'],[/docker/,'docker'],[/aws/,'amazonaws']
+ ];
+ for(const [re,slug] of brands)if(re.test(name))return {brand:slug,icon:'puzzle'};
+ const icons=[
+  [/chat trigger|chat message/,'message-circle'],[/ai agent|agent/,'brain-circuit'],[/memory|conversation memory/,'brain'],
+  [/weather/,'cloud-sun'],[/news|rss/,'newspaper'],[/manual trigger/,'play-circle'],[/webhook/,'webhook'],
+  [/schedule|cron/,'calendar-clock'],[/form trigger|form/,'clipboard-list'],[/error trigger/,'alert-triangle'],
+  [/if$|if node|condition/,'git-branch'],[/switch/,'route'],[/merge/,'git-merge'],[/loop|split in batches/,'repeat'],
+  [/wait|delay/,'timer'],[/code|javascript|python/,'code-2'],[/http request|api/,'globe'],[/email|mail/,'mail'],
+  [/database|postgres|sql/,'database'],[/file|document|drive/,'file-text'],[/search/,'search'],[/calculator/,'calculator'],
+  [/vector|embedding/,'network'],[/tool/,'wrench'],[/transform|set|edit fields/,'wand-sparkles'],[/filter/,'filter'],
+  [/sort/,'arrow-down-wide-narrow'],[/limit/,'list-ordered'],[/aggregate/,'layers'],[/mcp/,'plug'],[/trigger/,'zap']
+ ];
+ const icon=(icons.find(([re])=>re.test(name))||[])[1]||'workflow';
+ return {icon};
+}
+function workflowNodeImageElement(label){
+ const spec=workflowNodeImageSpec(label),img=document.createElement('img');
+ img.alt=String(label||'Workflow node')+' logo';
+ img.loading='lazy';img.decoding='async';img.draggable=false;
+ img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%23dbe4f0';
+ img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%23dbe4f0'};
+ return img;
+}
+function applyRealWorkflowNodeImages(root=document){
+ const scope=root&&root.querySelectorAll?root:document;
+ scope.querySelectorAll('.node').forEach(node=>{
+  if(node.querySelector(':scope > .node-visual'))return;
+  const label=node.querySelector('.node-type')?.textContent||node.querySelector('b')?.textContent||node.dataset.kind||'Workflow node';
+  const visual=document.createElement('span');visual.className='node-visual';visual.setAttribute('aria-hidden','true');
+  visual.appendChild(workflowNodeImageElement(label));node.insertBefore(visual,node.firstChild);
+ });
+ scope.querySelectorAll('.node-library-mark').forEach(mark=>{
+  if(mark.querySelector('img'))return;
+  const label=mark.parentElement?.dataset.node||mark.parentElement?.dataset.sharedNodeType||mark.parentElement?.textContent||'Workflow node';
+  mark.replaceChildren(workflowNodeImageElement(label));
+ });
+ scope.querySelectorAll('.template-flow-node-icon').forEach(mark=>{
+  if(mark.querySelector('img'))return;
+  const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('.template-flow-node-kind')?.textContent||'Workflow node';
+  mark.replaceChildren(workflowNodeImageElement(label));
+ });
+ scope.querySelectorAll('.store-mini-node-icon').forEach(mark=>{
+  if(mark.querySelector('img'))return;
+  const label=mark.parentElement?.querySelector('b')?.textContent||mark.parentElement?.querySelector('small')?.textContent||'Workflow node';
+  mark.replaceChildren(workflowNodeImageElement(label));
+ });
+}
+if(!window.__realWorkflowNodeImagesObserver){
+ window.__realWorkflowNodeImagesObserver=new MutationObserver(records=>{
+  for(const record of records)for(const added of record.addedNodes||[])if(added.nodeType===1)applyRealWorkflowNodeImages(added);
+ });
+ window.__realWorkflowNodeImagesObserver.observe(document.body,{subtree:true,childList:true});
+}
+
 function n8nTypeForStoreNode(label){
  const x=String(label||'').toLowerCase().replace(/[’']/g,"").trim();
  const rules=[
@@ -617,7 +683,7 @@ if(page==='store')html=storePage();if(page==='store-agent-detail')html=storeTemp
 if(page==='analytics')html=analyticsPage();
 if(page==='settings')html=settingsPage();
 
-window.__workflowRenderStage='render:'+page+':mount';view.innerHTML=html;window.mountUnifiedNodeCatalog(page);
+window.__workflowRenderStage='render:'+page+':mount';view.innerHTML=html;window.mountUnifiedNodeCatalog(page);applyRealWorkflowNodeImages(view);
 if(page==='workflows'){
  const workflowCanvas=document.getElementById('canvas');
  const workflowEditorPanel=workflowCanvas?.parentElement;
