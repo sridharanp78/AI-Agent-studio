@@ -1883,7 +1883,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/app-main.js?v=workflowfix14" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
+<script src="/app-main.js?v=workflowfix15" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:80!important;touch-action:manipulation!important;cursor:crosshair!important}
@@ -2702,6 +2702,20 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 #n8nNodeLibrary .node-library-mark,.unified-node-catalog .node-library-mark{flex:0 0 30px!important;width:30px!important;height:30px!important;padding:5px!important;overflow:hidden!important}
 #n8nNodeLibrary .node-library-mark img,.unified-node-catalog .node-library-mark img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}
 @media(max-width:700px){#canvas .node{width:184px!important;padding:10px!important}#canvas .node .node-visual{width:29px!important;height:29px!important;flex-basis:29px!important;min-width:29px!important}}
+</style>
+
+<style id="n8n-node-family-card-polish">
+#canvas .node .node-visual-icon{display:none!important}
+#canvas .node .node-type{flex-wrap:nowrap!important;white-space:normal!important}
+#canvas .node .node-type .node-visual{order:0!important;align-self:center!important}
+#canvas .node .node-type .node-visual img{object-position:center!important}
+#canvas .node[data-behavior="trigger"]{border-left:3px solid #d97745!important}
+#canvas .node[data-behavior="ai"]{border-left:3px solid #9b78b8!important}
+#canvas .node[data-behavior="logic"]{border-left:3px solid #d5a34f!important}
+#canvas .node[data-behavior="integration"]{border-left:3px solid #568db8!important}
+#canvas .node[data-behavior="transform"]{border-left:3px solid #56a58c!important}
+#canvas .node[data-behavior="data"]{border-left:3px solid #8191a9!important}
+#canvas .node .node-hover-details{z-index:120!important}
 </style>
 </body></html>
 
