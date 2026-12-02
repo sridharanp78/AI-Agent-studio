@@ -97,3 +97,13 @@ test("drag alignment precomputes sorted coordinates and uses nearest-point looku
   assert.match(source, /nearest\(value,alignmentTargets\.yPoints,bestY\)/);
   assert.match(source, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
 });
+
+test("cached drag alignment skips the full target scan", () => {
+  const start = source.indexOf("function updateWorkflowAlignmentGuides(");
+  const end = source.indexOf("function clearWorkflowAlignmentGuides", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /if\(alignmentTargets&&Array\.isArray\(alignmentTargets\.xPoints\)&&Array\.isArray\(alignmentTargets\.yPoints\)\)\{const nearest=/);
+  assert.match(fn, /\}else\{targets\.forEach\(other=>/);
+  assert.doesNotMatch(fn, /targets\.forEach\(other=>[\s\S]*?\}\);if\(alignmentTargets/);
+  assert.match(fn, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
+});
