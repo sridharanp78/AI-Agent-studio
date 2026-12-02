@@ -443,6 +443,12 @@ function workflowNodeImageElement(label){
 }
 function applyRealWorkflowNodeImages(root=document){
  const scope=root&&root.querySelectorAll?root:document;
+ scope.querySelectorAll('button[data-node],button[data-shared-node-type]').forEach(button=>{
+  if(button.querySelector('.node-library-mark'))return;
+  const label=button.dataset.node||button.dataset.sharedNodeType||button.textContent||'Workflow node';
+  const mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');
+  mark.appendChild(workflowNodeImageElement(label));button.insertBefore(mark,button.firstChild);
+ });
  scope.querySelectorAll('.node').forEach(node=>{
   if(node.querySelector(':scope > .node-visual'))return;
   const label=node.querySelector('.node-type')?.textContent||node.querySelector('b')?.textContent||node.dataset.kind||'Workflow node';
