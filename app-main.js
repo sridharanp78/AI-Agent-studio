@@ -830,10 +830,11 @@ let selectedStoreGroup='',selectedStoreIndustry='';
 function cardModelChoice(card){return card?.querySelector('.store-model-option.selected')||card?.querySelector('.store-model-option')||null}
 const storeTemplateSearchCache=new WeakMap();
 const storeIndustryById=new Map(LINKEDIN_INDUSTRIES.map(industry=>[String(industry.id),industry]));
-const storeIndustrySearchIndex=new Map(),storeGroupSearchIndex=new Map();
-for(const template of ensureIndustryTemplateCatalog()){const id=String(template.industryId),group=String(template.industryGroup||'');storeIndustrySearchIndex.set(id,(storeIndustrySearchIndex.get(id)||'')+' '+[template.name,template.goal,template.industryPath,template.description,template.domain,...(template.sampleUseCases||[]),...(template.capabilities||'').split(' · ')].join(' ').toLowerCase());storeGroupSearchIndex.set(group,(storeGroupSearchIndex.get(group)||'')+' '+[template.name,template.goal,template.industryPath,template.description,template.domain,...(template.sampleUseCases||[]),...(template.capabilities||'').split(' · ')].join(' ').toLowerCase())}
+const storeIndustrySearchIndex=new Map(),storeGroupSearchIndex=new Map();let storeTemplateSearchIndexesReady=false;
+function ensureStoreTemplateSearchIndexes(){if(storeTemplateSearchIndexesReady)return;for(const template of ensureIndustryTemplateCatalog()){const id=String(template.industryId),group=String(template.industryGroup||''),terms=[template.name,template.goal,template.industryPath,template.description,template.domain,...(template.sampleUseCases||[]),...(template.capabilities||'').split(' · ')].join(' ').toLowerCase();storeIndustrySearchIndex.set(id,(storeIndustrySearchIndex.get(id)||'')+' '+terms);storeGroupSearchIndex.set(group,(storeGroupSearchIndex.get(group)||'')+' '+terms)}storeTemplateSearchIndexesReady=true}
 function storeTemplateMatches(t,q){if(!q)return true;if(!t||typeof t!=='object')return false;let haystack=storeTemplateSearchCache.get(t);if(!haystack){haystack=[t.name,t.goal,t.industryPath,t.description,t.domain,...(t.sampleUseCases||[]),...(t.capabilities||'').split(' · ')].join(' ').toLowerCase();storeTemplateSearchCache.set(t,haystack)}return haystack.includes(q)}
 function updateStoreGallery(){
+ ensureStoreTemplateSearchIndexes();
  const q=(storeSearchInput?.value||'').trim().toLowerCase();
  const categoryStage=document.getElementById('storeCategoryStage'),industryStage=document.getElementById('storeIndustryStage'),agentStage=document.getElementById('storeAgentStage');
  const categoryCards=[...view.querySelectorAll('[data-store-category]')];
