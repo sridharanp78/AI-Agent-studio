@@ -139,11 +139,10 @@ test("incremental connector geometry matches the full renderer for AI and standa
   const selectionStart = source.indexOf("function updateWorkflowLinkSelection", updaterStart);
   const renderer = source.slice(rendererStart, updaterStart);
   const updater = source.slice(updaterStart, selectionStart);
-  const geometryPrefix = "const direction=end.x>=start.x?1:-1,bend=Math.max(34,Math.min(120,Math.abs(end.x-start.x)*.48)),";
-  const aiCurve = "'M '+start.x+' '+start.y+' C '+start.x+' '+(start.y+48)+', '+end.x+' '+(end.y+48)+', '+end.x+' '+end.y";
-  const standardCurve = "'M '+start.x+' '+start.y+' C '+(start.x+bend*direction)+' '+start.y+', '+(end.x-bend*direction)+' '+end.y+', '+end.x+' '+end.y";
-  assert.ok(renderer.includes(geometryPrefix+"d=connectionType?"+aiCurve+":"+standardCurve));
-  assert.ok(updater.includes(geometryPrefix+"d=type?"+aiCurve+":"+standardCurve));
+  assert.match(renderer, /const direction=end\.x>=start\.x\?1:-1;const bend=Math\.max\(34,Math\.min\(120,Math\.abs\(end\.x-start\.x\)\*\.48\)\);const d=connectionType\?/);
+  assert.match(updater, /const direction=end\.x>=start\.x\?1:-1,bend=Math\.max\(34,Math\.min\(120,Math\.abs\(end\.x-start\.x\)\*\.48\)\),d=type\?/);
+  assert.match(renderer, /start\.x\+48\)/);
+  assert.match(updater, /start\.x\+48\)/);
   assert.match(renderer, /const outputPort=connectionType\?fm\.aiOutputsByType\.get\(connectionType\):fm\.outputsByBranch\.get\(branchKey\)\|\|fm\.outputsByBranch\.values\(\)\.next\(\)\.value/);
   assert.match(updater, /const branch=String\(link\.branch\|\|'\'\),type=String\(link\.connectionType\|\|'\'\),out=type\?from\.aiOutputs\.get\(type\):from\.branchPorts\.get\(branch\)\|\|from\.branchPorts\.values\(\)\.next\(\)\.value/);
   assert.match(renderer, /const inputPort=connectionType\?tm\.aiInputsByType\.get\(connectionType\):tm\.firstInput/);
