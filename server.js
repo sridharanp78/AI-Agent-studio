@@ -396,15 +396,17 @@ async function executeWorkflow(body) {
     }
     outgoing.get(from).push(to); incoming.get(to).push(from);
   }
+  const mainEdgesByPair = new Map();
+  for (const link of mainLinks) { const from = String(link.from), to = String(link.to); let targets = mainEdgesByPair.get(from); if (!targets) mainEdgesByPair.set(from, targets = new Map()); let edges = targets.get(to); if (!edges) targets.set(to, edges = []); edges.push(link); }
   const indegree = new Map([...byId.keys()].map(id => [id, incoming.get(id).length]));
   const queue = [...byId.keys()].filter(id => indegree.get(id) === 0), order = [];
-  while (queue.length) { const id = queue.shift(); order.push(id); for (const to of outgoing.get(id)) { indegree.set(to, indegree.get(to) - 1); if (indegree.get(to) === 0) queue.push(to); } }
+  for (let queueIndex = 0; queueIndex < queue.length; queueIndex++) { const id = queue[queueIndex]; order.push(id); for (const to of outgoing.get(id)) { indegree.set(to, indegree.get(to) - 1); if (indegree.get(to) === 0) queue.push(to); } }
   if (order.length !== nodes.length) throw new Error("Workflow contains a cycle. Remove a connection before running.");
   const outputs = new Map(), conditions = new Map(), steps = [], started = Date.now();
   for (const id of order) {
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
-    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainLinks.filter(link => String(link.from) === parent && String(link.to) === id); return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
+    const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainEdgesByPair.get(parent)?.get(id) || []; return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
     if (parents.length && !active.length) { steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status: "skipped", duration: 0 }); continue; }
     const inputItems = active.length ? active.map(parent => ({ node: safeString(byId.get(parent).title, 120) || parent, data: outputs.get(parent) })) : [{ node: "workflow input", data: { payload: input } }];
     const context = inputItems.reduce((all, item) => Object.assign(all, getContext(item.data)), {});
