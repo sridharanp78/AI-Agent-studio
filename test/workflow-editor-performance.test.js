@@ -64,3 +64,11 @@ test("workflow run history ignores malformed stored runs and step records", () =
   assert.match(source, /const parsed=JSON\.parse\(localStorage\.getItem\(WORKFLOW_RUNS_KEY\)\|\|'\[\]'\);all=Array\.isArray\(parsed\)\?parsed\.filter\(run=>run&&typeof run==='object'&&!Array\.isArray\(run\)\)/);
   assert.match(source, /stepRecords:Array\.isArray\(run\.stepRecords\)\?run\.stepRecords\.filter\(record=>record&&typeof record==='object'&&!Array\.isArray\(record\)\):\[\]/);
 });
+
+test("readiness issue list caps visible details and reports the true omitted count", () => {
+  assert.match(source, /const add=\(title,type,message\)=>\{issueCount\+\+;if\(problems\.length<30\)problems\.push/);
+  assert.match(source, /if\(nodes\.length&&!hasTrigger\)add\('Workflow entry'/);
+  assert.match(source, /if\(isolated\)add\('Connections'/);
+  assert.match(source, /if\(issueCount>problems\.length\)[\s\S]*?issueCount-problems\.length/);
+  assert.match(source, /if\(!issueCount\)[\s\S]*?status\.textContent='Looks ready'/);
+});
