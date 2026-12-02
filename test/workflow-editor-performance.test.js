@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+
+test("node image discovery queries the current root instead of recursively calling itself", () => {
+  assert.match(source, /const all=selector=>\[\.\.\.(?:scope\.matches[\s\S]*?)\.\.\.scope\.querySelectorAll\(selector\)\]/);
+  assert.doesNotMatch(source, /const all=selector=>\[[^;]*\.\.\.all\(selector\)/);
+});
+
+test("node image mutation observer filters and batches inserted roots per animation frame", () => {
+  assert.match(source, /const nodeImageTargets='\.node:not\(\[data-workflow-image-ready\]\)/);
+  assert.match(source, /pendingNodeImageRoots\.add\(added\)/);
+  assert.match(source, /nodeImageFrame=requestAnimationFrame\(/);
+  assert.match(source, /const rootSet=new Set\(roots\),candidates=roots\.filter/);
+});
+
+test("node dragging is restricted to the primary pointer and interactive controls", () => {
+  assert.match(source, /n\.onpointerdown=e=>\{if\(!e\.isPrimary\|\|e\.button!==0\|\|e\.target\.closest\('button,input,textarea,select,\[contenteditable="true"\]'\)\)/);
+});
+
+test("drag movement and completion only accept the pointer that initiated the drag", () => {
+  assert.match(source, /start=\{pointerId:e\.pointerId,/);
+  assert.match(source, /n\.onpointermove=e=>\{if\(!start\|\|e\.pointerId!==start\.pointerId\)return/);
+  assert.match(source, /const finishDrag=e=>\{if\(!start\|\|\(e&&e\.pointerId!==start\.pointerId\)\)return/);
+});
+
+test("pointer capture failure cannot leave a node marked as dragging", () => {
+  assert.match(source, /try\{n\.setPointerCapture\(e\.pointerId\)\}catch\(error\)\{start=null;clearWorkflowAlignmentGuides\(\);return\}group\.forEach\(node=>node\.classList\.add\('node-dragging'\)\)/);
+});
+
+test("drag completion always refreshes overlays and redraws connectors only for connected nodes", () => {
+  assert.match(source, /try\{persistWorkflow\(\)\}finally\{if\(hadConnections\)drawWorkflowLinks\(false\);drawWorkflowGroups\(\)\}/);
+});
+
+test("workflow connector redraws are coalesced into one animation frame", () => {
+  assert.match(source, /function scheduleWorkflowVisuals\(\)\{if\(workflowVisualFrame\)return;workflowVisualFrame=requestAnimationFrame\(/);
+});
