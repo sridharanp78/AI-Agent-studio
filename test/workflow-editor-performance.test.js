@@ -206,3 +206,8 @@ test("drag precomputes affected connector indexes outside pointer-frame updates"
   assert.match(fn, /linkIndexes\\.forEach\\(index=>\\{const link=workflowLinks\\[index\\]/);
   assert.doesNotMatch(fn, /new Set\\(\\)|movingIds\\.forEach/);
 });
+
+
+test("drag completion skips group overlay redraw when there are no groups", () => {
+  assert.match(source, /finally\\{if\\(hadConnections\\)drawWorkflowLinks\\(false\\);if\\(workflowGroups\\.length\\)drawWorkflowGroups\\(\\)\\}\\};n\\.onpointerdown/);
+});
