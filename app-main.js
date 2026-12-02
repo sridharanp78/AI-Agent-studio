@@ -448,16 +448,27 @@ function workflowNodeImageElement(label){
 function applyRealWorkflowNodeImages(root=document){
  const scope=root&&root.querySelectorAll?root:document;
  scope.querySelectorAll('button[data-node],button[data-shared-node-type]').forEach(button=>{
-  if(button.querySelector('.node-library-mark'))return;
-  const label=button.dataset.node||button.dataset.sharedNodeType||button.textContent||'Workflow node';
-  const mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');
-  mark.appendChild(workflowNodeImageElement(label));button.insertBefore(mark,button.firstChild);
+  let mark=button.querySelector('.node-library-mark');
+  if(!mark){mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');button.insertBefore(mark,button.firstChild);}
+  if(!mark.querySelector('img')){
+   const label=button.dataset.node||button.dataset.sharedNodeType||button.textContent||'Workflow node';
+   mark.replaceChildren(workflowNodeImageElement(label));
+  }
  });
  scope.querySelectorAll('.node').forEach(node=>{
-  if(node.querySelector(':scope > .node-visual'))return;
-  const label=node.querySelector('.node-type')?.textContent||node.querySelector('b')?.textContent||node.dataset.kind||'Workflow node';
-  const visual=document.createElement('span');visual.className='node-visual';visual.setAttribute('aria-hidden','true');
-  visual.appendChild(workflowNodeImageElement(label));node.insertBefore(visual,node.firstChild);
+  const type=node.querySelector(':scope > .node-type');
+  if(!type)return;
+  let visual=type.querySelector(':scope > .node-visual');
+  if(!visual){
+   visual=node.querySelector(':scope > .node-visual');
+   if(visual)type.insertBefore(visual,type.firstChild);
+   else{visual=document.createElement('span');visual.className='node-visual';visual.setAttribute('aria-hidden','true');type.insertBefore(visual,type.firstChild);}
+  }
+  if(!visual.querySelector('img')){
+   const label=node.dataset.nodeType||node.querySelector('b')?.textContent||type.textContent||node.dataset.kind||'Workflow node';
+   visual.replaceChildren(workflowNodeImageElement(label));
+  }
+  node.querySelectorAll(':scope > .node-visual').forEach(duplicate=>duplicate.remove());
  });
  scope.querySelectorAll('.node-library-mark').forEach(mark=>{
   if(mark.querySelector('img'))return;
