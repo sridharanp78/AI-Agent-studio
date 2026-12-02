@@ -88,3 +88,12 @@ test("empty workflows do not create or initialize an SVG connector layer", () =>
   assert.match(source, /if\(!workflowLinks\.length\)\{if\(svg\)\{/);
   assert.doesNotMatch(source, /svg\.replaceChildren\(defs\);if\(!workflowLinks\.length\)/);
 });
+
+test("drag alignment precomputes sorted coordinates and uses nearest-point lookup", () => {
+  assert.match(source, /alignmentTargets\.xPoints=alignmentTargets\.flatMap\(other=>other\.xPoints\)\.sort\(\(a,b\)=>a-b\)/);
+  assert.match(source, /alignmentTargets\.yPoints=alignmentTargets\.flatMap\(other=>other\.yPoints\)\.sort\(\(a,b\)=>a-b\)/);
+  assert.match(source, /const nearest=\(value,points,best\)=>\{let low=0,high=points\.length;while\(low<high\)/);
+  assert.match(source, /nearest\(value,alignmentTargets\.xPoints,bestX\)/);
+  assert.match(source, /nearest\(value,alignmentTargets\.yPoints,bestY\)/);
+  assert.match(source, /Math\.abs\(bestX\.delta\)<=8\?bestX\.delta:0/);
+});
