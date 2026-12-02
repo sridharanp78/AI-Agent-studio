@@ -116,3 +116,19 @@ test("node dragging updates only affected existing connector elements", () => {
   assert.match(source, /dot\.classList\.add\('workflow-link-dot'\);dot\.dataset\.workflowLinkIndex=String\(index\)/);
   assert.doesNotMatch(source, /if\(redrawLinks&&start\.hasConnections\)drawWorkflowLinks\(false\)/);
 });
+
+test("dragging uses a precomputed node-to-connector index instead of scanning every link per frame", () => {
+  assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\);workflowLinks\.forEach\(\(link,index\)=>\{/);
+  assert.match(source, /linksByNodeId\.get\(id\)\.push\(index\)/);
+  assert.match(source, /movingNodeIds:movingIds,linksByNodeId,alignmentTargets/);
+  assert.match(source, /updateWorkflowLinksForNodes\(start\.movingNodeIds,start\.nodeById,start\.linksByNodeId\)/);
+});
+
+test("incremental connector updates visit only indexed links connected to moving nodes", () => {
+  const start = source.indexOf("function updateWorkflowLinksForNodes(");
+  const end = source.indexOf("function updateWorkflowLinkSelection", start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /const affected=new Set\(\);movingIds\.forEach\(id=>\(linksByNodeId\?\.get\(String\(id\)\)\|\|\[\]\)\.forEach\(index=>affected\.add\(index\)\)\)/);
+  assert.match(fn, /affected\.forEach\(index=>\{const link=workflowLinks\[index\]/);
+  assert.doesNotMatch(fn, /workflowLinks\.forEach\(\(link,index\)=>\{if\(!movingIds\.has/);
+});
