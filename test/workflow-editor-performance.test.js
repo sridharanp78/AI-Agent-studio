@@ -128,9 +128,8 @@ test("incremental connector updates visit only indexed links connected to moving
   const start = source.indexOf("function updateWorkflowLinksForNodes(");
   const end = source.indexOf("function updateWorkflowLinkSelection", start);
   const fn = source.slice(start, end);
-  assert.match(fn, /const affected=new Set\(\);movingIds\.forEach\(id=>\(linksByNodeId\?\.get\(String\(id\)\)\|\|\[\]\)\.forEach\(index=>affected\.add\(index\)\)\)/);
-  assert.match(fn, /affected\.forEach\(index=>\{const link=workflowLinks\[index\]/);
-  assert.doesNotMatch(fn, /workflowLinks\.forEach\(\(link,index\)=>\{if\(!movingIds\.has/);
+  assert.match(fn, /linkIndexes\.forEach\(index=>\{const link=workflowLinks\[index\]/);
+  assert.doesNotMatch(fn, /new Set\(\)|movingIds\.forEach|workflowLinks\.forEach/);
 });
 
 test("incremental connector geometry matches the full renderer for AI and standard links", () => {
