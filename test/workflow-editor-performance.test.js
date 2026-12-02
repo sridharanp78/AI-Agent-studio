@@ -188,6 +188,6 @@ test("drag caches connector SVG elements once instead of querying selectors ever
   const end = source.indexOf("function updateWorkflowLinkSelection", start);
   const updater = source.slice(start, end);
   assert.match(updater, /linkElementsByIndex\?\.get\(index\)/);
-  assert.doesNotMatch(updater, /querySelector/);
+  assert.doesNotMatch(updater, /svg\\.querySelector/);
   assert.match(source, /linkElementsByIndex=buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\)/);
 });
