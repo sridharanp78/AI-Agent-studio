@@ -15,6 +15,8 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
+const MAX_RATE_LIMIT_IPS = 10_000;
+let rateRequestCount = 0;
 const staticResponseCache = new Map();
 
 const pgPool = process.env.DATABASE_URL ? new Pool({
@@ -83,7 +85,18 @@ function safeString(value, max = 8000) { return typeof value === "string" ? valu
 function rateLimited(req) {
   const ip = req.socket.remoteAddress || "unknown", now = Date.now();
   const bucket = (rate.get(ip) || []).filter(t => now - t < 60_000);
-  bucket.push(now); rate.set(ip, bucket);
+  bucket.push(now);
+  rate.delete(ip);
+  if (!rate.has(ip) && rate.size >= MAX_RATE_LIMIT_IPS) {
+    const oldestIp = rate.keys().next().value;
+    if (oldestIp !== undefined) rate.delete(oldestIp);
+  }
+  rate.set(ip, bucket);
+  if (++rateRequestCount % 256 === 0) {
+    for (const [address, timestamps] of rate) {
+      if (!timestamps.length || now - timestamps[timestamps.length - 1] >= 60_000) rate.delete(address);
+    }
+  }
   return bucket.length > 60;
 }
 function mime(file) {
