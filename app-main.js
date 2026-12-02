@@ -504,7 +504,7 @@ if(!window.__realWorkflowNodeImagesObserver){
   nodeImageFrame=requestAnimationFrame(()=>{
    nodeImageFrame=0;
    const roots=[...pendingNodeImageRoots];pendingNodeImageRoots.clear();
-   const candidates=roots.filter(root=>!roots.some(parent=>parent!==root&&parent.contains(root)));
+   const rootSet=new Set(roots),candidates=roots.filter(root=>{for(let parent=root.parentElement;parent&&parent!==document.body;parent=parent.parentElement)if(rootSet.has(parent))return false;return true});
    for(const root of candidates)applyRealWorkflowNodeImages(root);
   });
  });
