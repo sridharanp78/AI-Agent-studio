@@ -1883,7 +1883,7 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/app-main.js?v=workflowfix10" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
+<script src="/app-main.js?v=workflowfix11" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:80!important;touch-action:manipulation!important;cursor:crosshair!important}
@@ -2678,5 +2678,16 @@ body.daylight-catalog .agent-gallery-card .agent-gallery-footer{color:#8a776b!im
  .content:has(#canvas) #nodeConfigPanel .node-config-basics{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
+
+<style id="workflow-node-real-images-v1">
+.node-visual{position:absolute;left:13px;top:13px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(148,163,184,.22);border-radius:10px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden}
+.node-visual img{display:block;width:23px;height:23px;object-fit:contain}
+.node>.node-type{margin-left:43px;min-height:36px;display:flex;align-items:center}
+.node-library-mark{display:inline-grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;padding:4px!important;border-radius:8px!important;background:#fff!important;border:1px solid rgba(148,163,184,.24)!important;overflow:hidden!important}
+.node-library-mark img,.template-flow-node-icon img,.store-mini-node-icon img{display:block;width:100%;height:100%;object-fit:contain}
+.template-flow-node-icon,.store-mini-node-icon{display:grid!important;place-items:center!important;background:#fff!important;border:1px solid rgba(148,163,184,.2)!important;border-radius:10px!important;overflow:hidden!important}
+@media(max-width:700px){.node-visual{width:30px;height:30px;left:10px;top:10px}.node-visual img{width:21px;height:21px}.node>.node-type{margin-left:38px}}
+</style>
+
 </body></html>
 
