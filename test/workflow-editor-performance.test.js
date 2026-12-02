@@ -72,3 +72,9 @@ test("readiness issue list caps visible details and reports the true omitted cou
   assert.match(source, /if\(issueCount>problems\.length\)[\s\S]*?issueCount-problems\.length/);
   assert.match(source, /if\(!issueCount\)[\s\S]*?status\.textContent='Looks ready'/);
 });
+
+test("workflow restore preserves original fallback node IDs when malformed entries are skipped", () => {
+  assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>entry\.node&&typeof entry\.node==='object'&&!Array\.isArray\(entry\.node\)\)/);
+  assert.match(source, /nodes\.map\(\(\{node,index\}\)=>String\(node\.id\?\?index\)\)/);
+  assert.match(source, /nodes\.forEach\(\(\{node:x,index:i\}\)=>\{const n=document\.createElement\('div'\)/);
+});
