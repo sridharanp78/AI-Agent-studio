@@ -119,7 +119,7 @@ test("node dragging updates only affected existing connector elements", () => {
 
 test("dragging builds the node-to-connector index once at pointerdown", () => {
   assert.match(source, /const movingIds=new Set\(group\.map\(node=>String\(node\.dataset\.nodeId\)\)\),linksByNodeId=new Map\(\)/);
-  assert.match(source, /linksByNodeId\.get\(id\)\.push\(index\)/);
+  assert.match(source, /linksByNodeId\.get\(fromId\)\.push\(index\);if\(toId!==fromId\)\{if\(!linksByNodeId\.has\(toId\)\)linksByNodeId\.set\(toId,\[\]\);linksByNodeId\.get\(toId\)\.push\(index\)\}/);
   assert.match(source, /movingNodeIds:movingIds,movingLinkIndexes:movingLinks,linksByNodeId,linkElementsByIndex,alignmentTargets/);
   assert.match(source, /updateWorkflowLinksForNodes\(start\.movingLinkIndexes,start\.nodeById,start\.linkElementsByIndex\)/);
 });
@@ -188,7 +188,7 @@ test("drag caches connector SVG elements once instead of querying selectors ever
   const updater = source.slice(start, end);
   assert.match(updater, /linkElementsByIndex\?\.get\(index\)/);
   assert.doesNotMatch(updater, /svg\.querySelector/);
-  assert.match(source, /linkElementsByIndex=buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\)/);
+  assert.match(source, /linkElementsByIndex=workflowLinks\.length\?buildWorkflowLinkElementIndex\(canvas\.querySelector\('\.workflow-links'\)\):new Map\(\)/);
 });
 
 
