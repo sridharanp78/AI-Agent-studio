@@ -269,7 +269,19 @@ function isPublicAddress(address) {
   }
   if (family === 6) {
     const v = address.toLowerCase();
-    return v === "::1" || v === "::" ? false : !(v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168."));
+    if (v.startsWith("::ffff:")) {
+      const mapped = v.slice(7);
+      let ipv4 = mapped;
+      if (/^[0-9a-f]{1,4}:[0-9a-f]{1,4}$/.test(mapped)) {
+        const [high, low] = mapped.split(":").map(part => parseInt(part, 16));
+        ipv4 = [high >> 8, high & 255, low >> 8, low & 255].join(".");
+      }
+      return net.isIP(ipv4) === 4 && isPublicAddress(ipv4);
+    }
+    const first = parseInt(v.split(":")[0] || "0", 16);
+    return first >= 0x2000 && first <= 0x3fff &&
+      !v.startsWith("2001:db8:") && !v.startsWith("2001:0:") &&
+      !v.startsWith("2002:") && !v.startsWith("2001:10:");
   }
   return false;
 }
