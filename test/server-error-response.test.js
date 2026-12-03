@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
-const match = source.match(/function reportRequestError\(res, error\) \{[\s\S]*?\n\}/);
+const match = source.match(/function reportRequestError\(res, error(?:, status = 500, publicMessage = "Internal server error")?\) \{[\s\S]*?\n\}/);
 assert.ok(match, "reportRequestError must exist");
 const calls = { response: null, ended: false, logs: [] };
 const helper = vm.runInNewContext("(" + match[0] + ")", {
