@@ -8,7 +8,7 @@ import net from "node:net";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseCredentialEncryptionKey } from "./credential-vault-crypto.js";
-import { initializeCredentialVault, createAgentCredential, listAgentCredentials, deleteAgentCredential } from "./credential-vault-store.js";
+import { initializeCredentialVault, createAgentCredential, listAgentCredentials, getAgentCredentialSecret, deleteAgentCredential } from "./credential-vault-store.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
@@ -226,12 +226,24 @@ async function executeAgentNode(node, agent, input) {
   const connectedModelName = connectedModel?.model || connectedModel?.n8n?.parameters?.model || connectedModel?.n8n?.parameters?.modelName;
   const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || safeString(agent?.model, 100) ||
     (provider === "anthropic" ? process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest" : provider === "google" ? process.env.GOOGLE_GEMINI_MODEL || "gemini-2.0-flash" : process.env.OPENAI_MODEL || "gpt-4o-mini");
+  let selectedCredentialKey = null;
+  if (agent?.credentialId) {
+    if (!pgPool) throw new Error("The selected agent credential is unavailable because PostgreSQL is not configured.");
+    const vaultKey = parseCredentialEncryptionKey(process.env.APP_CREDENTIAL_ENCRYPTION_KEY);
+    const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
+    const selected = credentials.find(item => item.id === agent.credentialId);
+    if (!selected) throw new Error("The selected agent credential no longer exists. Choose another credential.");
+    const normalizedProvider = provider === "google" || provider === "gemini" ? "google" : provider;
+    if (selected.provider !== normalizedProvider) throw new Error("The selected credential provider does not match the connected AI model.");
+    selectedCredentialKey = await getAgentCredentialSecret({ pool: pgPool, key: vaultKey, agentId: agent.id, credentialId: selected.id });
+    if (!selectedCredentialKey) throw new Error("The selected agent credential could not be decrypted.");
+  }
   const instructions = safeString(agent?.instructions, 12000) || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
   const taskInput = { inputs: Array.isArray(input.inputs) ? input.inputs : [], context: input.context && typeof input.context === "object" ? input.context : {} };
   const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(taskInput).slice(0, 20000);
   let reply = "", usage = null;
   if (provider === "anthropic") {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
+    const apiKey = selectedCredentialKey || process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured on the backend.");
     const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
     const result = await response.json().catch(() => ({}));
@@ -239,7 +251,7 @@ async function executeAgentNode(node, agent, input) {
     reply = (result.content || []).filter(part => part.type === "text").map(part => part.text).join("\n");
     usage = result.usage || null;
   } else if (provider === "google" || provider === "gemini") {
-    const apiKey = process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+    const apiKey = selectedCredentialKey || process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GOOGLE_GEMINI_API_KEY is not configured on the backend.");
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
     const result = await response.json().catch(() => ({}));
@@ -247,7 +259,7 @@ async function executeAgentNode(node, agent, input) {
     reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
     usage = result.usageMetadata || null;
   } else {
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = selectedCredentialKey || process.env.OPENAI_API_KEY;
     if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
     const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
     const response = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
@@ -600,6 +612,26 @@ async function handle(req, res) {
         return json(res, 500, { error: "Could not save credential." });
       }
     }
+    const activeCredentialMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials\/active$/);
+    if (activeCredentialMatch && req.method === "PUT") {
+      const agent = db.agents.find(item => item.id === activeCredentialMatch[1]);
+      if (!agent) return json(res, 404, { error: "Agent not found." });
+      try { await ensureCredentialVault(false); }
+      catch (error) {
+        console.error("[credential vault]", error.message);
+        return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL." });
+      }
+      const body = await readBody(req);
+      const credentialId = safeString(body.credentialId, 80);
+      if (!credentialId) return json(res, 400, { error: "A credential ID is required." });
+      const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
+      if (!credentials.some(item => item.id === credentialId)) return json(res, 404, { error: "Credential not found for this agent." });
+      agent.credentialId = credentialId;
+      agent.updatedAt = new Date().toISOString();
+      await saveDB();
+      return json(res, 200, { credentialId });
+    }
+
     const credentialItemMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials\/([\\w-]+)$/);
     if (credentialItemMatch && req.method === "DELETE") {
       const agent = db.agents.find(item => item.id === credentialItemMatch[1]);
@@ -611,6 +643,11 @@ async function handle(req, res) {
       }
       try {
         const deleted = await deleteAgentCredential({ pool: pgPool, agentId: agent.id, credentialId: credentialItemMatch[2] });
+        if (deleted && agent.credentialId === credentialItemMatch[2]) {
+          agent.credentialId = null;
+          agent.updatedAt = new Date().toISOString();
+          await saveDB();
+        }
         return deleted ? json(res, 200, { deleted: true }) : json(res, 404, { error: "Credential not found." });
       } catch (error) {
         console.error("[credential vault] delete failed", error.message);
