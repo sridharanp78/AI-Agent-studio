@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 
 const serverSource = await readFile(new URL("../server.js", import.meta.url), "utf8");
-const readBodyMatch = serverSource.match(/function readBody\\(req\\) \\{[\\s\\S]*?\\n\\}/);
+const readBodyMatch = serverSource.match(/function readBody\(req\) \{[\s\S]*?\n\}/);
 assert.ok(readBodyMatch, "server.js must define readBody");
 const createReadBody = new Function("MAX_BODY", "Buffer", readBodyMatch[0] + "; return readBody;");
 function requestWith(chunks) {
