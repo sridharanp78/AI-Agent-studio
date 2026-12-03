@@ -1,4 +1,5 @@
 import http from "node:http";
+import https from "node:https";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -292,17 +293,48 @@ async function mcpRequest(server, message, sessionId = "") {
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  const response = await fetch(server.url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), headers, body: JSON.stringify(message) });
-  if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
-  const contentType = response.headers.get("content-type") || "";
-  const textBody = await response.text();
+  // Pin the socket lookup to the exact public addresses validated above. Using fetch()
+  // here would perform a second DNS lookup and leave a DNS-rebinding TOCTOU window.
+  const response = await new Promise((resolve, reject) => {
+    const request = https.request(server.url, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(12000),
+      lookup: (_hostname, options, callback) => {
+        if (options?.all) callback(null, addresses);
+        else callback(null, addresses[0].address, addresses[0].family);
+      }
+    }, incoming => {
+      const chunks = [];
+      let size = 0;
+      incoming.on("data", chunk => {
+        size += chunk.length;
+        if (size > 2 * 1024 * 1024) {
+          request.destroy(new Error("MCP server response is too large."));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      incoming.on("end", () => resolve({
+        status: incoming.statusCode || 0,
+        headers: incoming.headers,
+        body: Buffer.concat(chunks).toString("utf8")
+      }));
+      incoming.on("error", reject);
+    });
+    request.on("error", reject);
+    request.end(JSON.stringify(message));
+  });
+  if (response.status < 200 || response.status >= 300) throw new Error("MCP server returned HTTP " + response.status + ".");
+  const contentType = response.headers["content-type"] || "";
+  const textBody = response.body;
   let payload;
   if (contentType.includes("text/event-stream")) {
     const data = textBody.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};
   } else payload = textBody ? JSON.parse(textBody) : {};
   if (payload.error) throw new Error(payload.error.message || "MCP JSON-RPC error.");
-  return { payload, sessionId: response.headers.get("mcp-session-id") || sessionId };
+  return { payload, sessionId: response.headers["mcp-session-id"] || sessionId };
 }
 function interpolateMcpValue(value, context) {
   if (typeof value === "string") return value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => { const found=valueAtPath(context,path); return found == null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found); });
