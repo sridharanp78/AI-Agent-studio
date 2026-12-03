@@ -691,11 +691,13 @@ async function handle(req, res) {
   }
   return staticFile(req, res, pathname);
 }
+function reportRequestError(res, error) {
+  if (!res.headersSent) json(res, 500, { error: "Internal server error" });
+  else if (!res.writableEnded) res.end();
+  console.error("[request]", error);
+}
+
 const server = http.createServer((req, res) => {
-  handle(req, res).catch(err => {
-    if (!res.headersSent) json(res, 500, { error: err.message || "Internal server error" });
-    else res.end();
-    console.error("[request]", err);
-  });
+  handle(req, res).catch(err => reportRequestError(res, err));
 });
 server.listen(PORT, HOST, () => console.log(`AI Agent Studio running at http://localhost:${PORT}`));
