@@ -291,7 +291,9 @@ function isPublicAddress(address) {
     const first = parseInt(v.split(":")[0] || "0", 16);
     return first >= 0x2000 && first <= 0x3fff &&
       !v.startsWith("2001:db8:") && !v.startsWith("2001:0:") &&
-      !v.startsWith("2002:") && !v.startsWith("2001:10:");
+      !v.startsWith("2001:2:") && !v.startsWith("2001:3:") &&
+      !v.startsWith("2001:10:") && !v.startsWith("2001:20:") &&
+      !v.startsWith("2002:");
   }
   return false;
 }
