@@ -12,7 +12,7 @@ const addressMatch = source.match(/function isPublicAddress\(address\) \{[\s\S]*
 assert.ok(addressMatch, "isPublicAddress must remain present in server.js");
 const isPublicAddress = vm.runInNewContext("(" + addressMatch[0] + ")", { net: { isIP } });
 
-function makeHarness(addresses) {
+function makeHarness(addresses, responseChunks = [Buffer.from(JSON.stringify({ result: { tools: [] } }))]) {
   let requestOptions;
   let pinnedLookupResult;
   let pinnedLookupAll;
@@ -32,10 +32,11 @@ function makeHarness(addresses) {
             pinnedLookupAll = all;
           });
           const response = new EventEmitter();
+          response.destroy = () => {};
           response.statusCode = 200;
           response.headers = { "content-type": "application/json", "mcp-session-id": "session-123" };
           onResponse(response);
-          response.emit("data", Buffer.from(JSON.stringify({ result: { tools: [] } })));
+          for (const chunk of responseChunks) response.emit("data", chunk);
           response.emit("end");
         });
       };
@@ -91,4 +92,12 @@ test("uses the custom lookup for both single-address and all-address socket look
   assert.equal(typeof harness.requestOptions.lookup, "function");
   assert.deepEqual(harness.pinnedLookupResult, { address: "8.8.8.8", family: 4 });
   assert.deepEqual(harness.pinnedLookupAll, [{ address: "8.8.8.8", family: 4 }]);
+});
+
+test("rejects an oversized response even if the response emits end after destroy", async () => {
+  const harness = makeHarness(
+    [{ address: "8.8.8.8", family: 4 }],
+    [Buffer.alloc(2 * 1024 * 1024 + 1)]
+  );
+  await assert.rejects(harness.call(), /MCP server response is too large/);
 });
