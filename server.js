@@ -498,10 +498,9 @@ function studioWorkflowDataFromN8n(workflow) {
 
 let credentialVaultReady = false;
 let credentialVaultInitPromise = null;
-async function ensureCredentialVault() {
+async function ensureCredentialVault(requireKey = true) {
   if (!pgPool) throw new Error("Credential storage requires PostgreSQL.");
-  const encodedKey = process.env.APP_CREDENTIAL_ENCRYPTION_KEY;
-  const key = parseCredentialEncryptionKey(encodedKey);
+  const key = requireKey ? parseCredentialEncryptionKey(process.env.APP_CREDENTIAL_ENCRYPTION_KEY) : null;
   if (!credentialVaultReady) {
     if (!credentialVaultInitPromise) {
       credentialVaultInitPromise = initializeCredentialVault(pgPool).then(() => { credentialVaultReady = true; }).catch(error => {
@@ -573,7 +572,7 @@ async function handle(req, res) {
       const agent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
       let key;
-      try { key = await ensureCredentialVault(); }
+      try { key = await ensureCredentialVault(req.method === "POST"); }
       catch (error) {
         console.error("[credential vault]", error.message);
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
@@ -595,7 +594,7 @@ async function handle(req, res) {
     if (credentialItemMatch && req.method === "DELETE") {
       const agent = db.agents.find(item => item.id === credentialItemMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
-      try { await ensureCredentialVault(); }
+      try { await ensureCredentialVault(false); }
       catch (error) {
         console.error("[credential vault]", error.message);
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
