@@ -15,13 +15,25 @@ export async function resolveAgentCredentialSecret({
   const normalizedProvider = String(provider || "").toLowerCase() === "gemini"
     ? "google"
     : String(provider || "").toLowerCase();
-  const credentials = await listCredentials({ pool, agentId });
-  const selected = credentials.find(item => item.id === credentialId);
+  let credentials;
+  try {
+    credentials = await listCredentials({ pool, agentId });
+  } catch {
+    throw new Error("Could not load the selected agent credential.");
+  }
+  const selected = Array.isArray(credentials)
+    ? credentials.find(item => item.id === credentialId)
+    : null;
   if (!selected) throw new Error("The selected agent credential no longer exists. Choose another credential.");
   if (selected.provider !== normalizedProvider) {
     throw new Error("The selected credential provider does not match the connected AI model.");
   }
-  const secret = await getSecret({ pool, key, agentId, credentialId: selected.id });
+  let secret;
+  try {
+    secret = await getSecret({ pool, key, agentId, credentialId: selected.id });
+  } catch {
+    throw new Error("The selected agent credential could not be decrypted.");
+  }
   if (typeof secret !== "string" || !secret.length) {
     throw new Error("The selected agent credential could not be decrypted.");
   }
