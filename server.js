@@ -297,7 +297,8 @@ function isPublicAddress(address) {
       !v.startsWith("2002:");
   }
   return false;
-}function getMcpConfig() {
+}
+function getMcpConfig() {
   let list = [];
   try { list = JSON.parse(process.env.MCP_SERVERS_JSON || "[]"); } catch { throw new Error("MCP_SERVERS_JSON must contain valid JSON."); }
   if (!Array.isArray(list) || list.length > 10) throw new Error("MCP_SERVERS_JSON must be an array of at most 10 servers.");
