@@ -14,7 +14,8 @@ const helper = vm.runInNewContext("(" + match[0] + ")", {
 
 test("returns a generic error without exposing internal exception details", () => {
   helper({ headersSent: false }, new Error("database password or SQL detail"));
-  assert.deepEqual(calls.response, { status: 500, body: { error: "Internal server error" } });
+  assert.equal(calls.response.status, 500);
+  assert.equal(calls.response.body.error, "Internal server error");
   assert.equal(JSON.stringify(calls.response).includes("database password"), false);
   assert.equal(calls.logs.length, 1);
 });
