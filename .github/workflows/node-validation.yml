@@ -7,6 +7,7 @@ on:
       - main
       - security/credential-vault-storage
       - security/credential-vault-api
+      - security/credential-vault-ui
 
 permissions:
   contents: read
