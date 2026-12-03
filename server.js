@@ -515,7 +515,7 @@ async function handle(req, res) {
     if (rateLimited(req)) return json(res, 429, { error: "Too many requests. Please wait a minute and try again." });
     if (req.method === "GET" && pathname === "/api/mcp/servers") {
       let configured;
-      try { configured = getMcpConfig(); } catch (error) { return json(res, 400, { error:error.message }); }
+      try { configured = getMcpConfig(); } catch (error) { reportRequestError(res, error, 400, "MCP server configuration is invalid."); return; }
       const results = await Promise.all(configured.map(async server => {
         try { return await discoverMcpTools(server); }
         catch (error) { console.error("[mcp discovery]", error); return { name:server.name, connected:false, error:"MCP connection failed.", tools:[] }; }
@@ -589,7 +589,8 @@ async function handle(req, res) {
         await saveDB();
         return json(res, result.status === "blocked" ? 207 : 200, result);
       } catch (error) {
-        return json(res, 400, { error: error.message || "Workflow execution failed." });
+        reportRequestError(res, error, 400, "Workflow execution failed. Check node configuration and server logs.");
+        return;
       }
     }
     if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: db.workflows });
