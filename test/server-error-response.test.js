@@ -47,6 +47,12 @@ test("does not end a response that is already finished", () => {
   assert.equal(calls.ended, false);
 });
 
+test("logs provider identity and HTTP status without returning provider response details", () => {
+  assert.match(source, /provider: "anthropic", status: response\.status/);
+  assert.match(source, /provider: "gemini", status: response\.status/);
+  assert.match(source, /provider: "openai-compatible", status: response\.status/);
+});
+
 test("does not expose raw upstream provider error details", () => {
   assert.equal(publicProviderError(500), "The AI provider request failed. Check server-side logs for details.");
   assert.equal(publicProviderError(429), "The AI provider is rate limiting requests. Try again shortly.");
