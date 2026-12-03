@@ -6,6 +6,10 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
 const match = source.match(/function reportRequestError\(res, error(?:, status = 500, publicMessage = "Internal server error")?\) \{[\s\S]*?\n\}/);
 assert.ok(match, "reportRequestError must exist");
+const providerMatch = source.match(/function publicProviderError\(status\) \{[\s\S]*?\n\}/);
+assert.ok(providerMatch, "publicProviderError must exist");
+const publicProviderError = vm.runInNewContext("(" + providerMatch[0] + ")");
+
 const calls = { response: null, ended: false, logs: [] };
 const helper = vm.runInNewContext("(" + match[0] + ")", {
   json: (res, status, body) => { calls.response = { status, body }; },
@@ -41,4 +45,9 @@ test("does not end a response that is already finished", () => {
   const response = { headersSent: true, writableEnded: true, end: () => { calls.ended = true; } };
   helper(response, new Error("late failure"));
   assert.equal(calls.ended, false);
+});
+
+test("does not expose raw upstream provider error details", () => {
+  assert.equal(publicProviderError(500), "The AI provider request failed. Check server-side logs for details.");
+  assert.equal(publicProviderError(429), "The AI provider is rate limiting requests. Try again shortly.");
 });
