@@ -9,6 +9,7 @@ import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseCredentialEncryptionKey } from "./credential-vault-crypto.js";
 import { initializeCredentialVault, createAgentCredential, listAgentCredentials, getAgentCredentialSecret, deleteAgentCredential } from "./credential-vault-store.js";
+import { resolveAgentCredentialSecret } from "./credential-vault-runtime.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
@@ -226,18 +227,17 @@ async function executeAgentNode(node, agent, input) {
   const connectedModelName = connectedModel?.model || connectedModel?.n8n?.parameters?.model || connectedModel?.n8n?.parameters?.modelName;
   const model = safeString(connectedModelName, 100) || safeString(node.model, 100) || safeString(agent?.model, 100) ||
     (provider === "anthropic" ? process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest" : provider === "google" ? process.env.GOOGLE_GEMINI_MODEL || "gemini-2.0-flash" : process.env.OPENAI_MODEL || "gpt-4o-mini");
-  let selectedCredentialKey = null;
-  if (agent?.credentialId) {
-    if (!pgPool) throw new Error("The selected agent credential is unavailable because PostgreSQL is not configured.");
-    const vaultKey = parseCredentialEncryptionKey(process.env.APP_CREDENTIAL_ENCRYPTION_KEY);
-    const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
-    const selected = credentials.find(item => item.id === agent.credentialId);
-    if (!selected) throw new Error("The selected agent credential no longer exists. Choose another credential.");
-    const normalizedProvider = provider === "google" || provider === "gemini" ? "google" : provider;
-    if (selected.provider !== normalizedProvider) throw new Error("The selected credential provider does not match the connected AI model.");
-    selectedCredentialKey = await getAgentCredentialSecret({ pool: pgPool, key: vaultKey, agentId: agent.id, credentialId: selected.id });
-    if (!selectedCredentialKey) throw new Error("The selected agent credential could not be decrypted.");
-  }
+  const selectedCredentialKey = agent?.credentialId
+    ? await resolveAgentCredentialSecret({
+        pool: pgPool,
+        key: parseCredentialEncryptionKey(process.env.APP_CREDENTIAL_ENCRYPTION_KEY),
+        agentId: agent.id,
+        credentialId: agent.credentialId,
+        provider,
+        listCredentials: listAgentCredentials,
+        getSecret: getAgentCredentialSecret
+      })
+    : null;
   const instructions = safeString(agent?.instructions, 12000) || "You are a helpful AI workflow agent. Follow the task and return a useful result.";
   const taskInput = { inputs: Array.isArray(input.inputs) ? input.inputs : [], context: input.context && typeof input.context === "object" ? input.context : {} };
   const task = "Execute this workflow step. Use the input JSON as source data. Return a concise, useful result.\n\nNode: " + safeString(node.title, 120) + "\nDescription: " + safeString(node.detail, 2000) + "\nInput JSON:\n" + JSON.stringify(taskInput).slice(0, 20000);
