@@ -655,17 +655,39 @@ async function handle(req, res) {
         console.error("[credential vault]", error.message);
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
       }
+      let client;
       try {
-        const deleted = await deleteAgentCredential({ pool: pgPool, agentId: agent.id, credentialId: credentialItemMatch[2] });
+        client = await pgPool.connect();
+        await client.query("BEGIN");
+        const deleted = await deleteAgentCredential({ pool: client, agentId: agent.id, credentialId: credentialItemMatch[2] });
+        let nextDB = db;
         if (deleted && agent.credentialId === credentialItemMatch[2]) {
-          agent.credentialId = null;
-          agent.updatedAt = new Date().toISOString();
-          await saveDB();
+          const updatedAt = new Date().toISOString();
+          nextDB = {
+            ...db,
+            agents: db.agents.map(item => item.id === agent.id
+              ? { ...item, credentialId: null, updatedAt }
+              : item)
+          };
+          const state = { ...nextDB };
+          delete state.knowledge;
+          const saved = await client.query(
+            "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+            [JSON.stringify(state)]
+          );
+          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
         }
+        await client.query("COMMIT");
+        if (nextDB !== db) db = nextDB;
         return deleted ? json(res, 200, { deleted: true }) : json(res, 404, { error: "Credential not found." });
       } catch (error) {
+        if (client) {
+          try { await client.query("ROLLBACK"); } catch {}
+        }
         console.error("[credential vault] delete failed", error.message);
         return json(res, 500, { error: "Could not delete credential." });
+      } finally {
+        client?.release();
       }
     }
 
