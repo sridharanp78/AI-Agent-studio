@@ -9,6 +9,7 @@ on:
       - security/credential-vault-api
       - security/credential-vault-ui
       - security/credential-vault-runtime-tests
+      - security/credential-vault-agent-cleanup
 
 permissions:
   contents: read
