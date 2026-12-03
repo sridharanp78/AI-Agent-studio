@@ -74,7 +74,9 @@ test("returns all-mode DNS results from the pinned address only", async () => {
   await new Promise((resolve, reject) => lookup("mcp.example.com", { all: true }, (error, rows) => {
     if (error) reject(error);
     else {
-      assert.deepEqual(rows, [{ address: "2606:4700:4700::1111", family: 6 }]);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].address, "2606:4700:4700::1111");
+      assert.equal(rows[0].family, 6);
       resolve();
     }
   }));
