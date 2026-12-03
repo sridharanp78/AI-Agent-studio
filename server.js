@@ -8,7 +8,7 @@ import net from "node:net";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseCredentialEncryptionKey } from "./credential-vault-crypto.js";
-import { initializeCredentialVault, createAgentCredential, listAgentCredentials, getAgentCredentialSecret, deleteAgentCredential } from "./credential-vault-store.js";
+import { initializeCredentialVault, createAgentCredential, listAgentCredentials, getAgentCredentialSecret, deleteAgentCredential, deleteAgentCredentials } from "./credential-vault-store.js";
 import { resolveAgentCredentialSecret } from "./credential-vault-runtime.js";
 import { matchCredentialRoute } from "./credential-vault-routes.js";
 
@@ -697,9 +697,41 @@ async function handle(req, res) {
       return json(res, 200, { agent });
     }
     if (agentMatch && req.method === "DELETE") {
-      const before = db.agents.length; db.agents = db.agents.filter(a => a.id !== agentMatch[1]);
-      if (before === db.agents.length) return json(res, 404, { error: "Agent not found." });
-      await saveDB(); return json(res, 200, { ok: true });
+      const agent = db.agents.find(item => item.id === agentMatch[1]);
+      if (!agent) return json(res, 404, { error: "Agent not found." });
+      const previousDB = db;
+      const nextDB = { ...db, agents: db.agents.filter(item => item.id !== agent.id) };
+      try {
+        if (pgPool) {
+          await ensureCredentialVault(false);
+          const client = await pgPool.connect();
+          try {
+            await client.query("BEGIN");
+            await deleteAgentCredentials({ pool: client, agentId: agent.id });
+            const state = { ...nextDB };
+            delete state.knowledge;
+            const saved = await client.query(
+              "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+              [JSON.stringify(state)]
+            );
+            if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+            await client.query("COMMIT");
+            db = nextDB;
+          } catch (error) {
+            try { await client.query("ROLLBACK"); } catch {}
+            throw error;
+          } finally {
+            client.release();
+          }
+        } else {
+          await saveDB(nextDB);
+        }
+        return json(res, 200, { ok: true });
+      } catch (error) {
+        db = previousDB;
+        console.error("[credential vault] agent deletion failed", error.message);
+        return json(res, 500, { error: "Could not delete agent and its credentials." });
+      }
     }
     if (req.method === "POST" && pathname === "/api/workflows/run") {
       const body = await readBody(req);

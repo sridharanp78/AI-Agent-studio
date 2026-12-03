@@ -5,7 +5,8 @@ import {
   createAgentCredential,
   listAgentCredentials,
   getAgentCredentialSecret,
-  deleteAgentCredential
+  deleteAgentCredential,
+  deleteAgentCredentials
 } from "../credential-vault-store.js";
 
 const key = Buffer.alloc(32, 11);
@@ -29,6 +30,11 @@ function fakePool() {
       if (sql.startsWith("SELECT id, encrypted_secret")) {
         const row = rows.get(values[0]);
         return { rowCount: row && row.agent_id === values[1] ? 1 : 0, rows: row && row.agent_id === values[1] ? [{ id: row.id, encrypted_secret: row.encrypted_secret }] : [] };
+      }
+      if (sql.startsWith("DELETE FROM agent_credentials WHERE agent_id = $1")) {
+        const matches = [...rows.values()].filter(row => row.agent_id === values[0]);
+        for (const row of matches) rows.delete(row.id);
+        return { rowCount: matches.length, rows: matches.map(row => ({ id: row.id })) };
       }
       if (sql.startsWith("DELETE FROM agent_credentials")) {
         const row = rows.get(values[0]);
@@ -82,4 +88,17 @@ test("validates metadata and never sends a query for invalid credentials", async
   await assert.rejects(createAgentCredential({ pool, key, agentId: "agent-a", name: "Token", provider: "../bad", secret: "x" }), /unsupported characters/);
   await assert.rejects(createAgentCredential({ pool, key, agentId: "agent-a", name: "Token", provider: "custom", secret: "" }), /non-empty string/);
   assert.equal(pool.calls.length, 0);
+});
+
+
+test("deletes all credentials for one removed agent without affecting other agents", async () => {
+  const pool = fakePool();
+  const first = await createAgentCredential({ pool, key, agentId: "agent-a", name: "First", provider: "openai", secret: "first-secret" });
+  const second = await createAgentCredential({ pool, key, agentId: "agent-a", name: "Second", provider: "google", secret: "second-secret" });
+  const other = await createAgentCredential({ pool, key, agentId: "agent-b", name: "Other", provider: "anthropic", secret: "other-secret" });
+  assert.equal(await deleteAgentCredentials({ pool, agentId: "agent-a" }), 2);
+  assert.equal(await getAgentCredentialSecret({ pool, key, agentId: "agent-a", credentialId: first.id }), null);
+  assert.equal(await getAgentCredentialSecret({ pool, key, agentId: "agent-a", credentialId: second.id }), null);
+  assert.equal(await getAgentCredentialSecret({ pool, key, agentId: "agent-b", credentialId: other.id }), "other-secret");
+  assert.equal(await deleteAgentCredentials({ pool, agentId: "agent-a" }), 0);
 });

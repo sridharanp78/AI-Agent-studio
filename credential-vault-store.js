@@ -88,3 +88,14 @@ export async function deleteAgentCredential({ pool, agentId, credentialId }) {
   );
   return result.rowCount > 0;
 }
+
+
+export async function deleteAgentCredentials({ pool, agentId }) {
+  validatePool(pool);
+  agentId = requiredText(agentId, "Agent ID");
+  const result = await pool.query(
+    "DELETE FROM agent_credentials WHERE agent_id = $1 RETURNING id",
+    [agentId]
+  );
+  return result.rowCount;
+}
