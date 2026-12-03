@@ -307,19 +307,26 @@ async function mcpRequest(server, message, sessionId = "") {
     }, incoming => {
       const chunks = [];
       let size = 0;
+      let responseTooLarge = false;
       incoming.on("data", chunk => {
+        if (responseTooLarge) return;
         size += chunk.length;
         if (size > 2 * 1024 * 1024) {
+          responseTooLarge = true;
           request.destroy(new Error("MCP server response is too large."));
+          incoming.destroy();
           return;
         }
         chunks.push(chunk);
       });
-      incoming.on("end", () => resolve({
-        status: incoming.statusCode || 0,
-        headers: incoming.headers,
-        body: Buffer.concat(chunks).toString("utf8")
-      }));
+      incoming.on("end", () => {
+        if (responseTooLarge) return;
+        resolve({
+          status: incoming.statusCode || 0,
+          headers: incoming.headers,
+          body: Buffer.concat(chunks).toString("utf8")
+        });
+      });
       incoming.on("error", reject);
     });
     request.on("error", reject);
