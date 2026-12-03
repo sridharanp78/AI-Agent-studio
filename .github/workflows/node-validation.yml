@@ -11,6 +11,7 @@ on:
       - security/credential-vault-runtime-tests
       - security/credential-vault-agent-cleanup
       - security/credential-delete-atomic
+      - security/credential-auth-timing-safe
 
 permissions:
   contents: read
