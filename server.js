@@ -263,18 +263,41 @@ function isPublicAddress(address) {
   const family = net.isIP(address);
   if (family === 4) {
     const p = address.split(".").map(Number);
-    return !(p[0] === 10 || p[0] === 127 || p[0] === 0 || p[0] >= 224 ||
-      (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)));
+    const [a, b, c] = p;
+    // Reject private, local, shared, documentation, benchmarking, and
+    // other special-purpose IPv4 ranges rather than only RFC1918 networks.
+    return !(
+      a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 192 && b === 88 && c === 99) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) ||
+      (a === 203 && b === 0 && c === 113)
+    );
   }
   if (family === 6) {
     const v = address.toLowerCase();
-    return v === "::1" || v === "::" ? false : !(v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168."));
+    if (v.startsWith("::ffff:")) {
+      const mapped = v.slice(7);
+      let ipv4 = mapped;
+      if (/^[0-9a-f]{1,4}:[0-9a-f]{1,4}$/.test(mapped)) {
+        const [high, low] = mapped.split(":").map(part => parseInt(part, 16));
+        ipv4 = [high >> 8, high & 255, low >> 8, low & 255].join(".");
+      }
+      return net.isIP(ipv4) === 4 && isPublicAddress(ipv4);
+    }
+    const first = parseInt(v.split(":")[0] || "0", 16);
+    return first >= 0x2000 && first <= 0x3fff &&
+      !v.startsWith("2001:db8:") && !v.startsWith("2001:0:") &&
+      !v.startsWith("2001:2:") && !v.startsWith("2001:3:") &&
+      !v.startsWith("2001:10:") && !v.startsWith("2001:20:") &&
+      !v.startsWith("2002:");
   }
   return false;
-}
-function getMcpConfig() {
+}function getMcpConfig() {
   let list = [];
   try { list = JSON.parse(process.env.MCP_SERVERS_JSON || "[]"); } catch { throw new Error("MCP_SERVERS_JSON must contain valid JSON."); }
   if (!Array.isArray(list) || list.length > 10) throw new Error("MCP_SERVERS_JSON must be an array of at most 10 servers.");
