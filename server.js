@@ -10,6 +10,7 @@ import { Pool } from "pg";
 import { parseCredentialEncryptionKey } from "./credential-vault-crypto.js";
 import { initializeCredentialVault, createAgentCredential, listAgentCredentials, getAgentCredentialSecret, deleteAgentCredential } from "./credential-vault-store.js";
 import { resolveAgentCredentialSecret } from "./credential-vault-runtime.js";
+import { matchCredentialRoute } from "./credential-vault-routes.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
@@ -579,7 +580,7 @@ async function handle(req, res) {
       if(pgPool)await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1",[knowledgeMatch[1]]);
       await saveDB();return json(res,200,{deleted:true});
     }
-    const credentialCollectionMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials$/);
+    const credentialRoute = matchCredentialRoute(pathname); const credentialCollectionMatch = credentialRoute?.type === "collection" ? [null, credentialRoute.agentId] : null;
     if (credentialCollectionMatch && (req.method === "GET" || req.method === "POST")) {
       const agent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
@@ -612,7 +613,7 @@ async function handle(req, res) {
         return json(res, 500, { error: "Could not save credential." });
       }
     }
-    const activeCredentialMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials\/active$/);
+    const activeCredentialMatch = credentialRoute?.type === "active" ? [null, credentialRoute.agentId] : null;
     if (activeCredentialMatch && req.method === "PUT") {
       const agent = db.agents.find(item => item.id === activeCredentialMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
@@ -632,7 +633,7 @@ async function handle(req, res) {
       return json(res, 200, { credentialId });
     }
 
-    const credentialItemMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials\/([\\w-]+)$/);
+    const credentialItemMatch = credentialRoute?.type === "item" ? [null, credentialRoute.agentId, credentialRoute.credentialId] : null;
     if (credentialItemMatch && req.method === "DELETE") {
       const agent = db.agents.find(item => item.id === credentialItemMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
