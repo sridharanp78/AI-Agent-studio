@@ -37,3 +37,21 @@ test("applies the same IPv4 policy to IPv4-mapped IPv6 destinations", () => {
   }
   assert.equal(isPublicAddress("::ffff:8.8.8.8"), true);
 });
+
+test("rejects IPv4-mapped IPv6 private and reserved addresses in dotted and hexadecimal forms", () => {
+  for (const address of [
+    "::ffff:10.1.2.3", "::ffff:127.0.0.1", "::ffff:172.16.0.1",
+    "::ffff:192.168.1.1", "::ffff:169.254.1.1", "::ffff:100.64.0.1",
+    "::ffff:198.18.0.1", "::ffff:ac10:1", "::ffff:a9fe:1",
+    "::ffff:c0a8:101", "::ffff:c000:201"
+  ]) assert.equal(isPublicAddress(address), false, address);
+  assert.equal(isPublicAddress("::ffff:0808:0808"), true);
+});
+
+test("rejects non-global IPv6 ranges and allows global unicast", () => {
+  for (const address of [
+    "::", "::1", "fc00::1", "fd00::1", "fe80::1",
+    "ff02::1", "2001:db8::1", "2002::1"
+  ]) assert.equal(isPublicAddress(address), false, address);
+  assert.equal(isPublicAddress("2606:4700:4700::1111"), true);
+});
