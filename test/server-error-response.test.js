@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../server.js", import.meta.url), "utf8");
+const match = source.match(/function reportRequestError\\(res, error\\) \\{[\\s\\S]*?\\n\\}/);
+assert.ok(match, "reportRequestError must exist");
+const calls = { response: null, ended: false, logs: [] };
+const helper = vm.runInNewContext("(" + match[0] + ")", {
+  json: (res, status, body) => { calls.response = { status, body }; },
+  console: { error: (...args) => calls.logs.push(args) }
+});
+
+test("returns a generic error without exposing internal exception details", () => {
+  helper({ headersSent: false }, new Error("database password or SQL detail"));
+  assert.deepEqual(calls.response, { status: 500, body: { error: "Internal server error" } });
+  assert.equal(JSON.stringify(calls.response).includes("database password"), false);
+  assert.equal(calls.logs.length, 1);
+});
+
+test("ends an already-started response without attempting a second JSON response", () => {
+  calls.response = null;
+  const response = { headersSent: true, writableEnded: false, end: () => { calls.ended = true; } };
+  helper(response, new Error("stream failure"));
+  assert.equal(calls.response, null);
+  assert.equal(calls.ended, true);
+});
+
+test("does not end a response that is already finished", () => {
+  calls.ended = false;
+  const response = { headersSent: true, writableEnded: true, end: () => { calls.ended = true; } };
+  helper(response, new Error("late failure"));
+  assert.equal(calls.ended, false);
+});
