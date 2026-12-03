@@ -20,6 +20,14 @@ test("returns a generic error without exposing internal exception details", () =
   assert.equal(calls.logs.length, 1);
 });
 
+test("supports safe route-specific status codes and public messages", () => {
+  calls.response = null;
+  helper({ headersSent: false }, new Error("provider response included a secret"), 502, "Upstream service failed.");
+  assert.equal(calls.response.status, 502);
+  assert.equal(calls.response.body.error, "Upstream service failed.");
+  assert.equal(JSON.stringify(calls.response).includes("secret"), false);
+});
+
 test("ends an already-started response without attempting a second JSON response", () => {
   calls.response = null;
   const response = { headersSent: true, writableEnded: false, end: () => { calls.ended = true; } };
