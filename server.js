@@ -667,7 +667,7 @@ async function handle(req, res) {
         if(tools.length){requestBody.tools=tools;requestBody.tool_choice="auto";}
         const upstream=await fetch(base+"/chat/completions",{method:"POST",signal:AbortSignal.timeout(60000),headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},body:JSON.stringify(requestBody)});
         const result=await upstream.json().catch(()=>({}));
-        if(!upstream.ok)return json(res,upstream.status===429?429:502,{error:result.error?.message||"The AI provider request failed."});
+        if(!upstream.ok){console.error("[ai provider]",{status:upstream.status,error:result.error?.message||"Provider request failed"});return json(res,upstream.status===429?429:502,{error:publicProviderError(upstream.status)});}
         const assistant=result.choices?.[0]?.message;
         if(!assistant)return json(res,502,{error:"The AI provider returned an empty response."});
         usage=result.usage||usage;
@@ -679,7 +679,7 @@ async function handle(req, res) {
           if(!selected)return json(res,502,{error:"The model requested an unknown MCP tool."});
           let args={};try{args=JSON.parse(call.function.arguments||"{}")}catch{return json(res,502,{error:"The model returned invalid MCP tool arguments."})}
           try{const result=await runAgentMcpTool(agent,selected,args);toolActivity.push({server:selected.server,tool:selected.toolName,status:"completed"});conversation.push({role:"tool",tool_call_id:call.id,content:JSON.stringify(result.result||result).slice(0,12000)})}
-          catch(error){toolActivity.push({server:selected.server,tool:selected.toolName,status:"failed",error:error.message});conversation.push({role:"tool",tool_call_id:call.id,content:JSON.stringify({error:error.message})})}
+          catch(error){console.error("[mcp tool]",{server:selected.server,tool:selected.toolName,error:error.message});toolActivity.push({server:selected.server,tool:selected.toolName,status:"failed",error:"Tool execution failed. Check server-side logs for details."});conversation.push({role:"tool",tool_call_id:call.id,content:JSON.stringify({error:"Tool execution failed."})})}
         }
       }
       if(!reply)return json(res,502,{error:"Tool loop reached its limit. Ask a more focused question or reduce the number of connected tools."});
@@ -690,6 +690,11 @@ async function handle(req, res) {
     return json(res, 404, { error: "API route not found." });
   }
   return staticFile(req, res, pathname);
+}
+function publicProviderError(status) {
+  return status === 429
+    ? "The AI provider is rate limiting requests. Try again shortly."
+    : "The AI provider request failed. Check server-side logs for details.";
 }
 function reportRequestError(res, error, status = 500, publicMessage = "Internal server error") {
   if (!res.headersSent) json(res, status, { error: publicMessage });
