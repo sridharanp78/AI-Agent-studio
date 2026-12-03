@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - security/credential-vault-storage
 
 permissions:
   contents: read
