@@ -625,12 +625,25 @@ async function handle(req, res) {
       const body = await readBody(req);
       const credentialId = safeString(body.credentialId, 80);
       if (!credentialId) return json(res, 400, { error: "A credential ID is required." });
-      const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
-      if (!credentials.some(item => item.id === credentialId)) return json(res, 404, { error: "Credential not found for this agent." });
-      agent.credentialId = credentialId;
-      agent.updatedAt = new Date().toISOString();
-      await saveDB();
-      return json(res, 200, { credentialId });
+      try {
+        const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
+        if (!credentials.some(item => item.id === credentialId)) return json(res, 404, { error: "Credential not found for this agent." });
+        const previousCredentialId = agent.credentialId;
+        const previousUpdatedAt = agent.updatedAt;
+        agent.credentialId = credentialId;
+        agent.updatedAt = new Date().toISOString();
+        try {
+          await saveDB();
+        } catch (error) {
+          agent.credentialId = previousCredentialId;
+          agent.updatedAt = previousUpdatedAt;
+          throw error;
+        }
+        return json(res, 200, { credentialId });
+      } catch (error) {
+        console.error("[credential vault] activation failed", error.message);
+        return json(res, 500, { error: "Could not update the selected credential." });
+      }
     }
 
     const credentialItemMatch = credentialRoute?.type === "item" ? [null, credentialRoute.agentId, credentialRoute.credentialId] : null;
