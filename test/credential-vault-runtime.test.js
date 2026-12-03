@@ -65,3 +65,26 @@ test("does not include secret material in validation errors", async () => {
     return true;
   });
 });
+
+
+test("hides PostgreSQL lookup details when credential listing fails", async () => {
+  const deps = dependencies({
+    listCredentials: async () => { throw new Error("database password or SQL details"); }
+  });
+  await assert.rejects(resolveAgentCredentialSecret({ ...base, ...deps }), error => {
+    assert.equal(error.message, "Could not load the selected agent credential.");
+    assert.equal(error.message.includes("database password"), false);
+    return true;
+  });
+});
+
+test("hides decryption implementation details when credential decryption fails", async () => {
+  const deps = dependencies({
+    getSecret: async () => { throw new Error("authentication tag mismatch with internal detail"); }
+  });
+  await assert.rejects(resolveAgentCredentialSecret({ ...base, ...deps }), error => {
+    assert.equal(error.message, "The selected agent credential could not be decrypted.");
+    assert.equal(error.message.includes("authentication tag"), false);
+    return true;
+  });
+});
