@@ -578,8 +578,13 @@ async function handle(req, res) {
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
       }
       if (req.method === "GET") {
-        const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
-        return json(res, 200, { credentials });
+        try {
+          const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
+          return json(res, 200, { credentials });
+        } catch (error) {
+          console.error("[credential vault] list failed", error.message);
+          return json(res, 500, { error: "Could not load credentials." });
+        }
       }
       const body = await readBody(req);
       const name = safeString(body.name, 120);
@@ -587,8 +592,13 @@ async function handle(req, res) {
       if (!name || !provider || typeof body.secret !== "string" || !body.secret.length || body.secret.length > 16000) {
         return json(res, 400, { error: "Credential name, provider, and a secret of at most 16,000 characters are required." });
       }
-      const credential = await createAgentCredential({ pool: pgPool, key, agentId: agent.id, name, provider, secret: body.secret });
-      return json(res, 201, { credential });
+      try {
+        const credential = await createAgentCredential({ pool: pgPool, key, agentId: agent.id, name, provider, secret: body.secret });
+        return json(res, 201, { credential });
+      } catch (error) {
+        console.error("[credential vault] create failed", error.message);
+        return json(res, 500, { error: "Could not save credential." });
+      }
     }
     const credentialItemMatch = pathname.match(/^\/api\/agents\/([\\w-]+)\/credentials\/([\\w-]+)$/);
     if (credentialItemMatch && req.method === "DELETE") {
@@ -599,8 +609,13 @@ async function handle(req, res) {
         console.error("[credential vault]", error.message);
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
       }
-      const deleted = await deleteAgentCredential({ pool: pgPool, agentId: agent.id, credentialId: credentialItemMatch[2] });
-      return deleted ? json(res, 200, { deleted: true }) : json(res, 404, { error: "Credential not found." });
+      try {
+        const deleted = await deleteAgentCredential({ pool: pgPool, agentId: agent.id, credentialId: credentialItemMatch[2] });
+        return deleted ? json(res, 200, { deleted: true }) : json(res, 404, { error: "Credential not found." });
+      } catch (error) {
+        console.error("[credential vault] delete failed", error.message);
+        return json(res, 500, { error: "Could not delete credential." });
+      }
     }
 
     if (req.method === "GET" && pathname === "/api/agents") return json(res, 200, { agents: db.agents });
