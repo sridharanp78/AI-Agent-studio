@@ -8,6 +8,7 @@ on:
       - security/credential-vault-storage
       - security/credential-vault-api
       - security/credential-vault-ui
+      - security/credential-vault-runtime-tests
 
 permissions:
   contents: read
