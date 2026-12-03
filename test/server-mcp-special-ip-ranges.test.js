@@ -51,7 +51,8 @@ test("rejects IPv4-mapped IPv6 private and reserved addresses in dotted and hexa
 test("rejects non-global IPv6 ranges and allows global unicast", () => {
   for (const address of [
     "::", "::1", "fc00::1", "fd00::1", "fe80::1",
-    "ff02::1", "2001:db8::1", "2002::1"
+    "ff02::1", "2001:db8::1", "2001:2::1", "2001:3::1",
+    "2001:10::1", "2001:20::1", "2002::1"
   ]) assert.equal(isPublicAddress(address), false, address);
   assert.equal(isPublicAddress("2606:4700:4700::1111"), true);
 });
