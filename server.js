@@ -233,7 +233,7 @@ async function executeAgentNode(node, agent, input) {
     if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured on the backend.");
     const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error?.message || "Anthropic request failed with status " + response.status);
+    if (!response.ok) throw new Error("Anthropic request failed. Check server-side provider logs.");
     reply = (result.content || []).filter(part => part.type === "text").map(part => part.text).join("\n");
     usage = result.usage || null;
   } else if (provider === "google" || provider === "gemini") {
@@ -241,7 +241,7 @@ async function executeAgentNode(node, agent, input) {
     if (!apiKey) throw new Error("GOOGLE_GEMINI_API_KEY is not configured on the backend.");
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error?.message || "Google Gemini request failed with status " + response.status);
+    if (!response.ok) throw new Error("Google Gemini request failed. Check server-side provider logs.");
     reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
     usage = result.usageMetadata || null;
   } else {
@@ -250,7 +250,7 @@ async function executeAgentNode(node, agent, input) {
     const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
     const response = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error?.message || "OpenAI-compatible provider request failed with status " + response.status);
+    if (!response.ok) throw new Error("AI provider request failed. Check server-side provider logs.");
     reply = result.choices?.[0]?.message?.content || "";
     usage = result.usage || null;
   }
