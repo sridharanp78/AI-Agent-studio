@@ -625,24 +625,42 @@ async function handle(req, res) {
       const body = await readBody(req);
       const credentialId = safeString(body.credentialId, 80);
       if (!credentialId) return json(res, 400, { error: "A credential ID is required." });
+      let client;
       try {
-        const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
-        if (!credentials.some(item => item.id === credentialId)) return json(res, 404, { error: "Credential not found for this agent." });
-        const previousCredentialId = agent.credentialId;
-        const previousUpdatedAt = agent.updatedAt;
-        agent.credentialId = credentialId;
-        agent.updatedAt = new Date().toISOString();
-        try {
-          await saveDB();
-        } catch (error) {
-          agent.credentialId = previousCredentialId;
-          agent.updatedAt = previousUpdatedAt;
-          throw error;
+        client = await pgPool.connect();
+        await client.query("BEGIN");
+        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        const credentials = await listAgentCredentials({ pool: client, agentId: agent.id });
+        if (!credentials.some(item => item.id === credentialId)) {
+          await client.query("ROLLBACK");
+          return json(res, 404, { error: "Credential not found for this agent." });
         }
+        const updatedAt = new Date().toISOString();
+        const nextDB = {
+          ...db,
+          agents: db.agents.map(item => item.id === agent.id
+            ? { ...item, credentialId, updatedAt }
+            : item)
+        };
+        const state = { ...nextDB };
+        delete state.knowledge;
+        const saved = await client.query(
+          "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+          [JSON.stringify(state)]
+        );
+        if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        await client.query("COMMIT");
+        db = nextDB;
         return json(res, 200, { credentialId });
       } catch (error) {
+        if (client) {
+          try { await client.query("ROLLBACK"); } catch {}
+        }
         console.error("[credential vault] activation failed", error.message);
         return json(res, 500, { error: "Could not update the selected credential." });
+      } finally {
+        client?.release();
       }
     }
 
@@ -659,6 +677,8 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
+        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
         const deleted = await deleteAgentCredential({ pool: client, agentId: agent.id, credentialId: credentialItemMatch[2] });
         let nextDB = db;
         if (deleted && agent.credentialId === credentialItemMatch[2]) {
