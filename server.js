@@ -836,20 +836,60 @@ async function handle(req, res) {
     }
     const agentMatch = pathname.match(/^\/api\/agents\/([\w-]+)$/);
     if (agentMatch && req.method === "PATCH") {
-      const agent = db.agents.find(a => a.id === agentMatch[1]);
-      if (!agent) return json(res, 404, { error: "Agent not found." });
+      const agentId = agentMatch[1];
+      if (!db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
-      for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
-      if (body.temperature !== undefined && Number.isFinite(Number(body.temperature))) agent.temperature = Math.min(2, Math.max(0, Number(body.temperature)));
-      if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) agent.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
-      if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
-      if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
-      if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
-      if (body.workflowData === null) agent.workflowData = null;
-      else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
-      if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
-      agent.updatedAt = new Date().toISOString(); await saveDB();
-      return json(res, 200, { agent });
+      const applyAgentPatch = current => {
+        const updated = { ...current };
+        for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) updated[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
+        if (body.temperature !== undefined && Number.isFinite(Number(body.temperature))) updated.temperature = Math.min(2, Math.max(0, Number(body.temperature)));
+        if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) updated.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
+        if (body.enabledFeatures !== undefined) updated.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
+        if (body.mcpTools !== undefined) updated.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
+        if (body.knowledgeIds !== undefined) updated.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
+        if (body.workflowData === null) updated.workflowData = null;
+        else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) updated.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
+        if (body.workflowBlueprint !== undefined) updated.workflowBlueprint = safeString(body.workflowBlueprint, 200);
+        updated.updatedAt = new Date().toISOString();
+        return updated;
+      };
+      if (pgPool) {
+        const client = await pgPool.connect();
+        try {
+          await client.query("BEGIN");
+          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          const current = db.agents.find(item => item.id === agentId);
+          if (!current) {
+            await client.query("ROLLBACK");
+            return json(res, 404, { error: "Agent not found." });
+          }
+          const updatedAgent = applyAgentPatch(current);
+          const nextDB = { ...db, agents: db.agents.map(item => item.id === agentId ? updatedAgent : item) };
+          const state = { ...nextDB };
+          delete state.knowledge;
+          const saved = await client.query(
+            "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+            [JSON.stringify(state)]
+          );
+          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          await client.query("COMMIT");
+          db = nextDB;
+          return json(res, 200, { agent: updatedAgent });
+        } catch (error) {
+          try { await client.query("ROLLBACK"); } catch {}
+          throw error;
+        } finally {
+          client.release();
+        }
+      }
+      const current = db.agents.find(item => item.id === agentId);
+      if (!current) return json(res, 404, { error: "Agent not found." });
+      const updatedAgent = applyAgentPatch(current);
+      const nextDB = { ...db, agents: db.agents.map(item => item.id === agentId ? updatedAgent : item) };
+      db = nextDB;
+      await saveDB();
+      return json(res, 200, { agent: updatedAgent });
     }
     if (agentMatch && req.method === "DELETE") {
       const agentId = agentMatch[1];
