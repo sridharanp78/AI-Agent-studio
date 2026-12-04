@@ -35,11 +35,15 @@ test("knowledge deletion and agent knowledge references commit atomically", () =
   assert.match(deletion, /client\.release\(\)/);
 });
 
-test("knowledge upload and deletion publish in-memory state only after commit", () => {
+test("knowledge upload and deletion keep committed snapshots request-local", () => {
   const uploadCommit = upload.indexOf('client.query("COMMIT")');
   const uploadPublish = upload.indexOf("db = nextDB", uploadCommit);
   const deleteCommit = deletion.indexOf('client.query("COMMIT")');
   const deletePublish = deletion.indexOf("db = nextDB", deleteCommit);
-  assert.ok(uploadCommit >= 0 && uploadPublish > uploadCommit);
-  assert.ok(deleteCommit >= 0 && deletePublish > deleteCommit);
+  assert.ok(uploadCommit >= 0);
+  assert.ok(deleteCommit >= 0);
+  assert.equal(uploadPublish, -1);
+  assert.equal(deletePublish, -1);
+  assert.match(upload, /const db = await loadLockedDB\(client\)/);
+  assert.match(deletion, /const db = await loadLockedDB\(client\)/);
 });
