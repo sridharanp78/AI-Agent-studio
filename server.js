@@ -737,8 +737,9 @@ async function handle(req, res) {
     }
     const credentialRoute = matchCredentialRoute(pathname); const credentialCollectionMatch = credentialRoute?.type === "collection" ? [null, credentialRoute.agentId] : null;
     if (credentialCollectionMatch && (req.method === "GET" || req.method === "POST")) {
-      const agent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
-      if (!agent) return json(res, 404, { error: "Agent not found." });
+      if (req.method === "GET") db = await loadDB();
+      const agent = req.method === "GET" ? db.agents.find(item => item.id === credentialCollectionMatch[1]) : null;
+      if (req.method === "GET" && !agent) return json(res, 404, { error: "Agent not found." });
       let key;
       try { key = await ensureCredentialVault(req.method === "POST"); }
       catch (error) {
@@ -783,8 +784,6 @@ async function handle(req, res) {
     }
     const activeCredentialMatch = credentialRoute?.type === "active" ? [null, credentialRoute.agentId] : null;
     if (activeCredentialMatch && req.method === "PUT") {
-      const agent = db.agents.find(item => item.id === activeCredentialMatch[1]);
-      if (!agent) return json(res, 404, { error: "Agent not found." });
       try { await ensureCredentialVault(false); }
       catch (error) {
         console.error("[credential vault]", error.message);
@@ -838,8 +837,6 @@ async function handle(req, res) {
 
     const credentialItemMatch = credentialRoute?.type === "item" ? [null, credentialRoute.agentId, credentialRoute.credentialId] : null;
     if (credentialItemMatch && req.method === "DELETE") {
-      const agent = db.agents.find(item => item.id === credentialItemMatch[1]);
-      if (!agent) return json(res, 404, { error: "Agent not found." });
       try { await ensureCredentialVault(false); }
       catch (error) {
         console.error("[credential vault]", error.message);
@@ -955,7 +952,6 @@ async function handle(req, res) {
     }
     if (agentMatch && req.method === "DELETE") {
       const agentId = agentMatch[1];
-      if (!db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
       try {
         if (pgPool) {
           await ensureCredentialVault(false);
