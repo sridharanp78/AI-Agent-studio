@@ -63,6 +63,15 @@ async function loadDB() {
 }
 let db = await loadDB();
 if (!Array.isArray(db.knowledge)) db.knowledge = [];
+async function loadLockedDB(client) {
+  const saved = await client.query("SELECT payload FROM app_state WHERE id = 1 FOR UPDATE");
+  if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+  const documents = await client.query("SELECT id, metadata, chunks FROM knowledge_documents ORDER BY created_at DESC");
+  return {
+    ...saved.rows[0].payload,
+    knowledge: documents.rows.map(row => ({ id: row.id, ...row.metadata, chunks: row.chunks || [] }))
+  };
+}
 let dbWriteQueue = Promise.resolve();
 async function saveDB(next = db) {
   db = next;
@@ -73,8 +82,7 @@ async function saveDB(next = db) {
       const client = await pgPool.connect();
       try {
         await client.query("BEGIN");
-        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        db = await loadLockedDB(client);
         const state = { ...db };
         delete state.knowledge;
         const saved = await client.query(
@@ -109,9 +117,8 @@ async function commitStateTransaction(build) {
   const client = await pgPool.connect();
   try {
     await client.query("BEGIN");
-    const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-    if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
-    const outcome = build(db);
+    const latestDB = await loadLockedDB(client);
+    const outcome = build(latestDB);
     if (outcome.persist === false) {
       await client.query("ROLLBACK");
       return outcome.result;
@@ -656,8 +663,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          db = await loadLockedDB(client);
           await client.query(
             "INSERT INTO knowledge_documents (id, metadata, chunks) VALUES ($1, $2::jsonb, $3::jsonb)",
             [doc.id, JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount}), JSON.stringify(doc.chunks)]
@@ -960,8 +966,7 @@ async function handle(req, res) {
           const client = await pgPool.connect();
           try {
             await client.query("BEGIN");
-            const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-            if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+            db = await loadLockedDB(client);
             // Re-read the current in-process state only after acquiring the same lock
             // used by credential activation and deletion.
             const agent = db.agents.find(item => item.id === agentId);
