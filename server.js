@@ -723,23 +723,33 @@ async function handle(req, res) {
     }
     const credentialRoute = matchCredentialRoute(pathname); const credentialCollectionMatch = credentialRoute?.type === "collection" ? [null, credentialRoute.agentId] : null;
     if (credentialCollectionMatch && (req.method === "GET" || req.method === "POST")) {
-      if (req.method === "GET") db = await loadDB();
-      const agent = req.method === "GET" ? db.agents.find(item => item.id === credentialCollectionMatch[1]) : null;
-      if (req.method === "GET" && !agent) return json(res, 404, { error: "Agent not found." });
+      if (req.method === "GET") {
+        let client;
+        try {
+          client = await pgPool.connect();
+          await client.query("BEGIN");
+          const currentDB = await loadLockedDB(client);
+          const currentAgent = currentDB.agents.find(item => item.id === credentialCollectionMatch[1]);
+          if (!currentAgent) {
+            await client.query("ROLLBACK");
+            return json(res, 404, { error: "Agent not found." });
+          }
+          const credentials = await listAgentCredentials({ pool: client, agentId: currentAgent.id });
+          await client.query("COMMIT");
+          return json(res, 200, { credentials });
+        } catch (error) {
+          if (client) { try { await client.query("ROLLBACK"); } catch {} }
+          console.error("[credential vault] list failed", error.message);
+          return json(res, 500, { error: "Could not load credentials." });
+        } finally {
+          client?.release();
+        }
+      }
       let key;
       try { key = await ensureCredentialVault(req.method === "POST"); }
       catch (error) {
         console.error("[credential vault]", error.message);
         return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
-      }
-      if (req.method === "GET") {
-        try {
-          const credentials = await listAgentCredentials({ pool: pgPool, agentId: agent.id });
-          return json(res, 200, { credentials });
-        } catch (error) {
-          console.error("[credential vault] list failed", error.message);
-          return json(res, 500, { error: "Could not load credentials." });
-        }
       }
       const body = await readBody(req);
       const name = safeString(body.name, 120);
