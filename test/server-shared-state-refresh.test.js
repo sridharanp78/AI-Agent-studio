@@ -54,7 +54,8 @@ test("agent, workflow, and knowledge list routes refresh shared state", () => {
     assert.ok(start >= 0, "route exists: " + marker);
     const next = source.indexOf("\n    if ", start + marker.length);
     const route = source.slice(start, next < 0 ? source.length : next);
-    assert.match(route, /if \(pgPool\) db = await loadDB\(\)/, marker);
+    assert.match(route, /const currentDB = pgPool \? await loadDB\(\) : db/, marker);
+    assert.doesNotMatch(route, /db = await loadDB\(\)/, marker);
   }
 });
 
@@ -75,6 +76,12 @@ test("chat and workflow executions use request-local refreshed snapshots", () =>
   assert.match(workflowRoute, /executeWorkflow\(body, executionDB\)/);
   assert.match(execution, /state\.agents\.find/);
   assert.doesNotMatch(execution, /db\.agents\.find/);
+  const patchStart = source.indexOf('if (agentMatch && req.method === "PATCH")');
+  const patchEnd = source.indexOf('if (agentMatch && req.method === "DELETE")', patchStart);
+  const patchRoute = source.slice(patchStart, patchEnd);
+  assert.match(patchRoute, /const applyAgentPatch = \(current, state = db\)/);
+  assert.match(patchRoute, /state\.knowledge\.some/);
+  assert.match(patchRoute, /applyAgentPatch\(current, db\)/);
 });
 
 
@@ -86,4 +93,10 @@ test("read refresh loads application state and knowledge documents in one SQL sn
   assert.match(load, /FROM app_state WHERE id = 1/);
   assert.match(load, /row\.documents/);
   assert.doesNotMatch(load, /const documents = await pgPool\.query\("SELECT id, metadata, chunks FROM knowledge_documents ORDER BY created_at DESC"\);\s*return/);
+});
+
+test("PostgreSQL mutation routes do not assign refreshed snapshots to process-global state", () => {
+  const assignments = source.match(/^\s{10,}db = (?:await loadLockedDB\(client\)|nextDB);$/gm) || [];
+  assert.equal(assignments.length, 0);
+  assert.equal((source.match(/const db = await loadLockedDB\(client\);/g) || []).length, 7);
 });
