@@ -26,7 +26,7 @@ test("workflow execution collects agent run IDs without mutating shared agent st
 test("workflow run history and agent counters commit as one state transaction", () => {
   assert.match(workflowRunRoute, /const \{ agentRunIds: workflowAgentRunIds = \[\], \.\.\.publicResult \} = result/);
   assert.match(workflowRunRoute, /await commitStateTransaction\(current =>/);
-  assert.match(workflowRunRoute, /const agents = current\\.agents\\.map/);
+  assert.match(workflowRunRoute, /const agents = current\.agents\.map/);
   assert.match(workflowRunRoute, /runs: \[run, \.\.\.current\.runs\]\.slice\(0, 500\)/);
   assert.match(workflowRunRoute, /publicResult\.status/);
   assert.doesNotMatch(workflowRunRoute, /db\.runs\.(unshift|push)|await saveDB\(/);
