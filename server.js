@@ -697,8 +697,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          db = await loadLockedDB(client);
           if (!db.knowledge.some(doc => doc.id === documentId)) {
             await client.query("ROLLBACK");
             return json(res,404,{error:"Knowledge document not found."});
@@ -764,8 +763,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -798,8 +796,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === activeCredentialMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -851,8 +848,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === credentialItemMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -923,8 +919,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          db = await loadLockedDB(client);
           const current = db.agents.find(item => item.id === agentId);
           if (!current) {
             await client.query("ROLLBACK");
