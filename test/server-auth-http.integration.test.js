@@ -102,3 +102,17 @@ test("valid UTF-8 Basic credentials authorize API and static app requests", asyn
   assert.equal(app.status, 200);
   assert.match(app.headers.get("content-type") || "", /text\/html/);
 });
+
+test("malformed JSON requests receive a client error instead of an internal server error", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/agents`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body: "{invalid"
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Request body must contain valid JSON." });
+});
