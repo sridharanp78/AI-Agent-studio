@@ -43,13 +43,11 @@ test("direct mutation routes reload shared state after acquiring the lock", () =
   }
 });
 
-test("agent, workflow, knowledge, chat, and workflow execution read current shared state", () => {
+test("agent, workflow, and knowledge list routes refresh shared state", () => {
   const reads = [
     'if (req.method === "GET" && pathname === "/api/agents")',
     'if (req.method === "GET" && pathname === "/api/workflows")',
-    'if (req.method === "GET" && pathname === "/api/knowledge")',
-    'if (req.method === "POST" && pathname === "/api/chat")',
-    'if (req.method === "POST" && pathname === "/api/workflows/run")'
+    'if (req.method === "GET" && pathname === "/api/knowledge")'
   ];
   for (const marker of reads) {
     const start = source.indexOf(marker);
@@ -59,6 +57,26 @@ test("agent, workflow, knowledge, chat, and workflow execution read current shar
     assert.match(route, /if \(pgPool\) db = await loadDB\(\)/, marker);
   }
 });
+
+test("chat and workflow executions use request-local refreshed snapshots", () => {
+  const chatStart = source.indexOf('if (req.method === "POST" && pathname === "/api/chat")');
+  const workflowStart = source.indexOf('if (req.method === "POST" && pathname === "/api/workflows/run")');
+  const chatEnd = source.indexOf("\n    if ", chatStart + 1);
+  const workflowEnd = source.indexOf("\n    if ", workflowStart + 1);
+  const chatRoute = source.slice(chatStart, chatEnd);
+  const workflowRoute = source.slice(workflowStart, workflowEnd);
+  const executionStart = source.indexOf("async function executeWorkflow(body, state = db) {");
+  const executionEnd = source.indexOf("\nfunction studioWorkflowDataFromN8n", executionStart);
+  const execution = source.slice(executionStart, executionEnd);
+  assert.match(chatRoute, /const chatDB = pgPool \? await loadDB\(\) : db/);
+  assert.match(chatRoute, /chatDB\.agents\.find/);
+  assert.match(chatRoute, /retrieveKnowledge\(agent,message,chatDB\)/);
+  assert.match(workflowRoute, /const executionDB = pgPool \? await loadDB\(\) : db/);
+  assert.match(workflowRoute, /executeWorkflow\(body, executionDB\)/);
+  assert.match(execution, /state\.agents\.find/);
+  assert.doesNotMatch(execution, /db\.agents\.find/);
+});
+
 
 test("read refresh loads application state and knowledge documents in one SQL snapshot", () => {
   const loadStart = source.indexOf("async function loadDB()");
