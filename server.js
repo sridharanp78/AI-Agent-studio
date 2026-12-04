@@ -348,18 +348,60 @@ async function executeAgentNode(node, agent, input) {
   return { agent: agent?.name || null, provider: provider === "gemini" ? "google" : provider, model, reply, usage };
 }
 
+function parseIPv6Address(address) {
+  let value = address.toLowerCase().split("%")[0];
+  if (value.includes(".")) {
+    const lastColon = value.lastIndexOf(":");
+    const ipv4 = value.slice(lastColon + 1).split(".").map(Number);
+    if (ipv4.length !== 4 || ipv4.some(part => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+    value = value.slice(0, lastColon) + ":" + ((ipv4[0] << 8) | ipv4[1]).toString(16) + ":" + ((ipv4[2] << 8) | ipv4[3]).toString(16);
+  }
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  if (left.concat(right).some(part => !/^[0-9a-f]{1,4}$/.test(part))) return null;
+  const missing = 8 - left.length - right.length;
+  if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) return null;
+  const groups = left.concat(Array(missing).fill("0"), right);
+  if (groups.length !== 8) return null;
+  return groups.reduce((result, part) => (result << 16n) | BigInt("0x" + part), 0n);
+}
+function ipv6InSubnet(address, subnet, prefix) {
+  const value = parseIPv6Address(address);
+  const base = parseIPv6Address(subnet);
+  if (value === null || base === null) return false;
+  const shift = 128n - BigInt(prefix);
+  return (value >> shift) === (base >> shift);
+}
 function isPublicAddress(address) {
   const family = net.isIP(address);
   if (family === 4) {
     const p = address.split(".").map(Number);
-    return !(p[0] === 10 || p[0] === 127 || p[0] === 0 || p[0] >= 224 ||
-      (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)));
+    return !(p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] >= 224 ||
+      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && (p[1] === 0 || p[1] === 2 || p[1] === 168) ||
+        (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
+        (p[0] === 198 && (p[1] === 18 || p[1] === 19 || p[1] === 51)) ||
+        (p[0] === 203 && p[1] === 0 && p[2] === 113));
   }
   if (family === 6) {
-    const v = address.toLowerCase();
-    return v === "::1" || v === "::" ? false : !(v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168."));
+    const value = parseIPv6Address(address);
+    if (value === null) return false;
+    // IPv4-mapped IPv6 addresses must pass the same IPv4 policy.
+    if ((value >> 32n) === 0xffffn) {
+      const ipv4 = [Number((value >> 24n) & 255n), Number((value >> 16n) & 255n), Number((value >> 8n) & 255n), Number(value & 255n)].join(".");
+      return isPublicAddress(ipv4);
+    }
+    // Only globally routed 2000::/3 unicast space is eligible.
+    if ((value >> 125n) !== 1n) return false;
+    return ![
+      ["2001::", 23],       // IETF protocol assignments and special-purpose space
+      ["2002::", 16],       // 6to4 (can encapsulate non-public IPv4 destinations)
+      ["3fff::", 20]        // Documentation prefix
+    ].some(([subnet, prefix]) => ipv6InSubnet(address, subnet, prefix));
   }
   return false;
 }
