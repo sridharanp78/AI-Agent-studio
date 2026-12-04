@@ -650,7 +650,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          db = await loadLockedDB(client);
+          const db = await loadLockedDB(client);
           await client.query(
             "INSERT INTO knowledge_documents (id, metadata, chunks) VALUES ($1, $2::jsonb, $3::jsonb)",
             [doc.id, JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount}), JSON.stringify(doc.chunks)]
@@ -664,7 +664,7 @@ async function handle(req, res) {
           );
           if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
           await client.query("COMMIT");
-          db = nextDB;
+          // The committed snapshot is request-local; reads refresh from PostgreSQL.
         } catch (error) {
           try { await client.query("ROLLBACK"); } catch {}
           throw error;
@@ -684,7 +684,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          db = await loadLockedDB(client);
+          const db = await loadLockedDB(client);
           if (!db.knowledge.some(doc => doc.id === documentId)) {
             await client.query("ROLLBACK");
             return json(res,404,{error:"Knowledge document not found."});
@@ -706,7 +706,7 @@ async function handle(req, res) {
           );
           if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
           await client.query("COMMIT");
-          db = nextDB;
+          // The committed snapshot is request-local; reads refresh from PostgreSQL.
         } catch (error) {
           try { await client.query("ROLLBACK"); } catch {}
           throw error;
@@ -766,7 +766,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        db = await loadLockedDB(client);
+        const db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -797,7 +797,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        db = await loadLockedDB(client);
+        const db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === activeCredentialMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -847,7 +847,7 @@ async function handle(req, res) {
       try {
         client = await pgPool.connect();
         await client.query("BEGIN");
-        db = await loadLockedDB(client);
+        const db = await loadLockedDB(client);
         const currentAgent = db.agents.find(item => item.id === credentialItemMatch[1]);
         if (!currentAgent) {
           await client.query("ROLLBACK");
@@ -872,7 +872,7 @@ async function handle(req, res) {
           if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
         }
         await client.query("COMMIT");
-        if (nextDB !== db) db = nextDB;
+        // The committed snapshot is request-local; reads refresh from PostgreSQL.
         return deleted ? json(res, 200, { deleted: true }) : json(res, 404, { error: "Credential not found." });
       } catch (error) {
         if (client) {
@@ -921,7 +921,7 @@ async function handle(req, res) {
         const client = await pgPool.connect();
         try {
           await client.query("BEGIN");
-          db = await loadLockedDB(client);
+          const db = await loadLockedDB(client);
           const current = db.agents.find(item => item.id === agentId);
           if (!current) {
             await client.query("ROLLBACK");
@@ -937,7 +937,7 @@ async function handle(req, res) {
           );
           if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
           await client.query("COMMIT");
-          db = nextDB;
+          // The committed snapshot is request-local; reads refresh from PostgreSQL.
           return json(res, 200, { agent: updatedAgent });
         } catch (error) {
           try { await client.query("ROLLBACK"); } catch {}
@@ -962,7 +962,7 @@ async function handle(req, res) {
           const client = await pgPool.connect();
           try {
             await client.query("BEGIN");
-            db = await loadLockedDB(client);
+            const db = await loadLockedDB(client);
             // Re-read the current in-process state only after acquiring the same lock
             // used by credential activation and deletion.
             const agent = db.agents.find(item => item.id === agentId);
@@ -980,7 +980,7 @@ async function handle(req, res) {
             );
             if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
             await client.query("COMMIT");
-            db = nextDB;
+            // The committed snapshot is request-local; reads refresh from PostgreSQL.
           } catch (error) {
             try { await client.query("ROLLBACK"); } catch {}
             throw error;
