@@ -54,7 +54,7 @@ test("agent, workflow, knowledge, chat, and workflow execution read current shar
   for (const marker of reads) {
     const start = source.indexOf(marker);
     assert.ok(start >= 0, "route exists: " + marker);
-    const next = source.indexOf("\\n    if ", start + marker.length);
+    const next = source.indexOf("\n    if ", start + marker.length);
     const route = source.slice(start, next < 0 ? source.length : next);
     assert.match(route, /if \(pgPool\) db = await loadDB\(\)/, marker);
   }
