@@ -724,6 +724,11 @@ async function handle(req, res) {
     const credentialRoute = matchCredentialRoute(pathname); const credentialCollectionMatch = credentialRoute?.type === "collection" ? [null, credentialRoute.agentId] : null;
     if (credentialCollectionMatch && (req.method === "GET" || req.method === "POST")) {
       if (req.method === "GET") {
+        try { await ensureCredentialVault(false); }
+        catch (error) {
+          console.error("[credential vault]", error.message);
+          return json(res, 503, { error: "Credential storage is unavailable. Configure PostgreSQL and the encryption key." });
+        }
         let client;
         try {
           client = await pgPool.connect();
