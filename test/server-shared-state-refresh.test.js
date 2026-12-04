@@ -59,3 +59,13 @@ test("agent, workflow, knowledge, chat, and workflow execution read current shar
     assert.match(route, /if \(pgPool\) db = await loadDB\(\)/, marker);
   }
 });
+
+test("read refresh loads application state and knowledge documents in one SQL snapshot", () => {
+  const loadStart = source.indexOf("async function loadDB()");
+  const loadEnd = source.indexOf("\\nlet db =", loadStart);
+  const load = source.slice(loadStart, loadEnd);
+  assert.match(load, /jsonb_agg\\(jsonb_build_object/);
+  assert.match(load, /FROM app_state WHERE id = 1/);
+  assert.match(load, /row\\.documents/);
+  assert.doesNotMatch(load, /const documents = await pgPool\\.query\\("SELECT id, metadata, chunks FROM knowledge_documents ORDER BY created_at DESC"\\);\\s*return/);
+});
