@@ -632,8 +632,8 @@ async function handle(req, res) {
     }
 
     if (req.method === "GET" && pathname === "/api/knowledge") {
-      if (pgPool) db = await loadDB();
-      return json(res,200,{documents:db.knowledge.map(({id,name,mimeType,size,createdAt,chunkCount})=>({id,name,mimeType,size,createdAt,chunkCount}))});
+      const currentDB = pgPool ? await loadDB() : db;
+      return json(res,200,{documents:currentDB.knowledge.map(({id,name,mimeType,size,createdAt,chunkCount})=>({id,name,mimeType,size,createdAt,chunkCount}))});
     }
     if (req.method === "POST" && pathname === "/api/knowledge") {
       const body=await readBody(req),name=safeString(body.name,180),mimeType=safeString(body.mimeType,120)||"application/octet-stream";
@@ -886,8 +886,8 @@ async function handle(req, res) {
     }
 
     if (req.method === "GET" && pathname === "/api/agents") {
-      if (pgPool) db = await loadDB();
-      return json(res, 200, { agents: db.agents });
+      const currentDB = pgPool ? await loadDB() : db;
+      return json(res, 200, { agents: currentDB.agents });
     }
     if (req.method === "POST" && pathname === "/api/agents") {
       const body = await readBody(req);
@@ -903,14 +903,14 @@ async function handle(req, res) {
       const agentId = agentMatch[1];
       if (!pgPool && !db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
-      const applyAgentPatch = current => {
+      const applyAgentPatch = (current, state = db) => {
         const updated = { ...current };
         for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) updated[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
         if (body.temperature !== undefined && Number.isFinite(Number(body.temperature))) updated.temperature = Math.min(2, Math.max(0, Number(body.temperature)));
         if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) updated.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
         if (body.enabledFeatures !== undefined) updated.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
         if (body.mcpTools !== undefined) updated.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
-        if (body.knowledgeIds !== undefined) updated.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
+        if (body.knowledgeIds !== undefined) updated.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&state.knowledge.some(d=>d.id===x)).slice(0,50) : [];
         if (body.workflowData === null) updated.workflowData = null;
         else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) updated.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
         if (body.workflowBlueprint !== undefined) updated.workflowBlueprint = safeString(body.workflowBlueprint, 200);
@@ -927,7 +927,7 @@ async function handle(req, res) {
             await client.query("ROLLBACK");
             return json(res, 404, { error: "Agent not found." });
           }
-          const updatedAgent = applyAgentPatch(current);
+          const updatedAgent = applyAgentPatch(current, db);
           const nextDB = { ...db, agents: db.agents.map(item => item.id === agentId ? updatedAgent : item) };
           const state = { ...nextDB };
           delete state.knowledge;
@@ -1019,8 +1019,8 @@ async function handle(req, res) {
       }
     }
     if (req.method === "GET" && pathname === "/api/workflows") {
-      if (pgPool) db = await loadDB();
-      return json(res, 200, { workflows: db.workflows });
+      const currentDB = pgPool ? await loadDB() : db;
+      return json(res, 200, { workflows: currentDB.workflows });
     }
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
@@ -1030,8 +1030,8 @@ async function handle(req, res) {
     }
     const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
-      if (pgPool) db = await loadDB();
-      const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
+      const currentDB = pgPool ? await loadDB() : db;
+      const workflow = currentDB.workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
     }
     if (workflowMatch && (req.method === "PUT" || req.method === "PATCH")) {
