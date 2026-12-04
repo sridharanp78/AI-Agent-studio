@@ -12,7 +12,7 @@ const deletion = source.slice(deleteStart, credentialStart);
 
 test("knowledge upload stores document and app state in one PostgreSQL transaction", () => {
   const begin = upload.indexOf('client.query("BEGIN")');
-  const lock = upload.indexOf("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+  const lock = upload.indexOf("loadLockedDB(client)");
   const insert = upload.indexOf("INSERT INTO knowledge_documents");
   const stateUpdate = upload.indexOf("UPDATE app_state SET payload = $1::jsonb");
   const commit = upload.indexOf('client.query("COMMIT")');
@@ -24,7 +24,7 @@ test("knowledge upload stores document and app state in one PostgreSQL transacti
 
 test("knowledge deletion and agent knowledge references commit atomically", () => {
   const begin = deletion.indexOf('client.query("BEGIN")');
-  const lock = deletion.indexOf("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+  const lock = deletion.indexOf("loadLockedDB(client)");
   const deleteDocument = deletion.indexOf('DELETE FROM knowledge_documents WHERE id = $1');
   const stateUpdate = deletion.indexOf("UPDATE app_state SET payload = $1::jsonb");
   const commit = deletion.indexOf('client.query("COMMIT")');
