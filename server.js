@@ -978,15 +978,16 @@ async function handle(req, res) {
       const body = await readBody(req);
       try {
         const result = await executeWorkflow(body);
+        const { agentRunIds: workflowAgentRunIds = [], ...publicResult } = result;
         await commitStateTransaction(current => {
-          const agentRunIds = new Set(result.agentRunIds || []);
+          const agentRunIds = new Set(workflowAgentRunIds);
           const agents = current.agents.map(agent => agentRunIds.has(agent.id)
             ? { ...agent, runs: (agent.runs || 0) + 1, updatedAt: result.createdAt }
             : agent);
           const run = { id: result.id, type: "workflow", workflowName: safeString(body.name, 100) || "Untitled workflow", status: result.status, steps: result.steps, duration: result.duration, createdAt: result.createdAt, stepRecords: result.stepRecords };
           return { nextDB: { ...current, agents, runs: [run, ...current.runs].slice(0, 500) }, result: run };
         });
-        return json(res, result.status === "blocked" ? 207 : 200, result);
+        return json(res, publicResult.status === "blocked" ? 207 : 200, publicResult);
       } catch (error) {
         return json(res, 400, { error: error.message || "Workflow execution failed." });
       }
