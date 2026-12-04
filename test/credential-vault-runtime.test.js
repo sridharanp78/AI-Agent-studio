@@ -114,3 +114,21 @@ test("hides decryption implementation details when credential decryption fails",
     return true;
   });
 });
+
+test("hides database connection and state lookup errors", async () => {
+  const connectionFailure = dependencies({ pool: { connect: async () => { throw new Error("database password leaked"); } } });
+  await assert.rejects(resolveAgentCredentialSecret({ ...base, ...connectionFailure }), error => {
+    assert.equal(error.message, "Could not validate the selected agent credential.");
+    assert.equal(error.message.includes("database password"), false);
+    return true;
+  });
+  const queryFailure = dependencies({
+    pool: {
+      connect: async () => ({
+        query: async () => { throw new Error("SQL connection details"); },
+        release() {}
+      })
+    }
+  });
+  await assert.rejects(resolveAgentCredentialSecret({ ...base, ...queryFailure }), /Could not validate the selected agent credential/);
+});
