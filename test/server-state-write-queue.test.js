@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const start = source.indexOf("async function saveDB(next = db)");
-const end = source.indexOf("\\nasync function commitStateTransaction", start);
+const end = source.indexOf("\nasync function commitStateTransaction", start);
 assert.ok(start >= 0 && end > start, "state save helper must exist");
 const saveSection = source.slice(start, end);
 const transactionStart = source.indexOf("async function commitStateTransaction(build)");
-const transactionEnd = source.indexOf("\\nfunction json(", transactionStart);
+const transactionEnd = source.indexOf("\nfunction json(", transactionStart);
 const transaction = source.slice(transactionStart, transactionEnd);
 
 test("direct saveDB fails closed when PostgreSQL is configured", () => {
