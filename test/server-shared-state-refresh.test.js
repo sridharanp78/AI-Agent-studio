@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const loaderStart = source.indexOf("async function loadLockedDB(client)");
-const loaderEnd = source.indexOf("\nlet dbWriteQueue", loaderStart);
+const loaderEnd = source.indexOf("\nasync function saveDB", loaderStart);
 const helperStart = source.indexOf("async function commitStateTransaction(build)");
 const helperEnd = source.indexOf("\nfunction json(", helperStart);
 const loader = source.slice(loaderStart, loaderEnd);
