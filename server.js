@@ -1143,8 +1143,13 @@ async function handle(req, res) {
 }
 const server = http.createServer((req, res) => {
   handle(req, res).catch(err => {
-    if (!res.headersSent) json(res, 500, { error: err.message || "Internal server error" });
-    else res.end();
+    if (!res.headersSent && !res.destroyed) {
+      const status = err.message === "Invalid JSON body" ? 400 : 500;
+      const message = status === 400 ? "Request body must contain valid JSON." : "Internal server error";
+      json(res, status, { error: message });
+    } else if (!res.writableEnded && !res.destroyed) {
+      res.end();
+    }
     console.error("[request]", err);
   });
 });
