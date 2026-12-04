@@ -1000,6 +1000,7 @@ async function handle(req, res) {
       }
     }
     if (req.method === "POST" && pathname === "/api/workflows/run") {
+      if (pgPool) db = await loadDB();
       const body = await readBody(req);
       try {
         const result = await executeWorkflow(body);
@@ -1086,6 +1087,7 @@ async function handle(req, res) {
       return deleted ? json(res, 200, { ok: true, deleted: true }) : json(res, 404, { error: "Workflow not found." });
     }
     if (req.method === "POST" && pathname === "/api/chat") {
+      if (pgPool) db = await loadDB();
       const body=await readBody(req),message=safeString(body.message,12000);
       if(!message)return json(res,400,{error:"Message is required."});
       const agent=db.agents.find(a=>a.id===body.agentId)||null,apiKey=process.env.OPENAI_API_KEY;
