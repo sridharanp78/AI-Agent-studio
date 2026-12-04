@@ -42,6 +42,8 @@ test("chat history and agent run counters commit in one replacement snapshot", (
 
 test("agent creation uses the shared state transaction helper", () => {
   assert.match(createRoute, /await commitStateTransaction\(current =>/);
-  assert.match(createRoute, /agents: \[agent, \.\.\.current\.agents\]/);
+  assert.match(createRoute, /knowledgeIds: agent\.knowledgeIds\.filter\(id => current\.knowledge\.some\(doc => doc\.id === id\)\)/);
+  assert.match(createRoute, /agents: \[nextAgent, \.\.\.current\.agents\]/);
+  assert.match(createRoute, /result: nextAgent/);
   assert.doesNotMatch(createRoute, /db\.agents\.unshift|await saveDB\(/);
 });
