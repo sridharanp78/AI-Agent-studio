@@ -86,40 +86,11 @@ async function loadLockedDB(client) {
     knowledge: documents.rows.map(row => ({ id: row.id, ...row.metadata, chunks: row.chunks || [] }))
   };
 }
-let dbWriteQueue = Promise.resolve();
 async function saveDB(next = db) {
+  if (pgPool) throw new Error("PostgreSQL state writes must use commitStateTransaction.");
   db = next;
-  if (pgPool) {
-    // Serialize every ordinary app-state write with credential transactions.
-    // Read the latest shared state only after acquiring the PostgreSQL row lock.
-    const write = dbWriteQueue.then(async () => {
-      const client = await pgPool.connect();
-      try {
-        await client.query("BEGIN");
-        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
-        const state = { ...db };
-        delete state.knowledge;
-        const saved = await client.query(
-          "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
-          [JSON.stringify(state)]
-        );
-        if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
-        await client.query("COMMIT");
-      } catch (error) {
-        try { await client.query("ROLLBACK"); } catch {}
-        throw error;
-      } finally {
-        client.release();
-      }
-    });
-    // Keep the queue usable after a failed write; the caller still receives the error.
-    dbWriteQueue = write.catch(() => {});
-    await write;
-  } else {
-    await mkdir(DATA_DIR, { recursive: true });
-    await writeFile(DB_FILE, JSON.stringify(db, null, 2), "utf8");
-  }
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(DB_FILE, JSON.stringify(db, null, 2), "utf8");
 }
 async function commitStateTransaction(build) {
   if (!pgPool) {
