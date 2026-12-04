@@ -98,6 +98,42 @@ async function saveDB(next = db) {
     await writeFile(DB_FILE, JSON.stringify(db, null, 2), "utf8");
   }
 }
+async function commitStateTransaction(build) {
+  if (!pgPool) {
+    const outcome = build(db);
+    if (outcome.persist === false) return outcome.result;
+    db = outcome.nextDB;
+    await saveDB();
+    return outcome.result;
+  }
+  const client = await pgPool.connect();
+  try {
+    await client.query("BEGIN");
+    const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+    if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+    const outcome = build(db);
+    if (outcome.persist === false) {
+      await client.query("ROLLBACK");
+      return outcome.result;
+    }
+    const state = { ...outcome.nextDB };
+    delete state.knowledge;
+    const saved = await client.query(
+      "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+      [JSON.stringify(state)]
+    );
+    if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+    await client.query("COMMIT");
+    db = outcome.nextDB;
+    return outcome.result;
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch {}
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 function json(res, status, data) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(data));
@@ -954,57 +990,65 @@ async function handle(req, res) {
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
       const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
-      db.workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
+      await commitStateTransaction(current => ({ nextDB: { ...current, workflows: [workflow, ...current.workflows] }, result: workflow }));
+      return json(res, 201, { workflow });
     }
-    const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
+    const workflowMatch = pathname.match(/^\\/api\\/workflows\\/([\\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
       const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
     }
     if (workflowMatch && (req.method === "PUT" || req.method === "PATCH")) {
       const body = await readBody(req), id = workflowMatch[1], now = new Date().toISOString();
-      let workflow = db.workflows.find(w => String(w.id) === id);
-      if (!workflow) { workflow = { id, createdAt: now }; db.workflows.unshift(workflow); }
-      if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
-      if (body.nodes !== undefined) workflow.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
-      if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
-      if (body.connections !== undefined) workflow.connections = body.connections && typeof body.connections === "object" ? body.connections : {};
-      if (body.n8nWorkflow !== undefined) workflow.n8nWorkflow = body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null;
-      if (body.data !== undefined) {
-        workflow.data = body.data && typeof body.data === "object" ? body.data : null;
-        // A Studio save is authoritative. Clear an older n8n export unless this request
-        // explicitly includes a fresh export (or the submitted data carries one).
-        if (body.n8nWorkflow === undefined) {
-          workflow.n8nWorkflow = workflow.data?.n8nWorkflow && typeof workflow.data.n8nWorkflow === "object" ? workflow.data.n8nWorkflow : null;
+      const workflow = await commitStateTransaction(current => {
+        const existing = current.workflows.find(item => String(item.id) === id);
+        const updated = { ...(existing || { id, createdAt: now }) };
+        if (body.name !== undefined) updated.name = safeString(body.name, 100) || "Untitled workflow";
+        if (body.nodes !== undefined) updated.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
+        if (body.links !== undefined) updated.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
+        if (body.connections !== undefined) updated.connections = body.connections && typeof body.connections === "object" ? body.connections : {};
+        if (body.n8nWorkflow !== undefined) updated.n8nWorkflow = body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null;
+        if (body.data !== undefined) {
+          updated.data = body.data && typeof body.data === "object" ? body.data : null;
+          if (body.n8nWorkflow === undefined) updated.n8nWorkflow = updated.data?.n8nWorkflow && typeof updated.data.n8nWorkflow === "object" ? updated.data.n8nWorkflow : null;
         }
-      }
-      if (body.kind !== undefined) workflow.kind = safeString(body.kind, 30);
-      if (body.agentId !== undefined) workflow.agentId = safeString(body.agentId, 120);
-      if (body.templateKey !== undefined) workflow.templateKey = safeString(body.templateKey, 240);
-      // The standalone n8n editor saves the canonical graph directly before returning to the parent app.
-      // Always derive the Studio representation when that request does not include a separate data object.
-      if (workflow.n8nWorkflow && (!workflow.data || body.data === undefined)) {
-        workflow.data = studioWorkflowDataFromN8n(workflow.n8nWorkflow);
-      }
-      if (workflow.kind === "agent" && workflow.agentId && (workflow.n8nWorkflow || workflow.data)) {
-        const agent = db.agents.find(item => String(item.id) === String(workflow.agentId));
-        if (agent) { agent.workflowData = workflow.data && Array.isArray(workflow.data.nodes) ? workflow.data : workflow.n8nWorkflow ? studioWorkflowDataFromN8n(workflow.n8nWorkflow) : null; agent.updatedAt = now; }
-      }
-      workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
+        if (body.kind !== undefined) updated.kind = safeString(body.kind, 30);
+        if (body.agentId !== undefined) updated.agentId = safeString(body.agentId, 120);
+        if (body.templateKey !== undefined) updated.templateKey = safeString(body.templateKey, 240);
+        if (updated.n8nWorkflow && (!updated.data || body.data === undefined)) updated.data = studioWorkflowDataFromN8n(updated.n8nWorkflow);
+        updated.updatedAt = now;
+        let agents = current.agents;
+        if (updated.kind === "agent" && updated.agentId && (updated.n8nWorkflow || updated.data)) {
+          const agentIndex = current.agents.findIndex(item => String(item.id) === String(updated.agentId));
+          if (agentIndex >= 0) {
+            const agent = current.agents[agentIndex];
+            const nextAgent = { ...agent, workflowData: updated.data && Array.isArray(updated.data.nodes) ? updated.data : updated.n8nWorkflow ? studioWorkflowDataFromN8n(updated.n8nWorkflow) : null, updatedAt: now };
+            agents = current.agents.map((item, index) => index === agentIndex ? nextAgent : item);
+          }
+        }
+        const workflows = existing ? current.workflows.map(item => item === existing ? updated : item) : [updated, ...current.workflows];
+        return { nextDB: { ...current, workflows, agents }, result: updated };
+      });
+      return json(res, 200, { workflow });
     }
     if (workflowMatch && req.method === "DELETE") {
-      const removed = db.workflows.find(w => String(w.id) === workflowMatch[1]);
-      if (!removed) return json(res, 404, { error: "Workflow not found." });
-      db.workflows = db.workflows.filter(w => String(w.id) !== workflowMatch[1]);
-      if (removed.kind === "agent" && removed.agentId) {
-        const agent = db.agents.find(item => String(item.id) === String(removed.agentId));
-        if (agent) {
-          const remaining = db.workflows.filter(item => item.kind === "agent" && String(item.agentId) === String(removed.agentId)).sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))[0];
-          agent.workflowData = remaining ? (remaining.data && Array.isArray(remaining.data.nodes) ? remaining.data : remaining.n8nWorkflow ? studioWorkflowDataFromN8n(remaining.n8nWorkflow) : null) : null;
-          agent.updatedAt = new Date().toISOString();
+      const deleted = await commitStateTransaction(current => {
+        const removed = current.workflows.find(item => String(item.id) === workflowMatch[1]);
+        if (!removed) return { nextDB: current, result: false, persist: false };
+        const workflows = current.workflows.filter(item => String(item.id) !== workflowMatch[1]);
+        let agents = current.agents;
+        if (removed.kind === "agent" && removed.agentId) {
+          const agentIndex = current.agents.findIndex(item => String(item.id) === String(removed.agentId));
+          if (agentIndex >= 0) {
+            const remaining = workflows.filter(item => item.kind === "agent" && String(item.agentId) === String(removed.agentId)).sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))[0];
+            const workflowData = remaining ? (remaining.data && Array.isArray(remaining.data.nodes) ? remaining.data : remaining.n8nWorkflow ? studioWorkflowDataFromN8n(remaining.n8nWorkflow) : null) : null;
+            const nextAgent = { ...current.agents[agentIndex], workflowData, updatedAt: new Date().toISOString() };
+            agents = current.agents.map((item, index) => index === agentIndex ? nextAgent : item);
+          }
         }
-      }
-      await saveDB(); return json(res, 200, { ok: true, deleted: true });
+        return { nextDB: { ...current, workflows, agents }, result: true };
+      });
+      return deleted ? json(res, 200, { ok: true, deleted: true }) : json(res, 404, { error: "Workflow not found." });
     }
     if (req.method === "POST" && pathname === "/api/chat") {
       const body=await readBody(req),message=safeString(body.message,12000);
