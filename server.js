@@ -647,6 +647,7 @@ async function handle(req, res) {
     }
 
     if (req.method === "GET" && pathname === "/api/knowledge") {
+      if (pgPool) db = await loadDB();
       return json(res,200,{documents:db.knowledge.map(({id,name,mimeType,size,createdAt,chunkCount})=>({id,name,mimeType,size,createdAt,chunkCount}))});
     }
     if (req.method === "POST" && pathname === "/api/knowledge") {
@@ -884,7 +885,10 @@ async function handle(req, res) {
       }
     }
 
-    if (req.method === "GET" && pathname === "/api/agents") return json(res, 200, { agents: db.agents });
+    if (req.method === "GET" && pathname === "/api/agents") {
+      if (pgPool) db = await loadDB();
+      return json(res, 200, { agents: db.agents });
+    }
     if (req.method === "POST" && pathname === "/api/agents") {
       const body = await readBody(req);
       const name = safeString(body.name, 100);
@@ -897,7 +901,7 @@ async function handle(req, res) {
     const agentMatch = pathname.match(/^\/api\/agents\/([\w-]+)$/);
     if (agentMatch && req.method === "PATCH") {
       const agentId = agentMatch[1];
-      if (!db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
+      if (!pgPool && !db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
       const applyAgentPatch = current => {
         const updated = { ...current };
@@ -1013,7 +1017,10 @@ async function handle(req, res) {
         return json(res, 400, { error: error.message || "Workflow execution failed." });
       }
     }
-    if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: db.workflows });
+    if (req.method === "GET" && pathname === "/api/workflows") {
+      if (pgPool) db = await loadDB();
+      return json(res, 200, { workflows: db.workflows });
+    }
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
       const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
@@ -1022,6 +1029,7 @@ async function handle(req, res) {
     }
     const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
+      if (pgPool) db = await loadDB();
       const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
     }
