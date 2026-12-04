@@ -117,7 +117,7 @@ async function commitStateTransaction(build) {
     );
     if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
     await client.query("COMMIT");
-    db = outcome.nextDB;
+    // Keep PostgreSQL snapshots request-local; subsequent reads refresh from the database.
     return outcome.result;
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch {}
