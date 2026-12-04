@@ -8,17 +8,18 @@ const activeStart = source.indexOf("if (activeCredentialMatch &&", collectionSta
 const deleteStart = source.indexOf("if (credentialItemMatch &&", activeStart);
 const agentsStart = source.indexOf('if (req.method === "GET" && pathname === "/api/agents")', deleteStart);
 const createRoute = source.slice(collectionStart, activeStart);
+const createPostRoute = createRoute.slice(createRoute.indexOf('      let key;'));
 const activeRoute = source.slice(activeStart, deleteStart);
 const deleteRoute = source.slice(deleteStart, agentsStart);
 
 test("credential creation shares the agent deletion lock and rechecks agent existence", () => {
-  const lock = createRoute.indexOf('loadLockedDB(client)');
-  const reread = createRoute.indexOf('db.agents.find(item => item.id === credentialCollectionMatch[1])', lock);
-  const insert = createRoute.indexOf('createAgentCredential({ pool: client');
+  const lock = createPostRoute.indexOf('loadLockedDB(client)');
+  const reread = createPostRoute.indexOf('db.agents.find(item => item.id === credentialCollectionMatch[1])', lock);
+  const insert = createPostRoute.indexOf('createAgentCredential({ pool: client');
   assert.ok(lock >= 0 && reread > lock && insert > reread);
-  assert.match(createRoute, /await client\.query\("BEGIN"\)/);
-  assert.match(createRoute, /await client\.query\("COMMIT"\)/);
-  assert.match(createRoute, /client\?\.release\(\)/);
+  assert.match(createPostRoute, /await client\.query\("BEGIN"\)/);
+  assert.match(createPostRoute, /await client\.query\("COMMIT"\)/);
+  assert.match(createPostRoute, /client\?\.release\(\)/);
 });
 
 test("credential activation uses the agent snapshot read after acquiring the lock", () => {
