@@ -35,3 +35,15 @@ test("credential deletion checks the current active credential after acquiring t
   const activeCheck = deleteRoute.indexOf('currentAgent.credentialId === credentialItemMatch[2]');
   assert.ok(lock >= 0 && reread > lock && deletion > reread && activeCheck > deletion);
 });
+
+test("credential listing reads agent existence and credential rows in one locked transaction", () => {
+  const getStart = createRoute.indexOf('if (req.method === "GET") {');
+  const postStart = createRoute.indexOf("      let key;", getStart);
+  const getRoute = createRoute.slice(getStart, postStart);
+  const lock = getRoute.indexOf("loadLockedDB(client)");
+  const agentCheck = getRoute.indexOf("currentDB.agents.find", lock);
+  const list = getRoute.indexOf("listAgentCredentials({ pool: client", agentCheck);
+  const commit = getRoute.indexOf('client.query("COMMIT")', list);
+  assert.ok(lock >= 0 && agentCheck > lock && list > agentCheck && commit > list);
+  assert.match(getRoute, /client\?\.release\(\)/);
+});
