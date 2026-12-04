@@ -9,7 +9,7 @@ const route = source.slice(start, end);
 
 test("agent patch rechecks existence under the shared PostgreSQL state lock", () => {
   const begin = route.indexOf('client.query("BEGIN")');
-  const lock = route.indexOf("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+  const lock = route.indexOf("loadLockedDB(client)");
   const lookup = route.indexOf("const current = db.agents.find");
   const persist = route.indexOf("UPDATE app_state SET payload = $1::jsonb");
   const commit = route.indexOf('client.query("COMMIT")');
