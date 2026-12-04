@@ -1001,7 +1001,7 @@ async function handle(req, res) {
         }
       }
       if(!reply)return json(res,502,{error:"Tool loop reached its limit. Ask a more focused question or reduce the number of connected tools."});
-      if(agent){agent.runs=(agent.runs||0)+1;agent.updatedAt=new Date().toISOString();await saveDB()}
+      if(agent){agent.runs=(agent.runs||0)+1;agent.updatedAt=new Date().toISOString()}
       db.runs.unshift({id:randomUUID(),agentId:agent?.id||null,model,createdAt:new Date().toISOString(),status:"completed",tools:toolActivity});db.runs=db.runs.slice(0,500);await saveDB();
       return json(res,200,{reply,model,usage,toolActivity,sources:knowledgeContext.map(x=>({document:x.document,score:x.score}))});
     }
