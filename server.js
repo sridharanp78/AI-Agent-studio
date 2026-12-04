@@ -823,7 +823,7 @@ async function handle(req, res) {
         );
         if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
         await client.query("COMMIT");
-        db = nextDB;
+        // The committed snapshot is request-local; reads refresh from PostgreSQL.
         return json(res, 200, { credentialId });
       } catch (error) {
         if (client) {
