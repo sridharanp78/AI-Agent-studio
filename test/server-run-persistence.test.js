@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
-const executorStart = source.indexOf("async function executeWorkflow(body)");
+const executorStart = source.indexOf("async function executeWorkflow(body, state = db)");
 const executorEnd = source.indexOf("\nfunction studioWorkflowDataFromN8n", executorStart);
 const executor = source.slice(executorStart, executorEnd);
 const createStart = source.indexOf('if (req.method === "POST" && pathname === "/api/agents")');
