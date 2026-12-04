@@ -52,5 +52,5 @@ test("workflow delete returns not found without persisting an unchanged snapshot
 });
 
 test("workflow API matcher remains a valid escaped path expression", () => {
-  assert.ok(source.includes(String.raw`pathname.match(/^\\/api\\/workflows\\/([\\w-]+)$/);`));
+  assert.ok(source.includes(String.raw`pathname.match(/^\/api\/workflows\/([\w-]+)$/);`));
 });
