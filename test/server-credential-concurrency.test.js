@@ -12,7 +12,7 @@ const activeRoute = source.slice(activeStart, deleteStart);
 const deleteRoute = source.slice(deleteStart, agentsStart);
 
 test("credential creation shares the agent deletion lock and rechecks agent existence", () => {
-  const lock = createRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const lock = createRoute.indexOf('loadLockedDB(client)');
   const reread = createRoute.indexOf('db.agents.find(item => item.id === credentialCollectionMatch[1])', lock);
   const insert = createRoute.indexOf('createAgentCredential({ pool: client');
   assert.ok(lock >= 0 && reread > lock && insert > reread);
@@ -22,14 +22,14 @@ test("credential creation shares the agent deletion lock and rechecks agent exis
 });
 
 test("credential activation uses the agent snapshot read after acquiring the lock", () => {
-  const lock = activeRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const lock = activeRoute.indexOf('loadLockedDB(client)');
   const reread = activeRoute.indexOf('db.agents.find(item => item.id === activeCredentialMatch[1])', lock);
   const update = activeRoute.indexOf('agents: db.agents.map(item => item.id === currentAgent.id');
   assert.ok(lock >= 0 && reread > lock && update > reread);
 });
 
 test("credential deletion checks the current active credential after acquiring the lock", () => {
-  const lock = deleteRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const lock = deleteRoute.indexOf('loadLockedDB(client)');
   const reread = deleteRoute.indexOf('db.agents.find(item => item.id === credentialItemMatch[1])', lock);
   const deletion = deleteRoute.indexOf('deleteAgentCredential({ pool: client, agentId: currentAgent.id');
   const activeCheck = deleteRoute.indexOf('currentAgent.credentialId === credentialItemMatch[2]');
