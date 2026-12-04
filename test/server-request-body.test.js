@@ -9,8 +9,8 @@ assert.ok(readBodyMatch, "server.js must define readBody");
 const createReadBody = new Function("MAX_BODY", "Buffer", readBodyMatch[0] + "; return readBody;");
 function requestWith(chunks) {
   const req = new EventEmitter();
-  req.destroyed = false;
-  req.destroy = () => { req.destroyed = true; };
+  req.resumed = false;
+  req.resume = () => { req.resumed = true; };
   const promise = createReadBody(8, Buffer)(req);
   for (const chunk of chunks) req.emit("data", chunk);
   req.emit("end");
@@ -23,7 +23,7 @@ test("request body limit counts UTF-8 bytes, not JavaScript characters", async (
   assert.ok(body.length > 8, "fixture must exceed the byte limit");
   const { promise, req } = requestWith([body]);
   await assert.rejects(promise, /Request body too large/);
-  assert.equal(req.destroyed, true);
+  assert.equal(req.resumed, true);
 });
 
 test("request body parser accepts valid JSON split across chunks", async () => {
