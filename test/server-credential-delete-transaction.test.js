@@ -10,7 +10,7 @@ const route = source.slice(start, end);
 
 test("PostgreSQL agent deletion locks application state before deleting credentials", () => {
   const begin = route.indexOf('await client.query("BEGIN")');
-  const lock = route.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const lock = route.indexOf('loadLockedDB(client)');
   const remove = route.indexOf("await deleteAgentCredentials({ pool: client, agentId })");
   const update = route.indexOf('UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1');
   const commit = route.indexOf('await client.query("COMMIT")');
