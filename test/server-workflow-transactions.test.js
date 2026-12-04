@@ -20,7 +20,7 @@ const deleteRoute = source.slice(deleteStart, chatStart);
 test("shared state transaction locks before building and persisting a replacement snapshot", () => {
   const begin = helper.indexOf('client.query("BEGIN")');
   const lock = helper.indexOf("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
-  const build = helper.indexOf("const outcome = build(db)");
+  const build = helper.indexOf("const outcome = build(db)", lock);
   const update = helper.indexOf("UPDATE app_state SET payload = $1::jsonb");
   const commit = helper.indexOf('client.query("COMMIT")');
   const publish = helper.indexOf("db = outcome.nextDB", commit);
