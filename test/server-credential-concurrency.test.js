@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+const collectionStart = source.indexOf("if (credentialCollectionMatch &&");
+const activeStart = source.indexOf("if (activeCredentialMatch &&", collectionStart);
+const deleteStart = source.indexOf("if (credentialItemMatch &&", activeStart);
+const agentsStart = source.indexOf('if (req.method === "GET" && pathname === "/api/agents")', deleteStart);
+const createRoute = source.slice(collectionStart, activeStart);
+const activeRoute = source.slice(activeStart, deleteStart);
+const deleteRoute = source.slice(deleteStart, agentsStart);
+
+test("credential creation shares the agent deletion lock and rechecks agent existence", () => {
+  const lock = createRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const reread = createRoute.indexOf('db.agents.find(item => item.id === credentialCollectionMatch[1])');
+  const insert = createRoute.indexOf('createAgentCredential({ pool: client');
+  assert.ok(lock >= 0 && reread > lock && insert > reread);
+  assert.match(createRoute, /await client\.query\("BEGIN"\)/);
+  assert.match(createRoute, /await client\.query\("COMMIT"\)/);
+  assert.match(createRoute, /client\?\.release\(\)/);
+});
+
+test("credential activation uses the agent snapshot read after acquiring the lock", () => {
+  const lock = activeRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const reread = activeRoute.indexOf('db.agents.find(item => item.id === activeCredentialMatch[1])');
+  const update = activeRoute.indexOf('agents: db.agents.map(item => item.id === currentAgent.id');
+  assert.ok(lock >= 0 && reread > lock && update > reread);
+});
+
+test("credential deletion checks the current active credential after acquiring the lock", () => {
+  const lock = deleteRoute.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const reread = deleteRoute.indexOf('db.agents.find(item => item.id === credentialItemMatch[1])');
+  const deletion = deleteRoute.indexOf('deleteAgentCredential({ pool: client, agentId: currentAgent.id');
+  const activeCheck = deleteRoute.indexOf('currentAgent.credentialId === credentialItemMatch[2]');
+  assert.ok(lock >= 0 && reread > lock && deletion > reread && activeCheck > deletion);
+});
