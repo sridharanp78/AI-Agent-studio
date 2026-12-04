@@ -21,7 +21,7 @@ test("PostgreSQL agent deletion locks application state before deleting credenti
 });
 
 test("agent deletion rechecks the agent after acquiring the row lock", () => {
-  const lock = route.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
+  const lock = route.indexOf('loadLockedDB(client)');
   const recheck = route.indexOf('const agent = db.agents.find(item => item.id === agentId)', lock);
   assert.ok(lock >= 0 && recheck > lock, "agent existence must be rechecked after locking");
 });
