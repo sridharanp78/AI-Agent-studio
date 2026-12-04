@@ -25,7 +25,9 @@ test("shared state transaction locks before building and persisting a replacemen
   const commit = helper.indexOf('client.query("COMMIT")');
   const publish = helper.indexOf("db = outcome.nextDB", commit);
   assert.ok(begin >= 0 && begin < lock && lock < build);
-  assert.ok(build < update && update < commit && commit < publish);
+  assert.ok(build < update && update < commit);
+  assert.equal(publish, -1);
+  assert.match(helper, /Keep PostgreSQL snapshots request-local/);
 });
 
 test("shared state transaction rolls back failures and releases its connection", () => {
