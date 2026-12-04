@@ -142,7 +142,8 @@ function readBody(req) {
       if (byteLength > MAX_BODY) {
         failed = true;
         reject(new Error("Request body too large"));
-        req.destroy();
+        // Stop buffering but drain the incoming stream so the server can return HTTP 413.
+        req.resume();
         return;
       }
       chunks.push(bytes);
@@ -1144,8 +1145,8 @@ async function handle(req, res) {
 const server = http.createServer((req, res) => {
   handle(req, res).catch(err => {
     if (!res.headersSent && !res.destroyed) {
-      const status = err.message === "Invalid JSON body" ? 400 : 500;
-      const message = status === 400 ? "Request body must contain valid JSON." : "Internal server error";
+      const status = err.message === "Invalid JSON body" ? 400 : err.message === "Request body too large" ? 413 : 500;
+      const message = status === 400 ? "Request body must contain valid JSON." : status === 413 ? "Request body exceeds the 8 MB limit." : "Internal server error";
       json(res, status, { error: message });
     } else if (!res.writableEnded && !res.destroyed) {
       res.end();
