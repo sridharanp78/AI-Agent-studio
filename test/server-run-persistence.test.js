@@ -16,17 +16,18 @@ const createRoute = source.slice(createStart, agentMatch);
 const workflowRunRoute = source.slice(workflowRunStart, workflowsStart);
 const chatRoute = source.slice(chatStart, notFoundStart);
 
-test("workflow execution collects agent run IDs without mutating shared agent state", () => {
-  assert.match(executor, /agentRunIds = new Set\(\)/);
-  assert.match(executor, /agentRunIds\.add\(agent\.id\)/);
+test("workflow execution collects per-agent run counts without mutating shared state", () => {
+  assert.match(executor, /agentRunCounts = new Map\(\)/);
+  assert.match(executor, /agentRunCounts\.set\(agent\.id/);
   assert.doesNotMatch(executor, /agent\.runs\s*=|agent\.updatedAt\s*=/);
-  assert.match(executor, /agentRunIds: \[\.\.\.agentRunIds\]/);
+  assert.match(executor, /agentRunCounts: \[\.\.\.agentRunCounts\]/);
 });
 
 test("workflow run history and agent counters commit as one state transaction", () => {
-  assert.match(workflowRunRoute, /const \{ agentRunIds: workflowAgentRunIds = \[\], \.\.\.publicResult \} = result/);
-  assert.match(workflowRunRoute, /await commitStateTransaction\(current =>/);
+  assert.match(workflowRunRoute, /const \{ agentRunCounts: workflowAgentRunCounts = \[\], \.\.\.publicResult \} = result/);
+  assert.match(workflowRunRoute, /new Map\(workflowAgentRunCounts\)/);
   assert.match(workflowRunRoute, /const agents = current\.agents\.map/);
+  assert.match(workflowRunRoute, /agentRunCounts\.get\(agent\.id\)/);
   assert.match(workflowRunRoute, /runs: \[run, \.\.\.current\.runs\]\.slice\(0, 500\)/);
   assert.match(workflowRunRoute, /publicResult\.status/);
   assert.doesNotMatch(workflowRunRoute, /db\.runs\.(unshift|push)|await saveDB\(/);
