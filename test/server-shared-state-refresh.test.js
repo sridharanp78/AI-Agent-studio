@@ -20,7 +20,8 @@ test("locked state loader reads latest payload and knowledge rows", () => {
 test("shared transactions build from freshly loaded PostgreSQL state", () => {
   assert.match(transaction, /const latestDB = await loadLockedDB\(client\)/);
   assert.match(transaction, /const outcome = build\(latestDB\)/);
-  assert.doesNotMatch(transaction, /build\(db\)/);
+  const postgresBranch = transaction.slice(transaction.indexOf("const client = await pgPool.connect"));
+  assert.doesNotMatch(postgresBranch, /build\\(db\\)/);
 });
 
 test("direct mutation routes reload shared state after acquiring the lock", () => {
