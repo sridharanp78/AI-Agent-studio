@@ -48,18 +48,32 @@ async function loadDB() {
   if (!pgPool) return readFileDB();
   await pgPool.query("CREATE TABLE IF NOT EXISTS app_state (id integer PRIMARY KEY CHECK (id = 1), payload jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
   await pgPool.query("CREATE TABLE IF NOT EXISTS knowledge_documents (id text PRIMARY KEY, metadata jsonb NOT NULL, chunks jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())");
-  const saved = await pgPool.query("SELECT payload FROM app_state WHERE id = 1");
-  let state;
-  if (saved.rowCount) state = saved.rows[0].payload;
-  else {
-    state = await readFileDB();
-    const legacyDocs = Array.isArray(state.knowledge) ? state.knowledge : [];
-    delete state.knowledge;
-    await pgPool.query("INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING", [JSON.stringify(state)]);
-    for (const doc of legacyDocs) await persistKnowledgeDocument(doc);
+  const saved = await pgPool.query(`
+    SELECT payload,
+      COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('id', id, 'metadata', metadata, 'chunks', chunks) ORDER BY created_at DESC)
+        FROM knowledge_documents
+      ), '[]'::jsonb) AS documents
+    FROM app_state WHERE id = 1
+  `);
+  if (saved.rowCount) {
+    const row = saved.rows[0];
+    return {
+      ...row.payload,
+      knowledge: (row.documents || []).map(doc => ({ id: doc.id, ...doc.metadata, chunks: doc.chunks || [] }))
+    };
   }
+  const state = await readFileDB();
+  const legacyDocs = Array.isArray(state.knowledge) ? state.knowledge : [];
+  delete state.knowledge;
+  await pgPool.query("INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING", [JSON.stringify(state)]);
+  for (const doc of legacyDocs) await persistKnowledgeDocument(doc);
   const documents = await pgPool.query("SELECT id, metadata, chunks FROM knowledge_documents ORDER BY created_at DESC");
-  return {...state, knowledge: documents.rows.map(row => ({id:row.id,...row.metadata,chunks:row.chunks||[]}))};
+  const latest = await pgPool.query("SELECT payload FROM app_state WHERE id = 1");
+  return {
+    ...latest.rows[0].payload,
+    knowledge: documents.rows.map(row => ({ id: row.id, ...row.metadata, chunks: row.chunks || [] }))
+  };
 }
 let db = await loadDB();
 if (!Array.isArray(db.knowledge)) db.knowledge = [];
