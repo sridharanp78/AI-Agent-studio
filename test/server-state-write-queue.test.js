@@ -3,29 +3,30 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
-const start = source.indexOf("let dbWriteQueue = Promise.resolve()");
-const end = source.indexOf("\nfunction json(", start);
-assert.ok(start >= 0 && end > start, "PostgreSQL saveDB implementation must exist");
+const start = source.indexOf("async function saveDB(next = db)");
+const end = source.indexOf("\\nasync function commitStateTransaction", start);
+assert.ok(start >= 0 && end > start, "state save helper must exist");
 const saveSection = source.slice(start, end);
+const transactionStart = source.indexOf("async function commitStateTransaction(build)");
+const transactionEnd = source.indexOf("\\nfunction json(", transactionStart);
+const transaction = source.slice(transactionStart, transactionEnd);
 
-test("ordinary PostgreSQL state writes serialize through a promise queue", () => {
-  assert.match(saveSection, /dbWriteQueue\.then\(async \(\) =>/);
-  assert.match(saveSection, /dbWriteQueue = write\.catch\(\(\) => \{\}\)/);
+test("direct saveDB fails closed when PostgreSQL is configured", () => {
+  assert.match(saveSection, /if \(pgPool\) throw new Error\("PostgreSQL state writes must use commitStateTransaction\."/);
+  assert.doesNotMatch(saveSection, /pgPool\\.connect|UPDATE app_state/);
 });
 
-test("ordinary PostgreSQL state writes acquire the app_state row lock before snapshotting", () => {
-  const connect = saveSection.indexOf("pgPool.connect()");
-  const begin = saveSection.indexOf('client.query("BEGIN")');
-  const lock = saveSection.indexOf('SELECT id FROM app_state WHERE id = 1 FOR UPDATE');
-  const snapshot = saveSection.indexOf("const state = { ...db }");
-  const update = saveSection.indexOf("UPDATE app_state SET payload = $1::jsonb");
-  const commit = saveSection.indexOf('client.query("COMMIT")');
-  assert.ok(connect >= 0 && connect < begin);
-  assert.ok(begin < lock && lock < snapshot);
-  assert.ok(snapshot < update && update < commit);
+test("PostgreSQL state changes must use the shared row-locked transaction helper", () => {
+  assert.match(transaction, /client\.query\("BEGIN"\)/);
+  assert.match(transaction, /loadLockedDB\(client\)/);
+  assert.match(transaction, /const outcome = build\(latestDB\)/);
+  assert.match(transaction, /UPDATE app_state SET payload = \$1::jsonb/);
+  assert.match(transaction, /client\.query\("COMMIT"\)/);
+  assert.match(transaction, /client\.query\("ROLLBACK"\)/);
+  assert.match(transaction, /client\.release\(\)/);
 });
 
-test("failed PostgreSQL state writes roll back and release their client", () => {
-  assert.match(saveSection, /client\.query\("ROLLBACK"\)/);
-  assert.match(saveSection, /client\.release\(\)/);
+test("local file persistence remains available without PostgreSQL", () => {
+  assert.match(saveSection, /await mkdir\(DATA_DIR, \{ recursive: true \}\)/);
+  assert.match(saveSection, /await writeFile\(DB_FILE, JSON\.stringify\(db, null, 2\), "utf8"\)/);
 });
