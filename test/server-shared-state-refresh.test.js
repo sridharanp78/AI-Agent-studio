@@ -42,3 +42,20 @@ test("direct mutation routes reload shared state after acquiring the lock", () =
     if (route.includes('client.query("BEGIN")')) assert.match(route, /loadLockedDB\(client\)/, marker);
   }
 });
+
+test("agent, workflow, knowledge, chat, and workflow execution read current shared state", () => {
+  const reads = [
+    'if (req.method === "GET" && pathname === "/api/agents")',
+    'if (req.method === "GET" && pathname === "/api/workflows")',
+    'if (req.method === "GET" && pathname === "/api/knowledge")',
+    'if (req.method === "POST" && pathname === "/api/chat")',
+    'if (req.method === "POST" && pathname === "/api/workflows/run")'
+  ];
+  for (const marker of reads) {
+    const start = source.indexOf(marker);
+    assert.ok(start >= 0, "route exists: " + marker);
+    const next = source.indexOf("\\n    if ", start + marker.length);
+    const route = source.slice(start, next < 0 ? source.length : next);
+    assert.match(route, /if \(pgPool\) db = await loadDB\(\)/, marker);
+  }
+});
