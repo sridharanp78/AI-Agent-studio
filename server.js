@@ -616,16 +616,82 @@ async function handle(req, res) {
       const pieces=splitKnowledgeText(extracted);if(!pieces.length)return json(res,422,{error:"No indexable text was found."});
       let vectors=null;try{vectors=await createEmbeddings(pieces)}catch(error){return json(res,502,{error:"Could not create document embeddings: "+error.message})}
       const doc={id:randomUUID(),name,mimeType,size:buffer.length,createdAt:new Date().toISOString(),chunkCount:pieces.length,chunks:pieces.map((text,index)=>({index,text,embedding:vectors?.[index]||null}))};
-      db.knowledge.unshift(doc);if(pgPool)await persistKnowledgeDocument(doc);await saveDB();
+      if (pgPool) {
+        const client = await pgPool.connect();
+        try {
+          await client.query("BEGIN");
+          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          await client.query(
+            "INSERT INTO knowledge_documents (id, metadata, chunks) VALUES ($1, $2::jsonb, $3::jsonb)",
+            [doc.id, JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount}), JSON.stringify(doc.chunks)]
+          );
+          const nextDB = { ...db, knowledge: [doc, ...db.knowledge] };
+          const state = { ...nextDB };
+          delete state.knowledge;
+          const saved = await client.query(
+            "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+            [JSON.stringify(state)]
+          );
+          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          await client.query("COMMIT");
+          db = nextDB;
+        } catch (error) {
+          try { await client.query("ROLLBACK"); } catch {}
+          throw error;
+        } finally {
+          client.release();
+        }
+      } else {
+        db.knowledge.unshift(doc);
+        await saveDB();
+      }
       return json(res,201,{document:{id:doc.id,name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount},embeddingMode:vectors?"vector":"keyword"});
     }
     const knowledgeMatch=pathname.match(/^\/api\/knowledge\/([\w-]+)$/);
     if(knowledgeMatch&&req.method==="DELETE"){
-      const before=db.knowledge.length;db.knowledge=db.knowledge.filter(d=>d.id!==knowledgeMatch[1]);
-      if(before===db.knowledge.length)return json(res,404,{error:"Knowledge document not found."});
-      for(const agent of db.agents)agent.knowledgeIds=(agent.knowledgeIds||[]).filter(id=>id!==knowledgeMatch[1]);
-      if(pgPool)await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1",[knowledgeMatch[1]]);
-      await saveDB();return json(res,200,{deleted:true});
+      const documentId = knowledgeMatch[1];
+      if (pgPool) {
+        const client = await pgPool.connect();
+        try {
+          await client.query("BEGIN");
+          const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+          if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          if (!db.knowledge.some(doc => doc.id === documentId)) {
+            await client.query("ROLLBACK");
+            return json(res,404,{error:"Knowledge document not found."});
+          }
+          const nextDB = {
+            ...db,
+            knowledge: db.knowledge.filter(doc => doc.id !== documentId),
+            agents: db.agents.map(agent => ({
+              ...agent,
+              knowledgeIds: (agent.knowledgeIds || []).filter(id => id !== documentId)
+            }))
+          };
+          await client.query("DELETE FROM knowledge_documents WHERE id = $1",[documentId]);
+          const state = { ...nextDB };
+          delete state.knowledge;
+          const saved = await client.query(
+            "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
+            [JSON.stringify(state)]
+          );
+          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
+          await client.query("COMMIT");
+          db = nextDB;
+        } catch (error) {
+          try { await client.query("ROLLBACK"); } catch {}
+          throw error;
+        } finally {
+          client.release();
+        }
+      } else {
+        if (!db.knowledge.some(doc => doc.id === documentId)) return json(res,404,{error:"Knowledge document not found."});
+        db.knowledge = db.knowledge.filter(doc => doc.id !== documentId);
+        for (const agent of db.agents) agent.knowledgeIds = (agent.knowledgeIds || []).filter(id => id !== documentId);
+        await saveDB();
+      }
+      return json(res,200,{deleted:true});
     }
     const credentialRoute = matchCredentialRoute(pathname); const credentialCollectionMatch = credentialRoute?.type === "collection" ? [null, credentialRoute.agentId] : null;
     if (credentialCollectionMatch && (req.method === "GET" || req.method === "POST")) {
