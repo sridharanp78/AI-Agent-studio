@@ -761,17 +761,25 @@ async function handle(req, res) {
       return json(res, 200, { agent });
     }
     if (agentMatch && req.method === "DELETE") {
-      const agent = db.agents.find(item => item.id === agentMatch[1]);
-      if (!agent) return json(res, 404, { error: "Agent not found." });
-      const previousDB = db;
-      const nextDB = { ...db, agents: db.agents.filter(item => item.id !== agent.id) };
+      const agentId = agentMatch[1];
+      if (!db.agents.some(item => item.id === agentId)) return json(res, 404, { error: "Agent not found." });
       try {
         if (pgPool) {
           await ensureCredentialVault(false);
           const client = await pgPool.connect();
           try {
             await client.query("BEGIN");
-            await deleteAgentCredentials({ pool: client, agentId: agent.id });
+            const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+            if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+            // Re-read the current in-process state only after acquiring the same lock
+            // used by credential activation and deletion.
+            const agent = db.agents.find(item => item.id === agentId);
+            if (!agent) {
+              await client.query("ROLLBACK");
+              return json(res, 404, { error: "Agent not found." });
+            }
+            const nextDB = { ...db, agents: db.agents.filter(item => item.id !== agentId) };
+            await deleteAgentCredentials({ pool: client, agentId });
             const state = { ...nextDB };
             delete state.knowledge;
             const saved = await client.query(
@@ -788,11 +796,13 @@ async function handle(req, res) {
             client.release();
           }
         } else {
+          const agent = db.agents.find(item => item.id === agentId);
+          if (!agent) return json(res, 404, { error: "Agent not found." });
+          const nextDB = { ...db, agents: db.agents.filter(item => item.id !== agentId) };
           await saveDB(nextDB);
         }
         return json(res, 200, { ok: true });
       } catch (error) {
-        db = previousDB;
         console.error("[credential vault] agent deletion failed", error.message);
         return json(res, 500, { error: "Could not delete agent and its credentials." });
       }
