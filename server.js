@@ -754,12 +754,26 @@ async function handle(req, res) {
       if (!name || !provider || typeof body.secret !== "string" || !body.secret.length || body.secret.length > 16000) {
         return json(res, 400, { error: "Credential name, provider, and a secret of at most 16,000 characters are required." });
       }
+      let client;
       try {
-        const credential = await createAgentCredential({ pool: pgPool, key, agentId: agent.id, name, provider, secret: body.secret });
+        client = await pgPool.connect();
+        await client.query("BEGIN");
+        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
+        const currentAgent = db.agents.find(item => item.id === credentialCollectionMatch[1]);
+        if (!currentAgent) {
+          await client.query("ROLLBACK");
+          return json(res, 404, { error: "Agent not found." });
+        }
+        const credential = await createAgentCredential({ pool: client, key, agentId: currentAgent.id, name, provider, secret: body.secret });
+        await client.query("COMMIT");
         return json(res, 201, { credential });
       } catch (error) {
+        if (client) { try { await client.query("ROLLBACK"); } catch {} }
         console.error("[credential vault] create failed", error.message);
         return json(res, 500, { error: "Could not save credential." });
+      } finally {
+        client?.release();
       }
     }
     const activeCredentialMatch = credentialRoute?.type === "active" ? [null, credentialRoute.agentId] : null;
@@ -780,7 +794,12 @@ async function handle(req, res) {
         await client.query("BEGIN");
         const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
         if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
-        const credentials = await listAgentCredentials({ pool: client, agentId: agent.id });
+        const currentAgent = db.agents.find(item => item.id === activeCredentialMatch[1]);
+        if (!currentAgent) {
+          await client.query("ROLLBACK");
+          return json(res, 404, { error: "Agent not found." });
+        }
+        const credentials = await listAgentCredentials({ pool: client, agentId: currentAgent.id });
         if (!credentials.some(item => item.id === credentialId)) {
           await client.query("ROLLBACK");
           return json(res, 404, { error: "Credential not found for this agent." });
@@ -788,7 +807,7 @@ async function handle(req, res) {
         const updatedAt = new Date().toISOString();
         const nextDB = {
           ...db,
-          agents: db.agents.map(item => item.id === agent.id
+          agents: db.agents.map(item => item.id === currentAgent.id
             ? { ...item, credentialId, updatedAt }
             : item)
         };
@@ -828,13 +847,18 @@ async function handle(req, res) {
         await client.query("BEGIN");
         const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
         if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
-        const deleted = await deleteAgentCredential({ pool: client, agentId: agent.id, credentialId: credentialItemMatch[2] });
+        const currentAgent = db.agents.find(item => item.id === credentialItemMatch[1]);
+        if (!currentAgent) {
+          await client.query("ROLLBACK");
+          return json(res, 404, { error: "Agent not found." });
+        }
+        const deleted = await deleteAgentCredential({ pool: client, agentId: currentAgent.id, credentialId: credentialItemMatch[2] });
         let nextDB = db;
-        if (deleted && agent.credentialId === credentialItemMatch[2]) {
+        if (deleted && currentAgent.credentialId === credentialItemMatch[2]) {
           const updatedAt = new Date().toISOString();
           nextDB = {
             ...db,
-            agents: db.agents.map(item => item.id === agent.id
+            agents: db.agents.map(item => item.id === currentAgent.id
               ? { ...item, credentialId: null, updatedAt }
               : item)
           };
