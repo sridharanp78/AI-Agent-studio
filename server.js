@@ -526,7 +526,7 @@ async function executeWorkflow(body) {
   const queue = [...byId.keys()].filter(id => indegree.get(id) === 0), order = [];
   for (let queueIndex = 0; queueIndex < queue.length; queueIndex++) { const id = queue[queueIndex]; order.push(id); for (const to of outgoing.get(id)) { indegree.set(to, indegree.get(to) - 1); if (indegree.get(to) === 0) queue.push(to); } }
   if (order.length !== nodes.length) throw new Error("Workflow contains a cycle. Remove a connection before running.");
-  const outputs = new Map(), conditions = new Map(), steps = [], agentRunIds = new Set(), started = Date.now();
+  const outputs = new Map(), conditions = new Map(), steps = [], agentRunCounts = new Map(), started = Date.now();
   for (const id of order) {
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
@@ -545,7 +545,7 @@ async function executeWorkflow(body) {
     else if (type === "Agent") {
       const agent = db.agents.find(a => a.id === node.agentId) || null;
       output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
-      output.context = context; if (agent) agentRunIds.add(agent.id);
+      output.context = context; if (agent) agentRunCounts.set(agent.id, (agentRunCounts.get(agent.id) || 0) + 1);
       detail = "Executed through the configured AI provider." + (aiComponents.length ? " Connected AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + ". The connected OpenAI Chat Model can select the model; connected tools, memory, retrievers, parsers, and vector stores are not yet invoked by this execution adapter." : "");
     } else if (type === "Condition") {
       const field = safeString(node.conditionField, 200) || "payload.message", operator = safeString(node.conditionOperator, 40) || "contains", expected = node.conditionValue ?? "Sample";
@@ -567,7 +567,7 @@ async function executeWorkflow(body) {
     if (status === "blocked") break;
   }
   const finished = Date.now(), blocked = steps.some(x => x.status === "blocked"), completed = steps.filter(x => x.status === "completed").length;
-  return { id: randomUUID(), status: blocked ? "blocked" : "completed", steps: completed, duration: finished - started, createdAt: new Date(finished).toISOString(), stepRecords: steps, outputs: Object.fromEntries(outputs), agentRunIds: [...agentRunIds], message: blocked ? "Execution stopped at an unconfigured tool node." : "Workflow completed." };
+  return { id: randomUUID(), status: blocked ? "blocked" : "completed", steps: completed, duration: finished - started, createdAt: new Date(finished).toISOString(), stepRecords: steps, outputs: Object.fromEntries(outputs), agentRunCounts: [...agentRunCounts], message: blocked ? "Execution stopped at an unconfigured tool node." : "Workflow completed." };
 }
 function studioWorkflowDataFromN8n(workflow) {
   const aliases = { manualTrigger:"Manual Trigger", webhook:"Webhook", scheduleTrigger:"Schedule Trigger", formTrigger:"Form Trigger", if:"IF", switch:"Switch", merge:"Merge", splitInBatches:"Loop Over Items", wait:"Wait", code:"Code", set:"Edit Fields (Set)", httpRequest:"HTTP Request", googleSheets:"Google Sheets", googleDrive:"Google Drive", gmail:"Gmail", slack:"Slack", agent:"AI Agent", lmChatOpenAi:"OpenAI Chat Model", chainLlm:"Basic LLM Chain", memoryBufferWindow:"Window Buffer Memory", toolCalculator:"Calculator Tool", mcpClientTool:"MCP Client" };
@@ -978,11 +978,11 @@ async function handle(req, res) {
       const body = await readBody(req);
       try {
         const result = await executeWorkflow(body);
-        const { agentRunIds: workflowAgentRunIds = [], ...publicResult } = result;
+        const { agentRunCounts: workflowAgentRunCounts = [], ...publicResult } = result;
         await commitStateTransaction(current => {
-          const agentRunIds = new Set(workflowAgentRunIds);
-          const agents = current.agents.map(agent => agentRunIds.has(agent.id)
-            ? { ...agent, runs: (agent.runs || 0) + 1, updatedAt: result.createdAt }
+          const agentRunCounts = new Map(workflowAgentRunCounts);
+          const agents = current.agents.map(agent => agentRunCounts.has(agent.id)
+            ? { ...agent, runs: (agent.runs || 0) + agentRunCounts.get(agent.id), updatedAt: result.createdAt }
             : agent);
           const run = { id: result.id, type: "workflow", workflowName: safeString(body.name, 100) || "Untitled workflow", status: result.status, steps: result.steps, duration: result.duration, createdAt: result.createdAt, stepRecords: result.stepRecords };
           return { nextDB: { ...current, agents, runs: [run, ...current.runs].slice(0, 500) }, result: run };
