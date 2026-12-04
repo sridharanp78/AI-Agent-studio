@@ -116,3 +116,19 @@ test("malformed JSON requests receive a client error instead of an internal serv
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Request body must contain valid JSON." });
 });
+
+
+test("oversized JSON requests receive HTTP 413 and a bounded error response", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const body = Buffer.alloc(8 * 1024 * 1024 + 1, 0x20);
+  const response = await fetch(`${baseUrl}/api/agents`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Request body exceeds the 8 MB limit." });
+});
