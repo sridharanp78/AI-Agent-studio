@@ -993,7 +993,7 @@ async function handle(req, res) {
       await commitStateTransaction(current => ({ nextDB: { ...current, workflows: [workflow, ...current.workflows] }, result: workflow }));
       return json(res, 201, { workflow });
     }
-    const workflowMatch = pathname.match(/^\\/api\\/workflows\\/([\\w-]+)$/);
+    const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
       const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
