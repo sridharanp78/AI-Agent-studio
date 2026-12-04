@@ -82,7 +82,8 @@ async function saveDB(next = db) {
       const client = await pgPool.connect();
       try {
         await client.query("BEGIN");
-        db = await loadLockedDB(client);
+        const lockedState = await client.query("SELECT id FROM app_state WHERE id = 1 FOR UPDATE");
+        if (lockedState.rowCount !== 1) throw new Error("Application state row is unavailable.");
         const state = { ...db };
         delete state.knowledge;
         const saved = await client.query(
