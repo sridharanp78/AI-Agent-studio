@@ -337,3 +337,10 @@ test("Convert to File inspector explains the in-memory JSON output and size limi
   assert.match(source, /'Convert to File':'Convert a JSON context field into a base64 in-memory JSON file \(maximum 1 MB\)/);
   assert.match(source, /This does not write to disk or upload files/);
 });
+
+
+test("Extract from File inspector describes supported formats and explicit PDF/DOCX limitation", () => {
+  assert.match(source, /'Extract from File':'Read an in-memory binary\.data object/);
+  assert.match(source, /Extract data supports JSON and CSV/);
+  assert.match(source, /PDF and DOCX extraction are not enabled in this adapter/);
+});
