@@ -179,7 +179,7 @@ test("workflow array nodes sort, limit, and deduplicate using bounded input arra
   assert.match(source, /type === "Sort"/);
   assert.match(source, /type === "Remove Duplicates"/);
   assert.match(source, /setWorkflowValueAtPath\(nextContext, itemsField, items\)/);
-  assert.match(source, /\["Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)/);
+  assert.match(source, /"Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)/);
 });
 
 test("workflow array nodes reject prototype-polluting paths and invalid sort or limit settings", () => {
