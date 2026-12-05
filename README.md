@@ -1,11 +1,12 @@
 # AI Agent Studio
 
-A self-hosted AI agent workspace with a dark dashboard, agent builder, workflow canvas, playground, knowledge/integration screens, and a small Node.js API.
+A self-hosted AI agent workspace with a bright, daylight dashboard, agent builder, visual workflow editor, Playground, Knowledge Base, integrations, and a Node.js API.
 
 ## Agent and Agent Store workflow editor
-Agent workflows and Agent Store templates open in the shared n8n-style workflow editor. The editor saves the canonical node and connection graph through the workflow API; the Studio view is regenerated from that graph when needed. Workflow records are restored from the backend on application startup.
+Agent workflows and Agent Store templates open in the shared visual workflow editor. The editor saves the canonical node and connection graph through the workflow API; the Studio view is regenerated from that graph when needed. Workflow records are restored from the backend on application startup.
 
-A self-hosted AI agent workspace with a dark dashboard, agent builder, workflow canvas, playground, knowledge/integration screens, and a small Node.js API.
+## Agent Store catalog
+The industry catalog contains 20 categories, 434 industry classifications, and six generated blueprint archetypes per industry (2,604 blueprints total). It also includes six attributed Oracle Fusion workflow samples. Industry blueprints are generated lazily, and catalog search builds lightweight indexes rather than constructing every full template object at startup.
 
 ## Requirements
 - Node.js 20 or newer
