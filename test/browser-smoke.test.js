@@ -188,6 +188,25 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   }
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "workflow edits should restore after a browser reload");
 
+  const createdAgent = await page.evaluate(async () => {
+    const response = await fetch("/api/agents", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Browser workflow QA agent", role: "QA assistant", status: "Active" })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(createdAgent.status, 201, "browser test should create an agent through the authenticated API");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator(".nav button[data-page='agents']").click();
+  const qaAgentCard = page.locator(".agent-card").filter({ hasText: "Browser workflow QA agent" });
+  await qaAgentCard.waitFor({ state: "visible" });
+  await qaAgentCard.locator("[data-agent-open-detail]").click();
+  await page.locator("[data-agent-detail-workflow]").click();
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
+  assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
+
   await page.locator(".nav button[data-page='playground']").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
   await page.locator("#chatInput").waitFor({ state: "visible" });
