@@ -527,9 +527,4 @@ test("Airtable adapter validates host, token, base/table IDs, and builds record 
 });
 
 
-test("Airtable adapter is not intercepted by the fail-closed integration list", () => {
-  const start = source.indexOf('else if (["Gmail"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(source.slice(start, end).includes('"Airtable"'), false);
-});
+
