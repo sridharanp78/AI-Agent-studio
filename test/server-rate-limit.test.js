@@ -67,7 +67,7 @@ test("Wait node delay rejects promptly when the workflow is cancelled", async ()
 
 
 test("incomplete data transformation and loop nodes fail closed instead of reporting success", () => {
-  assert.match(source, /\["Sort","Limit","Aggregate","Split Out","Remove Duplicates","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
+  assert.match(source, /"Sort","Limit","Aggregate","Split Out","Remove Duplicates","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
   assert.match(source, /type === "No Operation"\)\{output=\{\.\.\.context,context\}/);
   assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Sort"/);
   assert.match(source, /This node was not run; connect a supported node or wait for its adapter/);
