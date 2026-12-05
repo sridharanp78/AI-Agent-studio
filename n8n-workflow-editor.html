@@ -731,7 +731,7 @@ function ncl(){var q=$("ncs").value.toLowerCase(),h="",tot=0;
  $("ncl").innerHTML=h||'<div class="emp">No nodes found</div>'}
 $("ncs").oninput=ncl;$("ncx").onclick=closeNC;$("bAdd").onclick=function(){addFrom=null;openNC()};
 $("ncl").onclick=function(e){var b=e.target.closest(".it");if(b)addNode(b.dataset.t)};
-st.addEventListener("contextmenu",function(e){
+$("cv").addEventListener("contextmenu",function(e){
  e.preventDefault();
  var node=e.target.closest(".nw");
  if(node){
