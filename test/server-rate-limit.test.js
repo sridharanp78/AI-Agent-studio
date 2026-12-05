@@ -389,8 +389,8 @@ test("Extract from File parses quoted CSV safely and rejects malformed or oversi
 
 
 test("implemented workflow adapters are excluded from the fail-closed unsupported integration list", () => {
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  const end = source.indexOf('].includes(type)) {status="blocked"');
+  const start = source.lastIndexOf('else if ([', end);
   assert.ok(start >= 0 && end > start, "blocked integration list should exist");
   const blocked = source.slice(start, end);
   for (const type of ["HTTP Request", "Date & Time", "Crypto", "Convert to File", "Extract from File"]) assert.equal(blocked.includes('"' + type + '"'), false, type + " should dispatch to its implementation");
@@ -401,8 +401,8 @@ test("Slack workflow node accepts only Send message and delegates to the pinned 
   assert.match(source, /async function runWorkflowSlackNode\(node, context, inputItems, executionSignal\)/);
   assert.match(source, /String\(node\.appOperation \|\| ""\) !== "Send message"/);
   assert.match(source, /runBuiltinTool\(\{ toolName: "slack_webhook", toolInput: message \}, context, inputItems, executionSignal\)/);
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  const end = source.indexOf('].includes(type)) {status="blocked"');
+  const start = source.lastIndexOf('else if ([', end);
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Slack"'), false);
 });
@@ -431,8 +431,8 @@ test("Discord workflow adapter validates the operation, message size, and pinned
   assert.match(source, /endpoint\.hostname !== "discord\.com"/);
   assert.match(source, /endpoint\.pathname\)/);
   assert.match(source, /requestPinned\(\{ url: endpoint\.toString\(\), hostname: endpoint\.hostname \}/);
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  const end = source.indexOf('].includes(type)) {status="blocked"');
+  const start = source.lastIndexOf('else if ([', end);
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Discord"'), false);
 });
@@ -504,8 +504,8 @@ test("Google Sheets adapter builds pinned append requests and validates IDs, ran
 
 
 test("Airtable adapter is not intercepted by the fail-closed integration list", () => {
-  const start = source.indexOf('else if (["Gmail"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  const end = source.indexOf('].includes(type)) {status="blocked"');
+  const start = source.lastIndexOf('else if ([', end);
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Airtable"'), false);
 });
