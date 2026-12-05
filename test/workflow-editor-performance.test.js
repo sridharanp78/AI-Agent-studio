@@ -293,3 +293,15 @@ test("run history quota fallback only replaces run history and never removes wor
   assert.match(helper, /localStorage\.removeItem\(WORKFLOW_RUNS_KEY\)/);
   assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)|localStorage\.removeItem\(WORKFLOW_STORAGE_KEY\)/);
 });
+
+
+test("workflow editor opens the selected node inspector on right click", () => {
+  assert.match(editorSource, /addEventListener\("contextmenu",function\(e\)/);
+  assert.match(editorSource, /e\.target\.closest&&e\.target\.closest\("\.nw"\)/);
+  assert.match(editorSource, /sel=\{k:"n",n:found\.name\};openNDV\(found\.name\)/);
+});
+
+test("workflow editor opens the searchable node library on empty-canvas right click", () => {
+  assert.match(editorSource, /e\.target===\$\("cv"\)\|\|e\.target===\$\("zs"\)\|\|e\.target===st\|\|e\.target===W/);
+  assert.match(editorSource, /pend=null;hint\(\);addFrom=null;openNC\(\)/);
+});
