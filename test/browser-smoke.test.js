@@ -112,7 +112,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.locator(".workflow-settings-drawer").evaluate(element => { element.open = true; });
   const nodesBefore = await page.locator("#canvas .node").count();
-  assert.equal(nodesBefore, 6, "new workflow should start from the six-node agent starter graph");
+  const newWorkflowState = await page.evaluate(() => ({
+    activeId: localStorage.getItem("ai-studio-active-workflow-id"),
+    itemIds: (window.__workflowItemsMemory || []).map(item => item.id),
+    savedItems: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => item.id); } catch { return []; } })(),
+    activeDataNodes: window.__activeWorkflowData?.nodes?.length || 0,
+    canvasNodes: document.querySelectorAll("#canvas .node").length
+  }));
+  assert.equal(nodesBefore, 6, "new workflow should start from the six-node agent starter graph: " + JSON.stringify(newWorkflowState));
 
   const coreNodeGroup = page.locator("#n8nNodeLibrary details").filter({ hasText: "Core nodes" });
   await coreNodeGroup.evaluate(element => { element.open = true; });
