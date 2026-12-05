@@ -368,3 +368,10 @@ test("Outlook inspector and Agent Store defaults expose only supported Send emai
   assert.match(source, /'Microsoft Outlook':\{resource:'Messages',operation:'Send email',parameters:/);
   assert.match(source, /HTTP_REQUEST_TOKEN_GRAPH_MICROSOFT_COM with the Mail\.Send scope/);
 });
+
+
+test("Google Calendar inspector exposes only supported read-only event operations", () => {
+  assert.match(source, /'Google Calendar':\['List events','Get event'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_CALENDAR_GOOGLEAPIS_COM with calendar\.events\.readonly scope/);
+  assert.doesNotMatch(source, /'Google Calendar':\['List events','Create event'/);
+});
