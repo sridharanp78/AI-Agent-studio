@@ -82,6 +82,20 @@ test("MCP response bodies are bounded to 1 MB", async () => {
       {},
       "{}"
     ),
-    /1 MB limit/
+    /configured byte limit/
+  );
+});
+
+test("pinned webhook requests support a stricter response byte ceiling", async () => {
+  const { requestPinnedMcp } = createHarness("x".repeat(64 * 1024 + 1));
+  await assert.rejects(
+    requestPinnedMcp(
+      { url: "https://hooks.slack.com/services/test", hostname: "hooks.slack.com" },
+      [{ address: "8.8.8.8", family: 4 }],
+      { "content-type": "application/json" },
+      '{"text":"hello"}',
+      64 * 1024
+    ),
+    /configured byte limit/
   );
 });
