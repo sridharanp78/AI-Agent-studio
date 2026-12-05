@@ -11,6 +11,7 @@ on:
       - security/credential-vault-runtime-tests
       - security/credential-vault-agent-cleanup
       - security/credential-delete-atomic
+      - security/credential-auth-timing-safe
 
 permissions:
   contents: read
@@ -18,6 +19,22 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: studio_test
+          POSTGRES_PASSWORD: studio_test_password
+          POSTGRES_DB: ai_agent_studio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U studio_test -d ai_agent_studio_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://studio_test:studio_test_password@localhost:5432/ai_agent_studio_test
     strategy:
       fail-fast: false
       matrix:

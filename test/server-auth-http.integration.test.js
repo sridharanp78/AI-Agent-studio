@@ -1,0 +1,134 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import net from "node:net";
+
+let serverProcess;
+let baseUrl;
+let output = "";
+
+async function unusedPort() {
+  const listener = net.createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = listener.address();
+  await new Promise((resolve, reject) => listener.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+before(async () => {
+  const port = await unusedPort();
+  const env = {
+    ...process.env,
+    PORT: String(port),
+    HOST: "127.0.0.1",
+    APP_ACCESS_USER: "integration-user",
+    APP_ACCESS_PASSWORD: "pässword-🔐"
+  };
+  // This test must never connect to a configured or production database.
+  delete env.DATABASE_URL;
+  delete env.PGSSLMODE;
+  serverProcess = spawn(process.execPath, ["server.js"], {
+    cwd: process.cwd(),
+    env,
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  serverProcess.stdout.setEncoding("utf8");
+  serverProcess.stderr.setEncoding("utf8");
+  serverProcess.stdout.on("data", chunk => { output += chunk; });
+  serverProcess.stderr.on("data", chunk => { output += chunk; });
+
+  baseUrl = `http://127.0.0.1:${port}`;
+  let lastError;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (serverProcess.exitCode !== null) {
+      throw new Error(`Test server exited during startup. Output: ${output}`);
+    }
+    try {
+      const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(500) });
+      if (response.ok) return;
+      lastError = new Error(`Health endpoint returned ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error(`Test server did not become ready: ${lastError?.message || "unknown error"}. Output: ${output}`);
+});
+
+after(async () => {
+  if (!serverProcess || serverProcess.exitCode !== null) return;
+  serverProcess.kill("SIGTERM");
+  await Promise.race([
+    new Promise(resolve => serverProcess.once("exit", resolve)),
+    new Promise(resolve => setTimeout(() => {
+      if (serverProcess.exitCode === null) serverProcess.kill("SIGKILL");
+      resolve();
+    }, 2000))
+  ]);
+});
+
+test("health endpoint remains public while application and API routes require Basic Auth", async () => {
+  const health = await fetch(`${baseUrl}/api/health`);
+  assert.equal(health.status, 200);
+  const api = await fetch(`${baseUrl}/api/agents`);
+  assert.equal(api.status, 401);
+  assert.match(api.headers.get("www-authenticate") || "", /^Basic realm=/);
+  assert.equal(api.headers.get("cache-control"), "no-store");
+  const app = await fetch(baseUrl);
+  assert.equal(app.status, 401);
+});
+
+test("incorrect and malformed Basic credentials are rejected", async () => {
+  const wrong = Buffer.from("integration-user:incorrect").toString("base64");
+  const malformed = "%%%not-base64%%%";
+  for (const token of [wrong, malformed]) {
+    const response = await fetch(`${baseUrl}/api/agents`, {
+      headers: { authorization: `Basic ${token}` }
+    });
+    assert.equal(response.status, 401);
+  }
+});
+
+test("valid UTF-8 Basic credentials authorize API and static app requests", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const headers = { authorization: `Basic ${token}` };
+  const api = await fetch(`${baseUrl}/api/agents`, { headers });
+  assert.equal(api.status, 200);
+  assert.ok(Array.isArray((await api.json()).agents));
+  const app = await fetch(baseUrl, { headers });
+  assert.equal(app.status, 200);
+  assert.match(app.headers.get("content-type") || "", /text\/html/);
+});
+
+test("malformed JSON requests receive a client error instead of an internal server error", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/agents`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body: "{invalid"
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Request body must contain valid JSON." });
+});
+
+
+test("oversized JSON requests receive HTTP 413 and a bounded error response", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const body = Buffer.alloc(8 * 1024 * 1024 + 1, 0x20);
+  const response = await fetch(`${baseUrl}/api/agents`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Request body exceeds the 8 MB limit." });
+});
