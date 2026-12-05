@@ -573,7 +573,7 @@ function execNode(name,stack,dsc){
 function execAll(){RES={};ORDER=[];S.nodes.forEach(function(n){execNode(n.name,[])})}
 function execStep(name){RES={};ORDER=[];execNode(name,[])}
 /*UI*/
-var KEY="n8n-cold-mail-v4",OX=60,OY=300,Z=1,S,sel=null,pend=null,drag=null,addFrom=null,vis={},ndvName=null,tab="p",vw="t",busy=0,lastTap={n:"",t:0},inTab=0,outTab=0,pinEdit=0;
+var KEY="n8n-cold-mail-v4",OX=60,OY=300,Z=1,S,sel=null,pend=null,drag=null,addFrom=null,addAt=null,wfContextMenu=null,vis={},ndvName=null,tab="p",vw="t",busy=0,lastTap={n:"",t:0},inTab=0,outTab=0,pinEdit=0;
 var $=function(i){return document.getElementById(i)},st=$("st"),W=$("w");
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function save(){if(CUR)CUR.updated=Date.now();try{localStorage.setItem("n8n-cold-mail-v5",JSON.stringify(DB));var metaRaw=localStorage.getItem("ai-studio-n8n-editor-meta");if(metaRaw&&CUR&&CUR.wf){localStorage.setItem("ai-studio-n8n-editor-result",JSON.stringify({meta:JSON.parse(metaRaw),workflow:CUR.wf,savedAt:new Date().toISOString()}))}}catch(e){}}
@@ -603,6 +603,7 @@ var DEF={code:{jsCode:"// Loop over input items and add a new field\n// called '
 function addNode(type){
  var c=CAT[type],cv=$("cv"),x,y;
  if(addFrom){var A=nb(addFrom.n);x=A.position[0]+200;y=A.position[1]+Math.round((addFrom.o-(info(A).outs.length-1)/2)*130)}
+ else if(addAt){x=addAt[0];y=addAt[1];addAt=null}
  else{x=Math.round((cv.scrollLeft+cv.clientWidth/2)/Z-OX-50);y=Math.round((cv.scrollTop+cv.clientHeight/2)/Z-OY-50)}
  x=Math.round(x/8)*8;y=Math.round(y/8)*8;
  while(S.nodes.some(function(n){return Math.abs(n.position[0]-x)<90&&Math.abs(n.position[1]-y)<90}))x+=24,y+=24;
@@ -632,7 +633,7 @@ function draw(){$("empty").hidden=S.nodes.length>0;
  var conn={};eachEdge(function(a,oi){conn[a+"|"+oi]=1});
  S.nodes.forEach(function(n){
   var f=info(n),x=n.position[0]+OX,y=n.position[1]+OY,nw=document.createElement("div"),ss=nstate(n.name);
-  nw.className="nw"+(n.disabled?" dis":"")+(ss?" "+ss:"")+(sel&&sel.k==="n"&&sel.n===n.name?" sel":"");nw.style.left=x+"px";nw.style.top=y+"px";
+  nw.className="nw"+(n.disabled?" dis":"")+(ss?" "+ss:"")+(sel&&sel.k==="n"&&sel.n===n.name?" sel":"");nw.dataset.nodeName=n.name;nw.style.left=x+"px";nw.style.top=y+"px";
   var b=document.createElement("button");b.className="n"+(f.c.trg?" trg":"");b.id="n_"+n.id;b.setAttribute("aria-label",n.name+(n.disabled?" (deactivated)":"")+". Press Enter to open");
   b.style.setProperty("--node-accent",f.c.col||"#df8a61");b.innerHTML=(f.c.trg?'<span class="bolt">⚡</span>':"")+'<span class="n-icon">'+icon(f.c)+'</span><span class="node-kind">'+esc(f.c.l||f.c.g||"NODE")+'</span><strong class="node-title">'+esc(n.name)+'</strong><small class="node-sub">'+esc(sub(n)||f.c.d||"Configure this step")+'</small>';
   b.onpointerdown=function(e){if(pend)return;e.preventDefault();drag={n:n,sx:e.clientX,sy:e.clientY,ox:n.position[0],oy:n.position[1],moved:0,pt:e.pointerType}};
@@ -700,13 +701,50 @@ function fit(){
 $("zi").onclick=function(){setZ(Z*1.2)};$("zo").onclick=function(){setZ(Z/1.2)};$("zr").onclick=function(){setZ(1)};$("zf").onclick=fit;
 /* node creator */
 function openNC(){$("nc").hidden=false;$("ncs").value="";ncl();$("ncs").focus()}
-function closeNC(){$("nc").hidden=true;addFrom=null}
+function closeNC(){$("nc").hidden=true;addFrom=null;addAt=null}
+function closeWorkflowContextMenu(){if(wfContextMenu){wfContextMenu.remove();wfContextMenu=null}}
+function duplicateWorkflowNode(name){
+ var original=nb(name);if(!original)return;
+ var copy=clone(original);copy.id=uid();copy.name=uniq(name+" copy");
+ copy.position=[original.position[0]+72,original.position[1]+72];
+ S.nodes.push(copy);save();draw();openNDV(copy.name)
+}
+function showWorkflowContextMenu(name,x,y){
+ closeWorkflowContextMenu();
+ var menu=document.createElement("div");menu.setAttribute("role","menu");
+ menu.style.cssText="position:fixed;z-index:100000;min-width:176px;padding:6px;background:#fff;border:1px solid #d9e0ea;border-radius:10px;box-shadow:0 12px 34px rgba(20,35,60,.18);display:grid;gap:3px;font:13px system-ui,sans-serif";
+ menu.innerHTML='<button type="button" data-wf-action="edit" style="border:0;background:transparent;text-align:left;padding:9px 11px;border-radius:6px;color:#172033;cursor:pointer">Edit node</button><button type="button" data-wf-action="duplicate" style="border:0;background:transparent;text-align:left;padding:9px 11px;border-radius:6px;color:#172033;cursor:pointer">Duplicate node</button><button type="button" data-wf-action="delete" style="border:0;background:transparent;text-align:left;padding:9px 11px;border-radius:6px;color:#b42318;cursor:pointer">Delete node</button>';
+ document.body.appendChild(menu);wfContextMenu=menu;
+ var r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,window.innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,window.innerHeight-r.height-8))+"px";
+ menu.addEventListener("click",function(e){
+  var action=e.target.closest("[data-wf-action]");if(!action)return;
+  closeWorkflowContextMenu();
+  if(action.dataset.wfAction==="edit")openNDV(name);
+  else if(action.dataset.wfAction==="duplicate")duplicateWorkflowNode(name);
+  else if(action.dataset.wfAction==="delete")delNode(name)
+ });
+}
+document.addEventListener("pointerdown",function(e){if(wfContextMenu&&!wfContextMenu.contains(e.target))closeWorkflowContextMenu()},true);
 function ncl(){var q=$("ncs").value.toLowerCase(),h="",tot=0;
  CATS.forEach(function(c){var rows=c[2].filter(function(s){var a=s.split("|");return(a[1]+" "+a[3]+" "+c[0]).toLowerCase().indexOf(q)>=0});if(!rows.length)return;tot+=rows.length;
   h+='<div class="ch">'+c[0]+' <span>'+rows.length+"</span></div>"+rows.map(function(s){var a=s.split("|"),ty=a[0].indexOf(".")>=0?a[0]:P+a[0],o=CAT[ty];return'<button class="it" data-t="'+esc(ty)+'"><span class="ic">'+icon(o)+'</span><span><b>'+esc(o.l)+"</b><small>"+esc(o.d)+"</small></span></button>"}).join("")});
  $("ncl").innerHTML=h||'<div class="emp">No nodes found</div>'}
 $("ncs").oninput=ncl;$("ncx").onclick=closeNC;$("bAdd").onclick=function(){addFrom=null;openNC()};
 $("ncl").onclick=function(e){var b=e.target.closest(".it");if(b)addNode(b.dataset.t)};
+st.addEventListener("contextmenu",function(e){
+ e.preventDefault();
+ var node=e.target.closest(".nw");
+ if(node){
+  var name=node.dataset.nodeName;if(!name)return;
+  sel={k:"n",n:name};draw();showWorkflowContextMenu(name,e.clientX,e.clientY);
+ }else{
+  closeWorkflowContextMenu();pend=null;hint();addFrom=null;
+  var cv=$("cv"),r=cv.getBoundingClientRect();
+  addAt=[Math.round(((e.clientX-r.left+cv.scrollLeft)/Z-OX-50)/8)*8,Math.round(((e.clientY-r.top+cv.scrollTop)/Z-OY-50)/8)*8];
+  openNC();
+ }
+});
+
 /* data views */
 function rowsOf(items){return(items||[]).map(function(x){return x.json||{}})}
 function view(items){
@@ -846,7 +884,7 @@ $("importJson").onclick=function(){$("jsonFile").click()};
 $("jsonFile").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;var reader=new FileReader();reader.onload=function(){try{var imported=parseWorkflowJson(String(reader.result));S=imported;CUR.wf=S;sel=null;RES={};vis={};save();$("wn").value=S.name;fit();}catch(err){alert("Could not import workflow JSON: "+err.message)}$("jsonFile").value=""};reader.onerror=function(){alert("Unable to read the selected JSON file.");$("jsonFile").value=""};reader.readAsText(f)});
 $("mReset").onclick=function(){$("menu").hidden=true;ask("Replace with the Cold Mail example?","This replaces everything in this workflow.","Replace",function(){CUR.wf=S=clone(SEED);sel=null;RES={};vis={};save();$("wn").value=S.name;fit()})};
 document.addEventListener("keydown",function(e){
- if(e.key==="Escape"){if(!$("md").hidden)$("md").hidden=true;else if(ndvName)closeNDV();else if(!$("nc").hidden)closeNC();else{pend=null;hint();draw()}return}
+ if(e.key==="Escape"){if(wfContextMenu)closeWorkflowContextMenu();else if(!$("md").hidden)$("md").hidden=true;else if(ndvName)closeNDV();else if(!$("nc").hidden)closeNC();else{pend=null;hint();draw()}return}
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||ndvName)return;
  if((e.key==="Delete"||e.key==="Backspace")&&sel){e.preventDefault();if(sel.k==="n")delNode(sel.n);else if(sel.k==="ai")delTypedEdge(sel.a,sel.type,sel.oi,sel.k2);else delEdge(sel.a,sel.oi,sel.k2)}});
 /* execute workflow */
