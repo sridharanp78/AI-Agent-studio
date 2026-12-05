@@ -446,7 +446,7 @@ function getMcpConfig() {
     return { name, url: url.toString(), hostname: url.hostname.toLowerCase(), tokenEnv, allowedTools: Array.isArray(item.allowedTools) ? item.allowedTools.filter(x => typeof x === "string").slice(0,50) : [] };
   });
 }
-async function requestPinnedMcp(server, addresses, headers, body) {
+async function requestPinnedMcp(server, addresses, headers, body, maxResponseBytes = 1024 * 1024) {
   const pinned = addresses.map(item => ({ address: item.address, family: item.family || net.isIP(item.address) }));
   if (!pinned.length) throw new Error("MCP host did not resolve to an address.");
   return new Promise((resolve, reject) => {
@@ -466,8 +466,8 @@ async function requestPinnedMcp(server, addresses, headers, body) {
         let size = 0;
         response.on("data", chunk => {
           size += chunk.length;
-          if (size > 1024 * 1024) {
-            request.destroy(new Error("MCP response exceeds the 1 MB limit."));
+          if (size > maxResponseBytes) {
+            request.destroy(new Error("Upstream response exceeds the configured byte limit."));
             return;
           }
           chunks.push(chunk);
@@ -580,12 +580,19 @@ async function runBuiltinTool(node, context, inputItems) {
     const configured = process.env.SLACK_WEBHOOK_URL;
     if (!configured) throw new Error("SLACK_WEBHOOK_URL is not configured on the backend.");
     let endpoint; try { endpoint = new URL(configured); } catch { throw new Error("SLACK_WEBHOOK_URL is invalid."); }
-    if (endpoint.protocol !== "https:" || endpoint.hostname !== "hooks.slack.com" || endpoint.username || endpoint.password) throw new Error("Slack webhook must use an HTTPS hooks.slack.com URL.");
+    if (endpoint.protocol !== "https:" || endpoint.hostname !== "hooks.slack.com" || (endpoint.port && endpoint.port !== "443") || endpoint.username || endpoint.password) throw new Error("Slack webhook must use an HTTPS hooks.slack.com URL on port 443.");
     const message = value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => { const found=valueAtPath(context,path); return found == null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found); });
     if (!message) throw new Error("Add message text to the Slack tool input.");
-    const response = await fetch(endpoint, { method:"POST", redirect:"error", signal:AbortSignal.timeout(10000), headers:{"content-type":"application/json"}, body:JSON.stringify({text:message}) });
-    const responseText = await readResponseTextLimited(response, 64 * 1024);
-    if (!response.ok || responseText.trim() !== "ok") throw new Error("Slack webhook failed with HTTP " + response.status + ".");
+    const addresses = await lookup(endpoint.hostname, { all: true, verbatim: true });
+    if (!addresses.length || addresses.some(address => !isPublicAddress(address.address))) throw new Error("Slack webhook host resolved to a private or reserved address.");
+    const response = await requestPinnedMcp(
+      { url: endpoint.toString(), hostname: endpoint.hostname },
+      addresses,
+      { "content-type": "application/json", "accept-encoding": "identity" },
+      JSON.stringify({ text: message }),
+      64 * 1024
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300 || response.body.trim() !== "ok") throw new Error("Slack webhook failed with HTTP " + response.statusCode + ".");
     return { tool, delivered:true, message, context };
   }
   if (tool === "mcp_tool") return await invokeMcpTool(node, context);
