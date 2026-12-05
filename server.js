@@ -1,4 +1,5 @@
 import http from "node:http";
+import https from "node:https";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -286,13 +287,45 @@ function getMcpConfig() {
     return { name, url: url.toString(), hostname: url.hostname.toLowerCase(), tokenEnv, allowedTools: Array.isArray(item.allowedTools) ? item.allowedTools.filter(x => typeof x === "string").slice(0,50) : [] };
   });
 }
+function requestMcpPinned(server, addresses, headers, message) {
+  const selected = addresses[0];
+  const body = JSON.stringify(message);
+  return new Promise((resolve, reject) => {
+    const request = https.request(server.url, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(12000),
+      servername: server.hostname,
+      lookup(hostname, options, callback) {
+        if (hostname.toLowerCase() !== server.hostname) {
+          callback(new Error("MCP connection hostname changed after validation."));
+          return;
+        }
+        if (options?.all) callback(null, [{ address: selected.address, family: selected.family }]);
+        else callback(null, selected.address, selected.family);
+      }
+    }, response => {
+      const chunks = [];
+      response.on("data", chunk => chunks.push(Buffer.from(chunk)));
+      response.on("error", reject);
+      response.on("end", () => resolve({
+        ok: response.statusCode >= 200 && response.statusCode < 300,
+        status: response.statusCode,
+        headers: { get: name => response.headers[String(name).toLowerCase()] || null },
+        text: async () => Buffer.concat(chunks).toString("utf8")
+      }));
+    });
+    request.on("error", reject);
+    request.end(body);
+  });
+}
 async function mcpRequest(server, message, sessionId = "") {
   const addresses = await lookup(server.hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(a => !isPublicAddress(a.address))) throw new Error("MCP host resolved to a private or reserved address.");
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  const response = await fetch(server.url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), headers, body: JSON.stringify(message) });
+  const response = await requestMcpPinned(server, addresses, headers, message);
   if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
   const contentType = response.headers.get("content-type") || "";
   const textBody = await response.text();
