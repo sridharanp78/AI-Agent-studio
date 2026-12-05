@@ -575,6 +575,15 @@ function safeCalculate(expression) {
   function sum() { let v=product(); while (["+","+ -"].includes(clean[i]) || clean[i]==="-") { const op=clean[i++], b=product(); v=op==="+"?v+b:v-b; } return v; }
   const value=sum(); if (i!==clean.length || !Number.isFinite(value)) throw new Error("Invalid or incomplete calculator expression."); return value;
 }
+function waitForWorkflowDelay(durationMs, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason || new Error("Workflow execution was cancelled.")); return; }
+    const timer = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, durationMs);
+    const onAbort = () => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); reject(signal.reason || new Error("Workflow execution was cancelled.")); };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function runBuiltinTool(node, context, inputItems, executionSignal = null) {
   const tool = safeString(node.toolName, 40), value = safeString(node.toolInput, 10000);
   if (tool === "calculator") return { tool, result: safeCalculate(value), context };
@@ -693,7 +702,8 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
     } else if (["HTTP Request","Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Date & Time","Crypto","XML","HTML","Convert to File","Extract from File","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
-    } else if (type === "No Operation" || type === "Wait" || type === "Sort" || type === "Limit" || type === "Aggregate" || type === "Split Out" || type === "Remove Duplicates") {output={...context,context};detail=type+" passed through the input context in this execution version.";
+    } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");const durationMs=parameters.durationMs===undefined?1000:Number(parameters.durationMs);if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait durationMs must be an integer between 0 and 30000.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
+    } else if (type === "No Operation" || type === "Sort" || type === "Limit" || type === "Aggregate" || type === "Split Out" || type === "Remove Duplicates") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") { output = { transformed: true, items: inputItems.map(x => x.data), context }; detail = "Wrapped incoming items; configure a transform tool for custom mapping."; }
     else if (type === "Loop") { output = { iterations: 1, items: inputItems.map(x => x.data), context }; detail = "One iteration completed; loop execution is currently a single pass."; }
     else { output = await runBuiltinTool(node, context, inputItems, executionSignal); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
