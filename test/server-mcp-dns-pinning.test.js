@@ -9,7 +9,7 @@ const end = source.indexOf("\nasync function mcpRequest", start);
 assert.ok(start >= 0 && end > start, "server.js must define the pinned MCP request helper");
 const helper = source.slice(start, end);
 
-function createHarness(responseBody = '{"result":{"ok":true}}', statusCode = 200) {
+function createHarness(responseBody = '{"result":{"ok":true}}', statusCode = 200, responseError = null) {
   const captured = {};
   const https = {
     request(url, options, onResponse) {
@@ -29,7 +29,8 @@ function createHarness(responseBody = '{"result":{"ok":true}}', statusCode = 200
         response.headers = { "content-type": "application/json", "mcp-session-id": "session-1" };
         onResponse(response);
         response.emit("data", Buffer.from(responseBody));
-        response.emit("end");
+        if (responseError) response.emit("error", responseError);
+        else response.emit("end");
       };
       request.destroy = error => request.emit("error", error);
       return request;
@@ -97,5 +98,19 @@ test("pinned webhook requests support a stricter response byte ceiling", async (
       64 * 1024
     ),
     /configured byte limit/
+  );
+});
+
+test("pinned HTTPS transport rejects response stream errors", async () => {
+  const streamError = new Error("upstream socket closed");
+  const { requestPinnedMcp } = createHarness("", 200, streamError);
+  await assert.rejects(
+    requestPinnedMcp(
+      { url: "https://mcp.example.com/rpc", hostname: "mcp.example.com" },
+      [{ address: "8.8.8.8", family: 4 }],
+      {},
+      "{}"
+    ),
+    /upstream socket closed/
   );
 });
