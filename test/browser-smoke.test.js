@@ -168,6 +168,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
   const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
+  const sourceBeforeDrag = await sourceNode.boundingBox();
+  assert.ok(sourceBeforeDrag, "new workflow node should have a measurable canvas position");
+  await page.mouse.move(sourceBeforeDrag.x + sourceBeforeDrag.width / 2, sourceBeforeDrag.y + 18);
+  await page.mouse.down();
+  await page.mouse.move(sourceBeforeDrag.x + sourceBeforeDrag.width / 2 + 70, sourceBeforeDrag.y + 58, { steps: 6 });
+  await page.mouse.up();
+  const sourceAfterDrag = await sourceNode.boundingBox();
+  assert.ok(sourceAfterDrag && sourceAfterDrag.x > sourceBeforeDrag.x + 25, "workflow nodes should be draggable on the canvas");
+
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
