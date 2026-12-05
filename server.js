@@ -32,7 +32,6 @@ async function readResponseTextLimited(response, maxBytes = 8 * 1024 * 1024) {
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       size += buffer.length;
       if (size > maxBytes) {
-        await response.body.cancel?.().catch?.(() => {});
         throw new Error("Upstream response exceeded the allowed size limit.");
       }
       chunks.push(buffer);
