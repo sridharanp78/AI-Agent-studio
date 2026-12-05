@@ -3,7 +3,7 @@ import https from "node:https";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { gzipSync } from "node:zlib";
@@ -733,7 +733,9 @@ async function handle(req, res) {
   const expected = accessUser + ":" + accessPassword;
   const suppliedBytes = Buffer.from(supplied, "utf8");
   const expectedBytes = Buffer.from(expected, "utf8");
-  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+  const suppliedDigest = createHash("sha256").update(suppliedBytes).digest();
+  const expectedDigest = createHash("sha256").update(expectedBytes).digest();
+  if (!timingSafeEqual(suppliedDigest, expectedDigest)) {
     res.writeHead(401, { "www-authenticate": 'Basic realm="AI Agent Studio", charset="UTF-8"', "cache-control": "no-store" });
     return res.end("Authentication required");
   }
