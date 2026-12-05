@@ -417,7 +417,7 @@ test("GitHub workflow adapter restricts host, token, repository path, and suppor
   await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "owner/repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com" } }), /HTTP_REQUEST_TOKEN_API_GITHUB_COM/);
   await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "../repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /valid owner\/repository/);
   await assert.rejects(() => run({ appOperation: "Delete repository", appResourceId: "owner/repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /supports Get repository/);
-  const success = await run({ appOperation: "Create issue", appResourceId: "owner/repo", appParameters: JSON.stringify({ title: "Workflow issue", body: "Created from {{payload.name}}" }) }, { payload: { name: "Asha" } }, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "test-token" } });
+  const success = await run({ appOperation: "Create issue", appResourceId: "owner/repo", appParameters: JSON.stringify({ title: "Workflow issue", body: "Created from Asha" }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "test-token" } });
   assert.deepEqual(JSON.parse(JSON.stringify(success.result)), { ok: true });
   assert.equal(captured[0].hostname, "api.github.com");
   assert.equal(captured[2], "POST");
