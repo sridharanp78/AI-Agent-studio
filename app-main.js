@@ -713,7 +713,7 @@ window.mountUnifiedNodeCatalog = function(page){
  const target=page==='agent-detail'?view.querySelector('.agent-detail-metrics')?.parentElement:view.querySelector('.template-detail-hero');
  if(target)target.insertAdjacentElement('afterend',panel);else view.prepend(panel);
  const search=panel.querySelector('input');search.addEventListener('input',()=>{const term=search.value.trim().toLowerCase();panel.querySelectorAll('[data-shared-node-type]').forEach(b=>{const match=b.dataset.sharedNodeType.toLowerCase().includes(term);b.hidden=!match});panel.querySelectorAll('details').forEach(d=>{const visible=[...d.querySelectorAll('[data-shared-node-type]')].some(b=>!b.hidden);d.hidden=!!term&&!visible;if(term&&visible)d.open=true})});
- panel.addEventListener('click',e=>{const button=e.target.closest('[data-shared-node-type]');if(!button)return;const type=button.dataset.sharedNodeType;safeWorkflowStorageWrite('ai-studio-pending-agent-node',type);if(page==='agent-detail'){view.querySelector('[data-agent-detail-workflow]')?.click()}else{view.querySelector('[data-template-open-n8n]')?.click()}});
+ panel.addEventListener('click',e=>{const button=e.target.closest('[data-shared-node-type]');if(!button)return;const type=button.dataset.sharedNodeType;if(!safeWorkflowStorageWrite('ai-studio-pending-agent-node',type)){toast('Could not add this node because browser storage is full. Saved workflows are preserved.');return}if(page==='agent-detail'){view.querySelector('[data-agent-detail-workflow]')?.click()}else{view.querySelector('[data-template-open-n8n]')?.click()}});
 };
 
 function showWorkflowRenderFailure(error,source='runtime'){
