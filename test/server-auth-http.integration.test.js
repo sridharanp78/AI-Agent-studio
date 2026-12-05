@@ -172,6 +172,46 @@ test("Basic authentication rejects empty, wrong-scheme, and non-canonical author
   }
 });
 
+test("workflow HTTP execution runs Date & Time and Crypto utility nodes", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const headers = { authorization: `Basic ${token}`, "content-type": "application/json" };
+  const dateResponse = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST", headers,
+    body: JSON.stringify({ nodes: [{ id: "date", type: "Date & Time", appOperation: "Add time", appParameters: JSON.stringify({ date: "2026-01-01T00:00:00.000Z", amount: 1, unit: "days" }) }], links: [], input: {} })
+  });
+  assert.equal(dateResponse.status, 200);
+  const dateResult = await dateResponse.json();
+  assert.equal(dateResult.stepRecords[0].output.result, "2026-01-02T00:00:00.000Z");
+
+  const cryptoResponse = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST", headers,
+    body: JSON.stringify({ nodes: [{ id: "hash", type: "Crypto", appOperation: "Hash", appParameters: JSON.stringify({ value: "hello", algorithm: "sha256" }) }], links: [], input: {} })
+  });
+  assert.equal(cryptoResponse.status, 200);
+  const cryptoResult = await cryptoResponse.json();
+  assert.equal(cryptoResult.stepRecords[0].output.result, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
+});
+
+test("workflow HTTP execution converts JSON to a file and extracts it again", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      nodes: [
+        { id: "convert", type: "Convert to File", appOperation: "Convert JSON to file", appParameters: JSON.stringify({ sourceField: "payload", fileName: "customer.json" }) },
+        { id: "extract", type: "Extract from File", appOperation: "Extract data", appParameters: JSON.stringify({ binaryField: "binary.data" }) }
+      ],
+      links: [{ from: "convert", to: "extract" }],
+      input: { payload: { customer: "Asha", active: true } }
+    })
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.stepRecords[0].output.binary.data.fileName, "customer.json");
+  assert.deepEqual(result.stepRecords[1].output.result, { customer: "Asha", active: true });
+});
+
 test("workflow execution rejects more than 100 nodes instead of silently truncating", async () => {
   const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
   const nodes = Array.from({ length: 101 }, (_, index) => ({
