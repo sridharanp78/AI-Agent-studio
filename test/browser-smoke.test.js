@@ -111,6 +111,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("[data-action='new-workflow']").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.locator(".workflow-settings-drawer").evaluate(element => { element.open = true; });
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
   const nodesBefore = await page.locator("#canvas .node").count();
   const newWorkflowState = await page.evaluate(() => ({
     activeId: localStorage.getItem("ai-studio-active-workflow-id"),
