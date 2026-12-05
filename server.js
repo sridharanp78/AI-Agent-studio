@@ -462,7 +462,7 @@ async function requestPinnedMcp(server, addresses, headers, body) {
 async function mcpRequest(server, message, sessionId = "") {
   const addresses = await lookup(server.hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(a => !isPublicAddress(a.address))) throw new Error("MCP host resolved to a private or reserved address.");
-  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "accept-encoding": "identity" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
   const response = await requestPinnedMcp(server, addresses, headers, JSON.stringify(message));
