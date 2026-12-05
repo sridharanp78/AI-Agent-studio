@@ -24,3 +24,14 @@ test("rate-limit threshold and rolling one-minute window remain unchanged", () =
   assert.match(source, /filter\(t => now - t < 60_000\)/);
   assert.match(source, /return bucket\.length > 60;/);
 });
+
+
+test("Wait workflow nodes use a bounded configurable duration and honor execution cancellation", () => {
+  assert.match(source, /function waitForWorkflowDelay\(durationMs, signal\)/);
+  assert.match(source, /signal\?\.addEventListener\("abort", onAbort, \{ once: true \}\)/);
+  assert.match(source, /signal\?\.removeEventListener\("abort", onAbort\)/);
+  assert.match(source, /const durationMs=parameters\.durationMs===undefined\?1000:Number\(parameters\.durationMs\)/);
+  assert.match(source, /durationMs<0\|\|durationMs>30000/);
+  assert.match(source, /await waitForWorkflowDelay\(durationMs,executionSignal\)/);
+  assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Wait"/);
+});
