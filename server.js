@@ -323,7 +323,7 @@ function runWorkflowDateTimeNode(context, operation, parameters) {
   const readDate = (fieldName, literalName, fallbackNow = false) => {
     const field = typeof parameters[fieldName] === "string" ? parameters[fieldName].trim().slice(0, 200) : "";
     const raw = field ? valueAtPath(context, field) : parameters[literalName];
-    if (raw === undefined && fallbackNow) return new Date();
+    if (raw === undefined && fallbackNow && !field && parameters[literalName] === undefined) return new Date();
     if (raw === undefined || raw === null || raw === "") throw new Error("Date & Time requires a valid " + (field || literalName) + ".");
     const parsed = new Date(raw);
     if (!Number.isFinite(parsed.getTime())) throw new Error("Date & Time received an invalid date value.");
