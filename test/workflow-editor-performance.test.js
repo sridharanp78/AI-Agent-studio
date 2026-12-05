@@ -293,3 +293,13 @@ test("run history quota fallback only replaces run history and never removes wor
   assert.match(helper, /localStorage\.removeItem\(WORKFLOW_RUNS_KEY\)/);
   assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)|localStorage\.removeItem\(WORKFLOW_STORAGE_KEY\)/);
 });
+
+
+test("native editor handoff prefers the active in-memory workflow over a stale local cache", () => {
+  const start = source.indexOf("function openNativeN8nEditor(");
+  const end = source.indexOf("function workflowNodeImageSpec", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /let raw=window\.__activeWorkflowData\|\|\{\}/);
+  assert.ok(opener.indexOf("window.__activeWorkflowData") < opener.indexOf("localStorage.getItem(WORKFLOW_STORAGE_KEY)"));
+  assert.match(opener, /const nodes=Array\.isArray\(raw\.nodes\)/);
+});
