@@ -218,3 +218,60 @@ test("drag adjacency indexing avoids allocating a Set for every connector", () =
   assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
   assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
 });
+
+
+test("workflow storage quota recovery evicts run history without deleting saved workflows", () => {
+  const start = source.indexOf("function safeWorkflowStorageWrite(");
+  const end = source.indexOf("let workflowLinks", start);
+  const helper = source.slice(start, end);
+  assert.match(helper, /error\?\.name==='QuotaExceededError'/);
+  assert.match(helper, /localStorage\.removeItem\('ai-studio-workflow-runs-v1'\)/);
+  assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)/);
+  assert.match(helper, /Saved workflows are preserved/);
+});
+
+
+test("opening an Agent Store workflow uses quota-safe storage for its active template key", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /safeWorkflowStorageWrite\('ai-studio-active-store-template-key',activeStoreTemplateKey\)/);
+  assert.doesNotMatch(opener, /localStorage\.setItem\(/);
+});
+
+
+test("opening the native workflow editor handles a full browser cache safely", () => {
+  const start = source.indexOf("function openNativeN8nEditor(");
+  const end = source.indexOf("function workflowNodeImageSpec", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /safeWorkflowStorageWrite\('ai-studio-n8n-editor-handoff',JSON\.stringify\(workflow\)\)/);
+  assert.doesNotMatch(opener, /localStorage\.setItem\(/);
+  assert.match(opener, /if\(!safeWorkflowStorageWrite[\s\S]*?return\}/);
+});
+
+
+test("the unified node library does not navigate away when a pending node cannot be saved", () => {
+  const start = source.indexOf("window.mountUnifiedNodeCatalog = function(page)");
+  const end = source.indexOf("function showWorkflowRenderFailure", start);
+  const mount = source.slice(start, end);
+  assert.match(mount, /if\(!safeWorkflowStorageWrite\('ai-studio-pending-agent-node',type\)\)[\s\S]*?return\}/);
+  assert.ok(mount.indexOf("if(!safeWorkflowStorageWrite('ai-studio-pending-agent-node',type))") < mount.indexOf("view.querySelector('[data-agent-detail-workflow]')?.click()"));
+});
+
+
+test("Agent Store workflow opening keeps the selected graph in memory when browser storage is full", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /window\.__activeWorkflowData=data/);
+  assert.ok(opener.indexOf("window.__activeWorkflowData=data") < opener.indexOf("render('workflows')"));
+});
+
+
+test("Agent Store workflow opening refreshes the in-memory workflow list before rendering", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /const updatedItems=existing\?[\s\S]*?window\.__workflowItemsMemory=updatedItems/);
+  assert.ok(opener.indexOf("window.__workflowItemsMemory=updatedItems") < opener.indexOf("render('workflows')"));
+});
