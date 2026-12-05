@@ -331,3 +331,29 @@ test("Crypto Hash rejects unsafe algorithms, unsupported encryption, and oversiz
   assert.throws(() => run({ value: "hello" }, "Encrypt", {}), /supports Hash only/);
   assert.throws(() => run({ value: "x".repeat(1024 * 1024 + 1) }, "Hash", { valueField: "value" }), /exceeds the 1 MB limit/);
 });
+
+
+test("Convert to File creates a bounded in-memory JSON binary payload without writing to disk", () => {
+  const helper = source.match(/function runWorkflowConvertFileNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Convert to File adapter should exist");
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, JSON, String, Error, Object });
+  const input = { payload: { customer: "Asha", active: true } };
+  const result = run(input, "Convert JSON to file", { sourceField: "payload", fileName: "customers", outputField: "binary.data" });
+  const binary = result.context.binary.data;
+  assert.equal(binary.fileName, "customers.json");
+  assert.equal(binary.mimeType, "application/json");
+  assert.deepEqual(JSON.parse(Buffer.from(binary.data, "base64").toString("utf8")), input.payload);
+  assert.equal(input.binary, undefined);
+});
+
+test("Convert to File rejects unsupported operations, unsafe file paths, and oversized data", () => {
+  const helper = source.match(/function runWorkflowConvertFileNode\([\s\S]*?\n\}/);
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, JSON, String, Error, Object });
+  assert.throws(() => run({}, "Convert to CSV", {}), /supports JSON conversion only/);
+  assert.throws(() => run({ payload: {} }, "Convert JSON to file", { fileName: "../secret.json" }), /simple file name/);
+  assert.throws(() => run({ payload: "x".repeat(1024 * 1024) }, "Convert JSON to file", {}), /exceeds the 1 MB limit/);
+});

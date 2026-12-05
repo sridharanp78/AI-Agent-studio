@@ -319,6 +319,26 @@ function setWorkflowValueAtPath(target, path, value) {
   cursor[keys[keys.length - 1]] = value;
   return target;
 }
+function runWorkflowConvertFileNode(context, operation, parameters) {
+  if (operation !== "Convert JSON to file") throw new Error("Convert to File supports JSON conversion only.");
+  const sourceField = typeof parameters.sourceField === "string" && parameters.sourceField.trim() ? parameters.sourceField.trim().slice(0, 200) : "payload";
+  const source = valueAtPath(context, sourceField);
+  const data = source === undefined ? context : source;
+  const content = JSON.stringify(data, null, parameters.pretty === false ? 0 : 2);
+  if (typeof content !== "string") throw new Error("Convert to File could not serialize the selected input.");
+  const bytes = Buffer.from(content, "utf8");
+  if (bytes.length > 1024 * 1024) throw new Error("Convert to File output exceeds the 1 MB limit.");
+  let fileName = typeof parameters.fileName === "string" ? parameters.fileName.trim() : "workflow-data.json";
+  if (!fileName) fileName = "workflow-data.json";
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(fileName) || fileName === "." || fileName === "..") throw new Error("Convert to File fileName must be a simple file name without a path.");
+  if (!/\.json$/i.test(fileName)) fileName += ".json";
+  const binary = { data: bytes.toString("base64"), mimeType: "application/json", fileName, fileExtension: "json", fileSize: bytes.length };
+  const outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "binary.data";
+  const nextContext = JSON.parse(JSON.stringify(context));
+  setWorkflowValueAtPath(nextContext, outputField, binary);
+  return { context: nextContext, result: { fileName, mimeType: binary.mimeType, fileSize: binary.fileSize, outputField }, detail: "Converted JSON input to an in-memory file representation. No disk write or external upload was performed." };
+}
+
 function runWorkflowCryptoNode(context, operation, parameters) {
   if (operation !== "Hash") throw new Error("Crypto supports Hash only; encryption and decryption require a separately managed key workflow.");
   const valueField = typeof parameters.valueField === "string" && parameters.valueField.trim() ? parameters.valueField.trim().slice(0, 200) : "";
@@ -941,6 +961,10 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Convert to File") {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Convert to File parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Convert to File parameters must be a JSON object.");
+      const result=runWorkflowConvertFileNode(context,node.appOperation||"Convert JSON to file",parameters);output={...result.context,result:result.result,context:result.context};detail=result.detail;
     } else if (type === "Crypto") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Crypto parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Crypto parameters must be a JSON object.");
