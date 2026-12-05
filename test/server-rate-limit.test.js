@@ -412,7 +412,7 @@ test("GitHub workflow adapter restricts host, token, repository path, and suppor
   const helper = source.match(/async function runWorkflowGitHubNode\([\s\S]*?\n\}/);
   assert.ok(helper, "GitHub adapter should exist");
   let captured=null;
-  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, encodeURIComponent, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured=args; return { statusCode: 200, body: "{\\"ok\\":true}" }; } });
+  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, encodeURIComponent, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured=args; return { statusCode: 200, body: JSON.stringify({ ok: true }) }; } });
   await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "owner/repo" }, {}, null, { env: {} }), /HTTP_REQUEST_ALLOWED_HOSTS/);
   await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "owner/repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com" } }), /HTTP_REQUEST_TOKEN_API_GITHUB_COM/);
   await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "../repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /valid owner\/repository/);
