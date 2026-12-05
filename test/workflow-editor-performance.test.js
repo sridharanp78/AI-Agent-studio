@@ -354,3 +354,10 @@ test("Agent Store Gmail nodes default to the implemented Send email operation", 
   assert.match(source, /Only Send email is enabled; configure To/);
   assert.doesNotMatch(source, /'Gmail':\['Send email','Get email'/);
 });
+
+
+test("Google Drive inspector exposes only the implemented metadata operations", () => {
+  assert.match(source, /'Google Drive':\['Search files','Get file'\]/);
+  assert.match(source, /drive\.metadata\.readonly scope/);
+  assert.doesNotMatch(source, /'Google Drive':\['Search files','Download file','Upload file'/);
+});

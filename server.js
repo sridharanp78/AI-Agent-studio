@@ -352,6 +352,68 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGoogleDriveNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  if (!["Search files", "Get file"].includes(operation)) throw new Error("Google Drive workflow adapter supports Search files and Get file only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("www.googleapis.com")) throw new Error("Google Drive API host www.googleapis.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_WWW_GOOGLEAPIS_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_WWW_GOOGLEAPIS_COM is required for Google Drive operations. Use an OAuth access token with drive.metadata.readonly scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Google Drive parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Google Drive parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  let endpoint;
+  if (operation === "Search files") {
+    const rawQuery = parameters.query === undefined ? "" : String(interpolate(parameters.query));
+    if (rawQuery.length > 1000 || /[\r\n]/.test(rawQuery)) throw new Error("Google Drive search query must be under 1,000 characters and contain no line breaks.");
+    const pageSize = parameters.pageSize === undefined ? 50 : Number(parameters.pageSize);
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error("Google Drive pageSize must be between 1 and 100.");
+    const endpointUrl = new URL("https://www.googleapis.com/drive/v3/files");
+    endpointUrl.searchParams.set("q", rawQuery.trim() ? "(" + rawQuery + ") and trashed = false" : "trashed = false");
+    endpointUrl.searchParams.set("pageSize", String(pageSize));
+    endpointUrl.searchParams.set("orderBy", "modifiedTime desc");
+    endpointUrl.searchParams.set("fields", "nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink,parents)");
+    if (parameters.pageToken !== undefined && parameters.pageToken !== "") {
+      const pageToken = String(interpolate(parameters.pageToken));
+      if (pageToken.length > 2048 || /[\r\n]/.test(pageToken)) throw new Error("Google Drive pageToken is invalid.");
+      endpointUrl.searchParams.set("pageToken", pageToken);
+    }
+    endpoint = endpointUrl;
+  } else {
+    const fileId = String(node.appResourceId || parameters.fileId || "").trim();
+    if (!/^[A-Za-z0-9_-]{10,200}$/.test(fileId)) throw new Error("Google Drive Get file requires a valid file ID.");
+    endpoint = new URL("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId));
+    endpoint.searchParams.set("fields", "id,name,mimeType,modifiedTime,webViewLink,parents,size");
+  }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Google Drive API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Google Drive API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Google Drive API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Google Drive API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Google Drive API returned an invalid response.");
+  const fields = ["id", "name", "mimeType", "modifiedTime", "webViewLink", "parents", "size"];
+  const selectFile = file => Object.fromEntries(fields.filter(key => file && file[key] !== undefined).map(key => [key, file[key]]));
+  const result = operation === "Search files"
+    ? { files: Array.isArray(payload.files) ? payload.files.slice(0, 100).map(selectFile) : [], nextPageToken: typeof payload.nextPageToken === "string" ? payload.nextPageToken : null }
+    : selectFile(payload);
+  if (operation === "Get file" && !result.id) throw new Error("Google Drive API response did not include the requested file ID.");
+  return { result, context, detail: "Executed Google Drive " + operation + " using a host-scoped OAuth token and pinned HTTPS transport. File content is not downloaded." };
+}
+
 async function runWorkflowGmailNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1437,6 +1499,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Google Drive") {
+      const result=await runWorkflowGoogleDriveNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Gmail") {
       const result=await runWorkflowGmailNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Slack") {
