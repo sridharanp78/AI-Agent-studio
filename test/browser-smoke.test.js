@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -21,7 +22,26 @@ async function unusedPort() {
 test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Playground", async t => {
   const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-browser-"));
   const port = await unusedPort();
+  const providerPort = await unusedPort();
   const base = `http://127.0.0.1:${port}`;
+  const providerBase = `http://127.0.0.1:${providerPort}`;
+  const providerRequests = [];
+  const provider = createHttpServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const body = raw ? JSON.parse(raw) : {};
+    providerRequests.push({ path: req.url, body });
+    res.writeHead(200, { "content-type": "application/json" });
+    if (req.url === "/chat/completions") {
+      res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Mock browser chat response." } }], usage: { prompt_tokens: 8, completion_tokens: 5, total_tokens: 13 } }));
+    } else if (req.url === "/embeddings") {
+      const inputs = Array.isArray(body.input) ? body.input : [body.input];
+      res.end(JSON.stringify({ data: inputs.map((_, index) => ({ index, embedding: [1, 0] })) }));
+    } else {
+      res.end(JSON.stringify({ error: { message: "Unsupported mock provider route" } }));
+    }
+  });
+  await new Promise((resolve, reject) => provider.once("error", reject).listen(providerPort, "127.0.0.1", resolve));
   const username = "browser-test-user";
   const password = "browser-test-password";
   let child;
@@ -42,6 +62,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   t.after(async () => {
     if (browser) await browser.close();
     await stopServer();
+    await new Promise(resolve => provider.close(resolve));
     await rm(dataDir, { recursive: true, force: true });
   });
 
@@ -54,7 +75,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       DATABASE_URL: "",
       APP_ACCESS_USER: username,
       APP_ACCESS_PASSWORD: password,
-      OPENAI_API_KEY: ""
+      OPENAI_API_KEY: "browser-test-key",
+      OPENAI_BASE_URL: providerBase
     },
     stdio: ["ignore", "ignore", "pipe"]
   });
@@ -211,6 +233,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator(".playground-shell").waitFor({ state: "visible" });
   await page.locator("#chatInput").waitFor({ state: "visible" });
   assert.ok(await page.locator("#playAgent").count(), "Playground should expose agent selection");
+  await page.locator(".play-agent-item").filter({ hasText: "Browser workflow QA agent" }).click();
+  const browserPrompt = "Reply with the configured browser test response.";
+  await page.locator("#chatInput").fill(browserPrompt);
+  await page.locator("#sendChat").click();
+  const assistantReply = page.locator("#messages .bubble.assistant").last();
+  await assistantReply.waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelector("#messages .bubble.assistant:last-child")?.innerText.includes("Mock browser chat response."));
+  assert.ok(providerRequests.some(entry => entry.path === "/chat/completions" && entry.body.messages?.some(message => message.role === "user" && message.content === browserPrompt)), "Playground should send the selected agent prompt to the configured model provider");
 
   await page.locator(".nav button[data-page='knowledge']").click();
   await page.locator(".dropzone").waitFor({ state: "visible" });
