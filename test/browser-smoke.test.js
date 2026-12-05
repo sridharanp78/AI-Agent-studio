@@ -101,9 +101,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   await page.locator("#storeAgentGrid [data-store-view-blueprint]").first().click();
   await page.locator(".template-detail-hero").waitFor({ state: "visible" });
-
-  await page.locator(".nav button[data-page='workflows']").click();
+  await page.locator(".template-flow-panel").waitFor({ state: "visible" });
+  await page.locator("[data-template-open-n8n]").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length > 0);
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
