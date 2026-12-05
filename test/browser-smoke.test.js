@@ -111,7 +111,33 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const nodesBefore = await page.locator("#canvas .node").count();
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
-  assert.ok(await page.locator("#canvas .node").count() > nodesBefore, "node library should add a node to the canvas");
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
+
+  const integrationGroup = page.locator("#n8nNodeLibrary details").filter({ has: page.locator("button[data-node='HTTP Request']") });
+  await integrationGroup.locator("summary").click();
+  await page.locator("#n8nNodeLibrary button[data-node='HTTP Request']").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
+  const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
+  const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
+  await sourceNode.locator(".node-output-port").click();
+  await targetNode.locator(".node-input-port").click();
+  await page.locator("#canvas .workflow-links .workflow-link-visible").first().waitFor({ state: "visible" });
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 1, "output-to-input interaction should create a visible workflow connection");
+
+  await page.locator("#canvas .workflow-link-visible").first().click({ force: true });
+  await page.locator("#removeWorkflowLink").click();
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .workflow-link-visible").length === 0);
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 0, "selected workflow connections should be removable");
+
+  await targetNode.click();
+  await page.locator("#deleteWorkflowNode").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous - 1, nodesBefore + 2);
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "selected workflow nodes should be deletable");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.waitForFunction(expected => document.querySelectorAll("#canvas .node").length === expected, nodesBefore + 1);
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "workflow edits should restore after a browser reload");
 
   await page.locator(".nav button[data-page='playground']").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
