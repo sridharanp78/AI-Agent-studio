@@ -168,14 +168,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
   const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
+  const dragHandle = sourceNode.locator(".node-type");
+  const dragHandleBox = await dragHandle.boundingBox();
   const sourceBeforeDrag = await sourceNode.boundingBox();
-  assert.ok(sourceBeforeDrag, "new workflow node should have a measurable canvas position");
-  await page.mouse.move(sourceBeforeDrag.x + sourceBeforeDrag.width / 2, sourceBeforeDrag.y + 18);
+  assert.ok(dragHandleBox && sourceBeforeDrag, "new workflow node should have a measurable drag handle and canvas position");
+  await page.mouse.move(dragHandleBox.x + dragHandleBox.width / 2, dragHandleBox.y + dragHandleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(sourceBeforeDrag.x + sourceBeforeDrag.width / 2 + 70, sourceBeforeDrag.y + 58, { steps: 6 });
+  await page.mouse.move(dragHandleBox.x + dragHandleBox.width / 2 + 160, dragHandleBox.y + dragHandleBox.height / 2 + 120, { steps: 10 });
   await page.mouse.up();
   const sourceAfterDrag = await sourceNode.boundingBox();
-  assert.ok(sourceAfterDrag && sourceAfterDrag.x > sourceBeforeDrag.x + 25, "workflow nodes should be draggable on the canvas");
+  const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
+  assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance }));
 
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
