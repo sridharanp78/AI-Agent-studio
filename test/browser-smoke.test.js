@@ -135,6 +135,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
+  const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
@@ -157,13 +158,13 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     toast: document.getElementById("toast")?.textContent || "",
     nodeIds: [...document.querySelectorAll("#canvas .node")].map(node => node.dataset.nodeId)
   }));
-  assert.equal(connectionState.visibleLinks, 1, "output-to-input interaction should create a visible workflow connection: " + JSON.stringify(connectionState));
+  assert.equal(connectionState.visibleLinks, linksBefore + 1, "output-to-input interaction should add one visible workflow connection: " + JSON.stringify(connectionState));
 
   await page.locator("#canvas .workflow-link-hit").first().focus();
   await page.locator("#canvas .workflow-link-hit").first().press("Enter");
   await page.locator("#removeWorkflowLink").click();
-  await page.waitForFunction(() => document.querySelectorAll("#canvas .workflow-link-visible").length === 0);
-  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 0, "selected workflow connections should be removable");
+  await page.waitForFunction(expected => document.querySelectorAll("#canvas .workflow-link-visible").length === expected, linksBefore);
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), linksBefore, "selected workflow connections should be removable without disturbing template connections");
 
   await targetNode.click();
   await page.locator("#deleteWorkflowNode").click();
