@@ -257,3 +257,12 @@ test("the unified node library does not navigate away when a pending node cannot
   assert.match(mount, /if\(!safeWorkflowStorageWrite\('ai-studio-pending-agent-node',type\)\)[\s\S]*?return\}/);
   assert.ok(mount.indexOf("if(!safeWorkflowStorageWrite('ai-studio-pending-agent-node',type))") < mount.indexOf("view.querySelector('[data-agent-detail-workflow]')?.click()"));
 });
+
+
+test("Agent Store workflow opening keeps the selected graph in memory when browser storage is full", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /window\.__activeWorkflowData=data/);
+  assert.ok(opener.indexOf("window.__activeWorkflowData=data") < opener.indexOf("render('workflows')"));
+});
