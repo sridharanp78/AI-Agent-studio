@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const serverPath = fileURLToPath(new URL("../server.js", import.meta.url));
+
+async function unusedPort() {
+  const probe = createServer();
+  await new Promise((resolve, reject) => probe.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const { port } = probe.address();
+  await new Promise(resolve => probe.close(resolve));
+  return port;
+}
+
+test("authenticated HTTP API persists agents and canonical workflows across restarts", async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-api-"));
+  const port = await unusedPort();
+  const base = `http://127.0.0.1:${port}`;
+  const auth = "Basic " + Buffer.from("integration-user:integration-password").toString("base64");
+  let child;
+
+  const stopServer = async () => {
+    if (!child || child.exitCode !== null) return;
+    const current = child;
+    current.kill("SIGTERM");
+    await Promise.race([
+      new Promise(resolve => current.once("exit", resolve)),
+      new Promise(resolve => setTimeout(resolve, 3000))
+    ]);
+    if (current.exitCode === null) current.kill("SIGKILL");
+    child = null;
+  };
+
+  const startServer = async () => {
+    child = spawn(process.execPath, [serverPath], {
+      env: {
+        ...process.env,
+        PORT: String(port),
+        HOST: "127.0.0.1",
+        DATA_DIR: dataDir,
+        APP_ACCESS_USER: "integration-user",
+        APP_ACCESS_PASSWORD: "integration-password",
+        DATABASE_URL: ""
+      },
+      stdio: ["ignore", "ignore", "pipe"]
+    });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode !== null) throw new Error("API server exited during startup: " + stderr);
+      try {
+        const response = await fetch(base + "/api/health");
+        if (response.ok) return;
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 75));
+    }
+    throw new Error("API server did not become ready: " + stderr);
+  };
+
+  const request = (route, options = {}) => fetch(base + route, {
+    ...options,
+    headers: {
+      ...(options.body ? { "content-type": "application/json" } : {}),
+      ...(options.headers || {}),
+      authorization: auth
+    }
+  });
+  const json = async response => response.json();
+
+  t.after(async () => {
+    await stopServer();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  await startServer();
+
+  const health = await fetch(base + "/api/health");
+  assert.equal(health.status, 200, "health check remains available to the platform without credentials");
+
+  const denied = await fetch(base + "/api/agents");
+  assert.equal(denied.status, 401, "workspace API rejects requests without Basic authentication");
+
+  const invalidAgent = await request("/api/agents", { method: "POST", body: JSON.stringify({ name: " " }) });
+  assert.equal(invalidAgent.status, 400, "agent creation validates required names");
+
+  const createdAgentResponse = await request("/api/agents", {
+    method: "POST",
+    body: JSON.stringify({ name: "Integration Test Agent", instructions: "Test-only agent" })
+  });
+  assert.equal(createdAgentResponse.status, 201);
+  const { agent } = await json(createdAgentResponse);
+  assert.ok(agent.id);
+
+  const workflowId = "agent-wf-" + agent.id;
+  const workflowData = {
+    nodes: [
+      { id: "trigger-1", type: "Trigger", title: "Request received" },
+      { id: "agent-1", type: "Agent", title: "Review request" }
+    ],
+    links: [{ from: "trigger-1", to: "agent-1" }]
+  };
+  const savedWorkflow = await request("/api/workflows/" + workflowId, {
+    method: "PUT",
+    body: JSON.stringify({
+      name: "Integration test workflow",
+      kind: "agent",
+      agentId: agent.id,
+      nodes: workflowData.nodes,
+      links: workflowData.links,
+      data: workflowData
+    })
+  });
+  assert.equal(savedWorkflow.status, 200, "canonical workflow PUT creates or updates a workflow");
+  assert.deepEqual((await json(savedWorkflow)).workflow.nodes.map(node => node.id), ["trigger-1", "agent-1"]);
+
+  const agentAfterWorkflowSave = await request("/api/agents");
+  const agentList = await json(agentAfterWorkflowSave);
+  assert.deepEqual(agentList.agents[0].workflowData.nodes.map(node => node.id), ["trigger-1", "agent-1"], "agent workflow metadata follows the canonical workflow");
+
+  await stopServer();
+  await startServer();
+
+  const workflowsAfterRestart = await request("/api/workflows");
+  assert.equal(workflowsAfterRestart.status, 200);
+  const savedList = await json(workflowsAfterRestart);
+  assert.equal(savedList.workflows.length, 1, "workflow state survives an application restart");
+  assert.equal(savedList.workflows[0].id, workflowId);
+
+  const agentAfterRestart = await request("/api/agents");
+  assert.equal((await json(agentAfterRestart)).agents[0].name, "Integration Test Agent", "agent state survives an application restart");
+
+  const deleted = await request("/api/workflows/" + workflowId, { method: "DELETE" });
+  assert.equal(deleted.status, 200);
+  const missing = await request("/api/workflows/" + workflowId);
+  assert.equal(missing.status, 404, "deleted workflows are no longer retrievable");
+});
