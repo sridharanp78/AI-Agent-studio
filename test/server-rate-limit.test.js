@@ -807,3 +807,35 @@ test("Google Contacts Search contacts and Get contact use pinned read-only Peopl
 test("Google Contacts workflow node dispatches to its read-only adapter", () => {
   assert.match(source, /else if \(type === "Google Contacts"\) \{[\s\S]*?runWorkflowGoogleContactsNode/);
 });
+
+
+test("HubSpot Search contacts and Get contact use pinned authenticated CRM API requests", async () => {
+  const helper = source.match(/async function runWorkflowHubSpotNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "HubSpot adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, String, JSON, Set, Error, encodeURIComponent, Object, Array, Number,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; const payload = args[2] === "POST" ? { results: [{ id: "123456", properties: { email: "asha@example.com", firstname: "Asha" } }], paging: { next: { after: "654321" } } } : { id: "123456", properties: { email: "asha@example.com", firstname: "Asha" } }; return { statusCode: 200, body: JSON.stringify(payload) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "api.hubapi.com", HTTP_REQUEST_TOKEN_API_HUBSPOT_COM: "test-private-app-token" };
+  await assert.rejects(() => run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha", limit: 101 }) }, {}, null, { env }), /limit must be between 1 and 100/);
+  await assert.rejects(() => run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const search = await run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha", limit: 10 }) }, {}, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(search.result)), { results: [{ id: "123456", properties: { email: "asha@example.com", firstname: "Asha" } }], nextAfter: "654321" });
+  assert.equal(captured[0].hostname, "api.hubapi.com");
+  assert.equal(captured[0].pathname, "/crm/v3/objects/contacts/search");
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[3].authorization, "Bearer test-private-app-token");
+  assert.deepEqual(JSON.parse(captured[4]), { query: "Asha", limit: 10, properties: ["email", "firstname", "lastname", "phone", "company"] });
+  const get = await run({ appOperation: "Get contact", appResourceId: "123456" }, {}, null, { env });
+  assert.equal(get.result.id, "123456");
+  assert.equal(captured[0].pathname, "/crm/v3/objects/contacts/123456");
+  await assert.rejects(() => run({ appOperation: "Get contact", appResourceId: "../private" }, {}, null, { env }), /valid numeric contact ID/);
+});
+
+test("HubSpot workflow node dispatches to its read-only contact adapter", () => {
+  assert.match(source, /else if \(type === "HubSpot"\) \{[\s\S]*?runWorkflowHubSpotNode/);
+});
