@@ -293,3 +293,17 @@ test("run history quota fallback only replaces run history and never removes wor
   assert.match(helper, /localStorage\.removeItem\(WORKFLOW_RUNS_KEY\)/);
   assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)|localStorage\.removeItem\(WORKFLOW_STORAGE_KEY\)/);
 });
+
+
+test("workflow history records the new snapshot so the first undo restores the immediately previous graph", () => {
+  const start = source.indexOf("function persistWorkflow()");
+  const end = source.indexOf("function restoreWorkflow()", start);
+  const persist = source.slice(start, end);
+  assert.match(persist, /if\(!workflowHistoryApplying&&previous&&previous!==serialized\)\{if\(!workflowUndoStack\.length\)workflowUndoStack\.push\(previous\);workflowUndoStack\.push\(serialized\)/);
+  assert.doesNotMatch(persist, /workflowUndoStack\.push\(previous\);workflowUndoStack\.push\(previous\)/);
+});
+
+test("undo and redo move between distinct workflow snapshots", () => {
+  assert.match(source, /function undoWorkflowChange\(\)\{if\(workflowUndoStack\.length<2\)return;const current=workflowUndoStack\.pop\(\);workflowRedoStack\.push\(current\);applyWorkflowHistorySnapshot\(workflowUndoStack\[workflowUndoStack\.length-1\]\)/);
+  assert.match(source, /function redoWorkflowChange\(\)\{if\(!workflowRedoStack\.length\)return;const snapshot=workflowRedoStack\.pop\(\);workflowUndoStack\.push\(snapshot\);applyWorkflowHistorySnapshot\(snapshot\)/);
+});
