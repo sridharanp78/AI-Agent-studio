@@ -314,6 +314,7 @@ test("native workflow editor reports local-storage failures instead of silently 
   const helper = editorSource.slice(start, end);
   assert.match(helper, /catch\(e\)\{console\.warn\("Native workflow local save failed",e\);setSaveStatus\("Browser storage full · save to server",true\);return false\}/);
   assert.match(helper, /setSaveStatus\("Saved locally",false\);return true/);
+  assert.match(helper, /var previousUpdated=CUR&&CUR\.updated[\s\S]*?if\(CUR\)CUR\.updated=previousUpdated/);
 });
 
 test("native workflow editor prevents leaving with unsaved changes after a storage quota failure", () => {
