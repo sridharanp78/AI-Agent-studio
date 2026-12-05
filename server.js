@@ -323,6 +323,7 @@ function testCondition(actual, operator, expected) {
   throw new Error("Unsupported condition operator: " + operator);
 }
 async function executeAgentNode(node, agent, input) {
+  const executionSignal = input.signal;
   const components = Array.isArray(input.aiComponents) ? input.aiComponents : [];
   const connectedModel = components.find(component => /(?:OpenAI|Anthropic|Google Gemini) Chat Model/i.test(component.type || ""));
   const connectedType = connectedModel?.type || "";
@@ -349,7 +350,7 @@ async function executeAgentNode(node, agent, input) {
   if (provider === "anthropic") {
     const apiKey = selectedCredentialKey || process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured on the backend.");
-    const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
+    const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: executionSignal ? AbortSignal.any([executionSignal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
     const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "Anthropic request failed with status " + response.status);
     reply = (result.content || []).filter(part => part.type === "text").map(part => part.text).join("\n");
@@ -357,7 +358,7 @@ async function executeAgentNode(node, agent, input) {
   } else if (provider === "google" || provider === "gemini") {
     const apiKey = selectedCredentialKey || process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GOOGLE_GEMINI_API_KEY is not configured on the backend.");
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: executionSignal ? AbortSignal.any([executionSignal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
     const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "Google Gemini request failed with status " + response.status);
     reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
@@ -366,7 +367,7 @@ async function executeAgentNode(node, agent, input) {
     const apiKey = selectedCredentialKey || process.env.OPENAI_API_KEY;
     if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
     const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-    const response = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
+    const response = await fetch(base + "/chat/completions", { method: "POST", signal: executionSignal ? AbortSignal.any([executionSignal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
     const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "OpenAI-compatible provider request failed with status " + response.status);
     reply = result.choices?.[0]?.message?.content || "";
@@ -446,7 +447,7 @@ function getMcpConfig() {
     return { name, url: url.toString(), hostname: url.hostname.toLowerCase(), tokenEnv, allowedTools: Array.isArray(item.allowedTools) ? item.allowedTools.filter(x => typeof x === "string").slice(0,50) : [] };
   });
 }
-async function requestPinnedMcp(server, addresses, headers, body, maxResponseBytes = 1024 * 1024) {
+async function requestPinnedMcp(server, addresses, headers, body, maxResponseBytes = 1024 * 1024, executionSignal = null) {
   const pinned = addresses.map(item => ({ address: item.address, family: item.family || net.isIP(item.address) }));
   if (!pinned.length) throw new Error("MCP host did not resolve to an address.");
   return new Promise((resolve, reject) => {
@@ -455,7 +456,7 @@ async function requestPinnedMcp(server, addresses, headers, body, maxResponseByt
       request = https.request(server.url, {
         method: "POST",
         headers,
-        signal: AbortSignal.timeout(12000),
+        signal: executionSignal ? AbortSignal.any([executionSignal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
         lookup(hostname, options, callback) {
           if (hostname.toLowerCase() !== server.hostname) return callback(new Error("MCP hostname changed during request."));
           if (options?.all) return callback(null, pinned);
@@ -487,13 +488,15 @@ async function requestPinnedMcp(server, addresses, headers, body, maxResponseByt
     request.end(body);
   });
 }
-async function mcpRequest(server, message, sessionId = "") {
+async function mcpRequest(server, message, sessionId = "", executionSignal = null) {
+  executionSignal?.throwIfAborted();
   const addresses = await lookup(server.hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(a => !isPublicAddress(a.address))) throw new Error("MCP host resolved to a private or reserved address.");
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "accept-encoding": "identity" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  const response = await requestPinnedMcp(server, addresses, headers, JSON.stringify(message));
+  executionSignal?.throwIfAborted();
+  const response = await requestPinnedMcp(server, addresses, headers, JSON.stringify(message), 1024 * 1024, executionSignal);
   if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("MCP server returned HTTP " + response.statusCode + ".");
   const contentType = response.headers["content-type"] || "";
   const textBody = response.body;
@@ -521,7 +524,8 @@ function validateMcpArguments(args, schema) {
     if (type==="string" && typeof value!=="string" || type==="number" && (typeof value!=="number"||!Number.isFinite(value)) || type==="integer" && !Number.isInteger(value) || type==="boolean" && typeof value!=="boolean" || type==="array" && !Array.isArray(value) || type==="object" && (!value||typeof value!=="object"||Array.isArray(value))) throw new Error("MCP argument " + key + " must be " + type + ".");
   }
 }
-async function invokeMcpTool(node, context) {
+async function invokeMcpTool(node, context, executionSignal = null) {
+  executionSignal?.throwIfAborted();
   const serverName=safeString(node.mcpServerName,80), toolName=safeString(node.mcpToolName,100);
   if (!serverName || !toolName) throw new Error("Choose an MCP server and tool name in the node settings.");
   const server=getMcpConfig().find(x=>x.name===serverName);
@@ -530,13 +534,13 @@ async function invokeMcpTool(node, context) {
   let args={}; try { args=JSON.parse(safeString(node.toolInput,10000)||"{}"); } catch { throw new Error("MCP tool arguments must be valid JSON."); }
   args=interpolateMcpValue(args,context);
   if (JSON.stringify(args).length>10000) throw new Error("MCP arguments exceed 10 KB.");
-  const init=await mcpRequest(server,{jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"AI Agent Studio",version:"1.0.0"}}});
-  await mcpRequest(server,{jsonrpc:"2.0",method:"notifications/initialized"},init.sessionId);
-  const listed=await mcpRequest(server,{jsonrpc:"2.0",id:2,method:"tools/list",params:{}},init.sessionId);
+  const init=await mcpRequest(server,{jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"AI Agent Studio",version:"1.0.0"}}},"",executionSignal);
+  await mcpRequest(server,{jsonrpc:"2.0",method:"notifications/initialized"},init.sessionId,executionSignal);
+  const listed=await mcpRequest(server,{jsonrpc:"2.0",id:2,method:"tools/list",params:{}},init.sessionId,executionSignal);
   const definition=(listed.payload.result?.tools||[]).find(t=>t.name===toolName);
   if (!definition) throw new Error("The selected tool is no longer available on this MCP server.");
   validateMcpArguments(args,definition.inputSchema||{});
-  const called=await mcpRequest(server,{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:toolName,arguments:args}},init.sessionId);
+  const called=await mcpRequest(server,{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:toolName,arguments:args}},init.sessionId,executionSignal);
   if (called.payload.result?.isError) throw new Error("MCP tool reported an execution error.");
   return {tool:"mcp_tool",server:serverName,name:toolName,result:called.payload.result||{},context};
 }
@@ -571,7 +575,7 @@ function safeCalculate(expression) {
   function sum() { let v=product(); while (["+","+ -"].includes(clean[i]) || clean[i]==="-") { const op=clean[i++], b=product(); v=op==="+"?v+b:v-b; } return v; }
   const value=sum(); if (i!==clean.length || !Number.isFinite(value)) throw new Error("Invalid or incomplete calculator expression."); return value;
 }
-async function runBuiltinTool(node, context, inputItems) {
+async function runBuiltinTool(node, context, inputItems, executionSignal = null) {
   const tool = safeString(node.toolName, 40), value = safeString(node.toolInput, 10000);
   if (tool === "calculator") return { tool, result: safeCalculate(value), context };
   if (tool === "json_lookup") { const result=valueAtPath(context, value); return { tool, path:value, result: result === undefined ? null : result, context }; }
@@ -590,16 +594,22 @@ async function runBuiltinTool(node, context, inputItems) {
       addresses,
       { "content-type": "application/json", "accept-encoding": "identity" },
       JSON.stringify({ text: message }),
-      64 * 1024
+      64 * 1024,
+      executionSignal
     );
     if (response.statusCode < 200 || response.statusCode >= 300 || response.body.trim() !== "ok") throw new Error("Slack webhook failed with HTTP " + response.statusCode + ".");
     return { tool, delivered:true, message, context };
   }
-  if (tool === "mcp_tool") return await invokeMcpTool(node, context);
+  if (tool === "mcp_tool") return await invokeMcpTool(node, context, executionSignal);
   if (tool === "combine") return { tool, result: inputItems.map(x=>x.data), context };
   throw new Error("Select a supported built-in tool before running this node.");
 }
+const WORKFLOW_EXECUTION_TIMEOUT_MS = (() => {
+  const configured = Number(process.env.WORKFLOW_EXECUTION_TIMEOUT_MS);
+  return Number.isInteger(configured) && configured >= 1000 && configured <= 120000 ? configured : 60000;
+})();
 async function executeWorkflow(body, state = db) {
+  const executionSignal = AbortSignal.timeout(WORKFLOW_EXECUTION_TIMEOUT_MS);
   const rawNodes = Array.isArray(body.nodes) ? body.nodes : [];
   const rawLinks = Array.isArray(body.links) ? body.links : [];
   if (rawNodes.length > 100) throw new Error("Workflow exceeds the 100-node execution limit.");
@@ -643,6 +653,7 @@ async function executeWorkflow(body, state = db) {
   if (order.length !== nodes.length) throw new Error("Workflow contains a cycle. Remove a connection before running.");
   const outputs = new Map(), conditions = new Map(), steps = [], agentRunCounts = new Map(), started = Date.now();
   for (const id of order) {
+    executionSignal.throwIfAborted();
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
     const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainEdgesByPair.get(parent)?.get(id) || []; return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
@@ -659,7 +670,7 @@ async function executeWorkflow(body, state = db) {
     if (type === "Trigger") { output = { event: "workflow.started", payload: input, context: { event: "workflow.started", payload: input } }; detail = "Trigger accepted the supplied input."; }
     else if (type === "Agent") {
       const agent = state.agents.find(a => a.id === node.agentId) || null;
-      output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
+      output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents, signal: executionSignal });
       output.context = context; if (agent) agentRunCounts.set(agent.id, (agentRunCounts.get(agent.id) || 0) + 1);
       detail = "Executed through the configured AI provider." + (aiComponents.length ? " Connected AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + ". The connected OpenAI Chat Model can select the model; connected tools, memory, retrievers, parsers, and vector stores are not yet invoked by this execution adapter." : "");
     } else if (type === "Condition") {
@@ -676,11 +687,12 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "No Operation" || type === "Wait" || type === "Sort" || type === "Limit" || type === "Aggregate" || type === "Split Out" || type === "Remove Duplicates") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") { output = { transformed: true, items: inputItems.map(x => x.data), context }; detail = "Wrapped incoming items; configure a transform tool for custom mapping."; }
     else if (type === "Loop") { output = { iterations: 1, items: inputItems.map(x => x.data), context }; detail = "One iteration completed; loop execution is currently a single pass."; }
-    else { output = await runBuiltinTool(node, context, inputItems); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
+    else { output = await runBuiltinTool(node, context, inputItems, executionSignal); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
     steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status, detail, duration: Date.now() - stepStart, inputs: inputItems, output });
     if (status === "blocked") break;
   }
+  executionSignal.throwIfAborted();
   const finished = Date.now(), blocked = steps.some(x => x.status === "blocked"), completed = steps.filter(x => x.status === "completed").length;
   return { id: randomUUID(), status: blocked ? "blocked" : "completed", steps: completed, duration: finished - started, createdAt: new Date(finished).toISOString(), stepRecords: steps, outputs: Object.fromEntries(outputs), agentRunCounts: [...agentRunCounts], message: blocked ? "Execution stopped at an unconfigured tool node." : "Workflow completed." };
 }
@@ -1140,7 +1152,7 @@ async function handle(req, res) {
         });
         return json(res, publicResult.status === "blocked" ? 207 : 200, publicResult);
       } catch (error) {
-        return json(res, 400, { error: error.message || "Workflow execution failed." });
+        return json(res, error?.name === "TimeoutError" ? 408 : 400, { error: error?.name === "TimeoutError" ? "Workflow execution exceeded the configured time limit." : error.message || "Workflow execution failed." });
       }
     }
     if (req.method === "GET" && pathname === "/api/workflows") {
