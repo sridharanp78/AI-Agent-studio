@@ -406,3 +406,21 @@ test("Slack workflow node accepts only Send message and delegates to the pinned 
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Slack"'), false);
 });
+
+
+test("GitHub workflow adapter restricts host, token, repository path, and supported operations", async () => {
+  const helper = source.match(/async function runWorkflowGitHubNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "GitHub adapter should exist");
+  let captured=null;
+  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, encodeURIComponent, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured=args; return { statusCode: 200, body: JSON.stringify({ ok: true }) }; } });
+  await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "owner/repo" }, {}, null, { env: {} }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "owner/repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com" } }), /HTTP_REQUEST_TOKEN_API_GITHUB_COM/);
+  await assert.rejects(() => run({ appOperation: "Get repository", appResourceId: "../repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /valid owner\/repository/);
+  await assert.rejects(() => run({ appOperation: "Delete repository", appResourceId: "owner/repo" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /supports Get repository/);
+  await assert.rejects(() => run({ appOperation: "Create pull request", appResourceId: "owner/repo", appParameters: JSON.stringify({ title: "Bad branch", head: "../evil", base: "main" }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "token" } }), /valid branch names/);
+  const success = await run({ appOperation: "Create issue", appResourceId: "owner/repo", appParameters: JSON.stringify({ title: "Workflow issue", body: "Created from Asha" }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.github.com", HTTP_REQUEST_TOKEN_API_GITHUB_COM: "test-token" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(success.result)), { ok: true });
+  assert.equal(captured[0].hostname, "api.github.com");
+  assert.equal(captured[2], "POST");
+  assert.deepEqual(JSON.parse(captured[4]), { title: "Workflow issue", body: "Created from Asha" });
+});

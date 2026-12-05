@@ -352,6 +352,64 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGitHubNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  const repository = String(node.appResourceId || "").trim();
+  if (!/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(repository) || repository.includes("..")) throw new Error("GitHub requires a valid owner/repository resource ID.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("api.github.com")) throw new Error("GitHub API host api.github.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_API_GITHUB_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_API_GITHUB_COM is required for GitHub operations.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("GitHub parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("GitHub parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  let method = "GET", resourcePath = "/repos/" + repository, body = null;
+  if (operation === "Get repository") {
+    // Read-only repository metadata.
+  } else if (operation === "Create issue") {
+    const title = interpolate(parameters.title), issueBody = interpolate(parameters.body || "");
+    if (typeof title !== "string" || !title.trim() || title.length > 256) throw new Error("GitHub Create issue requires a title of at most 256 characters.");
+    if (typeof issueBody !== "string" || issueBody.length > 65536) throw new Error("GitHub issue body must be text under 64 KB.");
+    method = "POST"; resourcePath += "/issues"; body = { title: title.trim(), body: issueBody };
+  } else if (operation === "Create pull request") {
+    const title = interpolate(parameters.title), prBody = interpolate(parameters.body || ""), head = String(interpolate(parameters.head) || "").trim(), base = String(interpolate(parameters.base) || "").trim();
+    if (typeof title !== "string" || !title.trim() || title.length > 256) throw new Error("GitHub Create pull request requires a title of at most 256 characters.");
+    if (typeof prBody !== "string" || prBody.length > 65536) throw new Error("GitHub pull request body must be text under 64 KB.");
+    const validBranch = value => /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,199}$/.test(value) && !value.includes("..") && !value.includes("//") && !value.endsWith("/") && !value.endsWith(".") && !value.endsWith(".lock");
+    if (!validBranch(head) || !validBranch(base)) throw new Error("GitHub pull request head and base branches must be valid branch names.");
+    method = "POST"; resourcePath += "/pulls"; body = { title: title.trim(), body: prBody, head, base };
+  } else if (operation === "Get file") {
+    const filePath = String(parameters.path || "").trim();
+    if (!filePath || filePath.length > 500 || filePath.split("/").some(part => !part || part === "." || part === "..")) throw new Error("GitHub Get file requires a safe repository-relative path.");
+    resourcePath += "/contents/" + filePath.split("/").map(encodeURIComponent).join("/");
+  } else if (operation === "Create comment") {
+    const issueNumber = Number(parameters.issueNumber), comment = interpolate(parameters.body || "");
+    if (!Number.isSafeInteger(issueNumber) || issueNumber < 1) throw new Error("GitHub Create comment requires a valid issueNumber.");
+    if (typeof comment !== "string" || !comment.trim() || comment.length > 65536) throw new Error("GitHub comment body is required and must be under 64 KB.");
+    method = "POST"; resourcePath += "/issues/" + issueNumber + "/comments"; body = { body: comment };
+  } else throw new Error("GitHub supports Get repository, Create issue, Create pull request, Get file, and Create comment only.");
+  const endpoint = new URL("https://api.github.com" + resourcePath);
+  const headers = { accept: "application/vnd.github+json", "accept-encoding": "identity", "user-agent": "AI-Agent-Studio", authorization: "Bearer " + token, "x-github-api-version": "2022-11-28" };
+  let requestBody = null;
+  if (body) { requestBody = JSON.stringify(body); headers["content-type"] = "application/json"; }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("GitHub API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, method, headers, requestBody, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("GitHub API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("GitHub API returned HTTP " + response.statusCode + ".");
+  let result;
+  try { result = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("GitHub API returned malformed JSON."); }
+  return { result, context, detail: "Executed GitHub " + operation + " for " + repository + " using a host-scoped token and pinned HTTPS transport." };
+}
+
 async function runWorkflowSlackNode(node, context, inputItems, executionSignal) {
   if (String(node.appOperation || "") !== "Send message") throw new Error("Slack workflow adapter currently supports Send message only.");
   let parameters = {};
@@ -1008,7 +1066,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Google Sheets","Gmail","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Google Sheets","Gmail","Discord","Notion","Airtable","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1035,6 +1093,8 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "GitHub") {
+      const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Slack") {
       const result=await runWorkflowSlackNode(node,context,inputItems,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "Extract from File") {
