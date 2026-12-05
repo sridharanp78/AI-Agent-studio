@@ -1,4 +1,5 @@
 import http from "node:http";
+import https from "node:https";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -262,14 +263,38 @@ function isPublicAddress(address) {
   const family = net.isIP(address);
   if (family === 4) {
     const p = address.split(".").map(Number);
-    return !(p[0] === 10 || p[0] === 127 || p[0] === 0 || p[0] >= 224 ||
-      (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
-      (p[0] === 198 && (p[1] === 18 || p[1] === 19)));
+    const [a, b, c] = p;
+    // Reject private, local, shared, documentation, benchmarking, and
+    // other special-purpose IPv4 ranges rather than only RFC1918 networks.
+    return !(
+      a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 192 && b === 88 && c === 99) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) ||
+      (a === 203 && b === 0 && c === 113)
+    );
   }
   if (family === 6) {
     const v = address.toLowerCase();
-    return v === "::1" || v === "::" ? false : !(v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168."));
+    if (v.startsWith("::ffff:")) {
+      const mapped = v.slice(7);
+      let ipv4 = mapped;
+      if (/^[0-9a-f]{1,4}:[0-9a-f]{1,4}$/.test(mapped)) {
+        const [high, low] = mapped.split(":").map(part => parseInt(part, 16));
+        ipv4 = [high >> 8, high & 255, low >> 8, low & 255].join(".");
+      }
+      return net.isIP(ipv4) === 4 && isPublicAddress(ipv4);
+    }
+    const first = parseInt(v.split(":")[0] || "0", 16);
+    return first >= 0x2000 && first <= 0x3fff &&
+      !v.startsWith("2001:db8:") && !v.startsWith("2001:0:") &&
+      !v.startsWith("2001:2:") && !v.startsWith("2001:3:") &&
+      !v.startsWith("2001:10:") && !v.startsWith("2001:20:") &&
+      !v.startsWith("2002:");
   }
   return false;
 }
@@ -292,17 +317,55 @@ async function mcpRequest(server, message, sessionId = "") {
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  const response = await fetch(server.url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), headers, body: JSON.stringify(message) });
-  if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
-  const contentType = response.headers.get("content-type") || "";
-  const textBody = await response.text();
+  // Pin the socket lookup to the exact public addresses validated above. Using fetch()
+  // here would perform a second DNS lookup and leave a DNS-rebinding TOCTOU window.
+  const response = await new Promise((resolve, reject) => {
+    const request = https.request(server.url, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(12000),
+      lookup: (_hostname, options, callback) => {
+        if (options?.all) callback(null, addresses);
+        else callback(null, addresses[0].address, addresses[0].family);
+      }
+    }, incoming => {
+      const chunks = [];
+      let size = 0;
+      let responseTooLarge = false;
+      incoming.on("data", chunk => {
+        if (responseTooLarge) return;
+        size += chunk.length;
+        if (size > 2 * 1024 * 1024) {
+          responseTooLarge = true;
+          request.destroy(new Error("MCP server response is too large."));
+          incoming.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      incoming.on("end", () => {
+        if (responseTooLarge) return;
+        resolve({
+          status: incoming.statusCode || 0,
+          headers: incoming.headers,
+          body: Buffer.concat(chunks).toString("utf8")
+        });
+      });
+      incoming.on("error", reject);
+    });
+    request.on("error", reject);
+    request.end(JSON.stringify(message));
+  });
+  if (response.status < 200 || response.status >= 300) throw new Error("MCP server returned HTTP " + response.status + ".");
+  const contentType = response.headers["content-type"] || "";
+  const textBody = response.body;
   let payload;
   if (contentType.includes("text/event-stream")) {
     const data = textBody.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};
   } else payload = textBody ? JSON.parse(textBody) : {};
   if (payload.error) throw new Error(payload.error.message || "MCP JSON-RPC error.");
-  return { payload, sessionId: response.headers.get("mcp-session-id") || sessionId };
+  return { payload, sessionId: response.headers["mcp-session-id"] || sessionId };
 }
 function interpolateMcpValue(value, context) {
   if (typeof value === "string") return value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => { const found=valueAtPath(context,path); return found == null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found); });
