@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
+
+test("app-main bundle uses a content-versioned URL for immutable browser caching", () => {
+  const script = html.match(/<script src="(\/app-main\.js\?v=[a-f0-9]{7,40})"/i)?.[1];
+  assert.ok(script, "app-main.js must use a commit-style cache-busting version");
+  assert.doesNotMatch(script, /workflowfix19/);
+});
+
+test("server marks explicitly versioned JavaScript assets as immutable", () => {
+  assert.match(server, /const versionedAsset = \/\\.\(?:js\|css\)\$\/i && \/\[\?&\]v=\[a-zA-Z0-9\._-\]\+\//);
+  assert.match(server, /versionedAsset \? "public, max-age=31536000, immutable"/);
+});
