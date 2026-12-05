@@ -576,7 +576,7 @@ test("Google Drive Search files and Get file use bounded metadata-only pinned AP
     interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
     lookup: async () => [{ address: "93.184.216.34", family: 4 }],
     isPublicAddress: () => true,
-    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ files: [{ id: "drive-file-123456", name: "Report", mimeType: "text/plain", webViewLink: "https://drive.google.com/file/d/drive-file-123456" }], nextPageToken: "next-page" }) }; }
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; const payload = args[0].pathname === "/drive/v3/files" ? { files: [{ id: "drive-file-123456", name: "Report", mimeType: "text/plain", webViewLink: "https://drive.google.com/file/d/drive-file-123456" }], nextPageToken: "next-page" } : { id: "drive-file-123456", name: "Report", mimeType: "text/plain", size: "42" }; return { statusCode: 200, body: JSON.stringify(payload) }; }
   });
   const env = { HTTP_REQUEST_ALLOWED_HOSTS: "www.googleapis.com", HTTP_REQUEST_TOKEN_WWW_GOOGLEAPIS_COM: "test-oauth-token" };
   await assert.rejects(() => run({ appOperation: "Search files", appParameters: JSON.stringify({ query: "x", pageSize: 101 }) }, {}, null, { env }), /pageSize must be between 1 and 100/);
