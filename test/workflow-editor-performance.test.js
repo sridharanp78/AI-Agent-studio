@@ -324,3 +324,10 @@ test("HTTP Request inspector requires HTTPS and explains its allowlist", () => {
   assert.match(source, /HTTP_REQUEST_ALLOWED_HOSTS/);
   assert.match(source, /only supports HTTPS URLs on port 443/);
 });
+
+
+test("Date & Time and Crypto node inspectors explain supported backend operations and parameters", () => {
+  assert.match(source, /'Date & Time':'Format date \(ISO or locale\), add or subtract a duration, or compare two dates/);
+  assert.match(source, /'Crypto':'Hash a value with SHA-256, SHA-384 or SHA-512/);
+  assert.match(source, /Encrypt and Decrypt are intentionally unavailable until managed-key support is added/);
+});
