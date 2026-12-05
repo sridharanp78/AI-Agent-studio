@@ -162,12 +162,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
 
-  const integrationGroup = page.locator("#n8nNodeLibrary details").filter({ has: page.locator("button[data-node='HTTP Request']") });
-  await integrationGroup.locator("summary").click();
-  await page.locator("#n8nNodeLibrary button[data-node='HTTP Request']").click();
-  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
-  const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
-  const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
+  const sourceNode = page.locator("#canvas .node").last();
   const dragHandle = sourceNode.locator("b");
   const dragHandleBox = await dragHandle.boundingBox();
   const sourceBeforeDrag = await sourceNode.boundingBox();
@@ -198,6 +193,11 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
   assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics }));
 
+  const integrationGroup = page.locator("#n8nNodeLibrary details").filter({ has: page.locator("button[data-node='HTTP Request']") });
+  await integrationGroup.locator("summary").click();
+  await page.locator("#n8nNodeLibrary button[data-node='HTTP Request']").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
+  const targetNode = page.locator("#canvas .node").last();
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
