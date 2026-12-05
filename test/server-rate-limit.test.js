@@ -598,3 +598,37 @@ test("Google Drive Search files and Get file use bounded metadata-only pinned AP
 test("Google Drive workflow node dispatches to its metadata adapter", () => {
   assert.match(source, /else if \(type === "Google Drive"\) \{[\s\S]*?runWorkflowGoogleDriveNode/);
 });
+
+
+test("Outlook Send email validates recipients and uses the pinned Microsoft Graph endpoint", async () => {
+  const helper = source.match(/async function runWorkflowOutlookNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Outlook adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 202, body: "" }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "graph.microsoft.com", HTTP_REQUEST_TOKEN_GRAPH_MICROSOFT_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "bad-address", subject: "Hello", body: "Hi" }) }, {}, null, { env }), /invalid email address/);
+  await assert.rejects(() => run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "a@example.com", subject: "Hello", body: "Hi" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "asha@example.com", cc: "team@example.com", subject: "Hello {{payload.name}}", body: "Welcome {{payload.name}}" }) }, { payload: { name: "Asha" } }, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { delivered: true, statusCode: 202 });
+  assert.equal(captured[0].hostname, "graph.microsoft.com");
+  assert.equal(captured[0].pathname, "/v1.0/me/sendMail");
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  const body = JSON.parse(captured[4]);
+  assert.deepEqual(body.message.toRecipients, [{ emailAddress: { address: "asha@example.com" } }]);
+  assert.deepEqual(body.message.ccRecipients, [{ emailAddress: { address: "team@example.com" } }]);
+  assert.equal(body.message.subject, "Hello Asha");
+  assert.equal(body.message.body.content, "Welcome Asha");
+  assert.equal(body.saveToSentItems, true);
+  assert.equal(captured[4].includes("test-oauth-token"), false);
+});
+
+test("Microsoft Outlook workflow node dispatches to its Send email adapter", () => {
+  assert.match(source, /else if \(type === "Microsoft Outlook"\) \{[\s\S]*?runWorkflowOutlookNode/);
+});
