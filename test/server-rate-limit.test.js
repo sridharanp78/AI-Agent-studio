@@ -105,3 +105,27 @@ test("all catalog node names normalize to a backend-supported workflow type", ()
 test("Agent execution details distinguish supported connected chat models from unattached Bedrock and tool components", () => {
   assert.match(source, /Connected OpenAI, Anthropic, and Google Gemini Chat Model components can select the provider and model; AWS Bedrock components and connected tools, memory, retrievers, parsers, and vector stores are not yet invoked/);
 });
+
+
+test("HTTP Request workflow adapter requires allowlisted public HTTPS and pins DNS", () => {
+  assert.match(source, /HTTP_REQUEST_ALLOWED_HOSTS/);
+  assert.match(source, /endpoint\.protocol!=="https:"/);
+  assert.match(source, /addresses\.some\(address=>!isPublicAddress\(address\.address\)\)/);
+  assert.match(source, /requestPinnedWorkflowHttp\(endpoint,addresses,method,headers,body,executionSignal\)/);
+  assert.match(source, /lookup\(lookupHostname, options, callback\)/);
+  assert.match(source, /HTTP Request redirects are disabled/);
+});
+
+test("HTTP Request rejects credential-bearing headers and bounds request and response sizes", () => {
+  assert.match(source, /"authorization","proxy-authorization"/);
+  assert.match(source, /Buffer\.byteLength\(body\)>1024\*1024/);
+  assert.match(source, /size > 1024 \* 1024/);
+  assert.match(source, /HTTP Request response exceeded the 1 MB limit/);
+});
+
+test("HTTP Request node is no longer treated as an unimplemented integration", () => {
+  const start = source.indexOf('} else if (type === "HTTP Request")');
+  const end = source.indexOf('} else if (["AWS Bedrock Chat Model"', start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(source.slice(end, end + 800), /"HTTP Request"/);
+});
