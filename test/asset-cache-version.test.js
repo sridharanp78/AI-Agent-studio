@@ -12,6 +12,6 @@ test("app-main bundle uses a content-versioned URL for immutable browser caching
 });
 
 test("server marks explicitly versioned JavaScript assets as immutable", () => {
-  assert.ok(server.includes('const versionedAsset = /\\.(?:js|css)$/i && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");'));
+  assert.ok(server.includes('const versionedAsset = /\\.(?:js|css)$/i.test(file) && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");'));
   assert.match(server, /versionedAsset \? "public, max-age=31536000, immutable"/);
 });
