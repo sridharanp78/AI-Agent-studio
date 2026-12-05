@@ -352,6 +352,18 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowSlackNode(node, context, inputItems, executionSignal) {
+  if (String(node.appOperation || "") !== "Send message") throw new Error("Slack workflow adapter currently supports Send message only.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Slack parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Slack parameters must be a JSON object.");
+  const message = typeof parameters.message === "string" ? parameters.message : typeof parameters.text === "string" ? parameters.text : "";
+  if (!message.trim()) throw new Error("Slack Send message requires a message field.");
+  const result = await runBuiltinTool({ toolName: "slack_webhook", toolInput: message }, context, inputItems, executionSignal);
+  return { ...result, detail: "Sent a message using the configured HTTPS Slack incoming webhook. The webhook's configured destination channel is used." };
+}
+
 function runWorkflowExtractFileNode(context, operation, parameters) {
   const binaryField = typeof parameters.binaryField === "string" && parameters.binaryField.trim() ? parameters.binaryField.trim().slice(0, 200) : "binary.data";
   const binary = valueAtPath(context, binaryField);
@@ -996,7 +1008,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Google Sheets","Gmail","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1023,6 +1035,8 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Slack") {
+      const result=await runWorkflowSlackNode(node,context,inputItems,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "Extract from File") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Extract from File parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Extract from File parameters must be a JSON object.");
