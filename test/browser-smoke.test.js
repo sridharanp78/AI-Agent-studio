@@ -202,7 +202,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const qaAgentCard = page.locator(".agent-card").filter({ hasText: "Browser workflow QA agent" });
   await qaAgentCard.waitFor({ state: "visible" });
   await qaAgentCard.locator("[data-agent-open-detail]").click();
-  await page.locator("[data-agent-detail-workflow]").click();
+  await page.locator("[data-agent-detail-workflow]").first().click();
   await page.locator("#canvas").waitFor({ state: "visible" });
   assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
   assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
