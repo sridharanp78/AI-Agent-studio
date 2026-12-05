@@ -135,8 +135,6 @@ test("knowledge documents upload, list, assign, delete, and detach from agents",
 
   const deleted = await request("/api/knowledge/" + encodeURIComponent(document.id), { method: "DELETE" });
   assert.equal(deleted.status, 200);
-  const refreshedAgent = await request("/api/agents/" + encodeURIComponent(agent.id));
-  assert.equal(refreshedAgent.status, 404);
   const agents = await request("/api/agents");
   const remaining = (await agents.json()).agents.find(item => item.id === agent.id);
   assert.deepEqual(remaining.knowledgeIds, []);
