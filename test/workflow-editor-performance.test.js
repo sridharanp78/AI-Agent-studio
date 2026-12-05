@@ -314,17 +314,24 @@ test("native workflow editor reports local-storage failures instead of silently 
   const helper = editorSource.slice(start, end);
   assert.match(helper, /catch\(e\)\{if\(CUR\)CUR\.updated=previousUpdated;console\.warn\("Native workflow local save failed",e\);setSaveStatus\("Browser storage full · save to server",true\);return false\}/);
   assert.match(helper, /setSaveStatus\("Saved locally",false\);return true/);
-  assert.match(helper, /var previousUpdated=CUR&&CUR\.updated[\s\S]*?if\(CUR\)CUR\.updated=previousUpdated/);
+  assert.match(helper, /if\(CUR\)CUR\.updated=Date\.now\(\)/);
 });
 
 test("native workflow editor prevents leaving with unsaved changes after a storage quota failure", () => {
   const start = editorSource.indexOf("function goHome()");
   const end = editorSource.indexOf("function createWf()", start);
   const handler = editorSource.slice(start, end);
-  assert.match(handler, /if\(!localSaved&&!\(CUR&&CUR\.serverSavedAt>=CUR\.updated\)\)\{alert\([\s\S]*?return\}/);
+  assert.match(handler, /if\(!localSaved&&!\(CUR&&CUR\.serverSavedSnapshot===JSON\.stringify\(CUR\.wf\)\)\)\{alert\([\s\S]*?return\}/);
 });
 
 test("successful server saves allow safe navigation when local browser storage is full", () => {
   assert.match(editorSource, /CUR\.serverSavedAt=CUR\.updated;setSaveStatus\("Saved to server",false\)/);
   assert.match(editorSource, /CUR&&CUR\.serverSavedAt>=CUR\.updated/);
+});
+
+
+test("native editor only treats the exact server-saved workflow snapshot as safe to leave", () => {
+  assert.match(editorSource, /CUR\.serverSavedSnapshot=JSON\.stringify\(CUR\.wf\)/);
+  assert.match(editorSource, /CUR\.serverSavedSnapshot===JSON\.stringify\(CUR\.wf\)/);
+  assert.doesNotMatch(editorSource, /serverSavedAt>=CUR\.updated/);
 });
