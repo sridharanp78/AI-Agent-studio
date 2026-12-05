@@ -272,3 +272,38 @@ test("Transform node creates a new context and rejects missing source fields and
   assert.throws(() => transform(original, { mappings: { missing: { from: "payload.unknown" } } }), /could not find source field/);
   assert.throws(() => transform(original, { mappings: { "__proto__.polluted": { value: true } } }), /field path is invalid/);
 });
+
+
+test("Date & Time format operation writes deterministic ISO output without mutating input", () => {
+  const helper = source.match(/function runWorkflowDateTimeNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Date & Time adapter should exist");
+  const valueAtPath = (object, path) => String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Date, Intl, Object, JSON, Number, Math, String, Error });
+  const input = { payload: { createdAt: "2026-01-02T03:04:05.000Z" } };
+  const result = run(input, "Format date", { dateField: "payload.createdAt", format: "iso", outputField: "payload.formatted" });
+  assert.equal(result.result, "2026-01-02T03:04:05.000Z");
+  assert.equal(result.context.payload.formatted, result.result);
+  assert.equal(input.payload.formatted, undefined);
+});
+
+test("Date & Time add operation validates amount and unit and supports negative offsets", () => {
+  const helper = source.match(/function runWorkflowDateTimeNode\([\s\S]*?\n\}/);
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Date, Intl, Object, JSON, Number, Math, String, Error });
+  const result = run({}, "Add time", { date: "2026-01-01T00:00:00.000Z", amount: -2, unit: "days" });
+  assert.equal(result.result, "2025-12-30T00:00:00.000Z");
+  assert.throws(() => run({}, "Add time", { amount: 1, unit: "centuries" }), /amount or unit is invalid/);
+  assert.throws(() => run({}, "Add time", { amount: 1000001, unit: "seconds" }), /amount or unit is invalid/);
+});
+
+test("Date & Time compare operation returns ordering and absolute difference", () => {
+  const helper = source.match(/function runWorkflowDateTimeNode\([\s\S]*?\n\}/);
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Date, Intl, Object, JSON, Number, Math, String, Error });
+  const result = run({}, "Compare dates", { dateA: "2026-01-02T00:00:00.000Z", dateB: "2026-01-01T00:00:00.000Z" });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { comparison: "later", differenceMs: 86400000, differenceSeconds: 86400 });
+  assert.throws(() => run({}, "Compare dates", { dateA: "not-a-date", dateB: "2026-01-01" }), /invalid date value/);
+});
