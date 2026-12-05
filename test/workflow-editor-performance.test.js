@@ -445,3 +445,9 @@ test("Google Docs inspector exposes only the implemented read-only Get document 
   assert.match(source, /'Google Docs':\['Get document'\]/);
   assert.match(source, /HTTP_REQUEST_TOKEN_DOCS_GOOGLEAPIS_COM with documents\.readonly scope/);
 });
+
+
+test("Google Contacts inspector exposes only supported read-only contact operations", () => {
+  assert.match(source, /'Google Contacts':\['Search contacts','Get contact'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_PEOPLE_GOOGLEAPIS_COM with contacts\.readonly scope/);
+});
