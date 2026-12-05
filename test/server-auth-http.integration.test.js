@@ -46,6 +46,7 @@ before(async () => {
   delete env.HTTP_REQUEST_TOKEN_API_GITHUB_COM;
   delete env.DISCORD_WEBHOOK_URL;
   delete env.TELEGRAM_BOT_TOKEN;
+  delete env.HTTP_REQUEST_TOKEN_API_NOTION_COM;
   serverProcess = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
     env,
@@ -215,6 +216,21 @@ test("workflow HTTP execution converts JSON to a file and extracts it again", as
   const result = await response.json();
   assert.equal(result.stepRecords[0].output.binary.data.fileName, "customer.json");
   assert.deepEqual(result.stepRecords[1].output.result, { customer: "Asha", active: true });
+});
+
+test("Notion workflow node fails clearly when its host allowlist is missing", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      nodes: [{ id: "notion", type: "Notion", appOperation: "Search pages", appParameters: JSON.stringify({ query: "customer" }) }],
+      links: [],
+      input: {}
+    })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Notion API host api.notion.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS." });
 });
 
 test("Telegram workflow node fails clearly when the backend bot token is missing", async () => {
