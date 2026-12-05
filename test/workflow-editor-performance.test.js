@@ -381,3 +381,10 @@ test("Microsoft Teams inspector exposes only supported Send message", () => {
   assert.match(source, /'Microsoft Teams':\['Send message'\]/);
   assert.match(source, /HTTP_REQUEST_TOKEN_TEAMS_GRAPH_MICROSOFT_COM with the delegated ChannelMessage\.Send scope/);
 });
+
+
+test("Slack inspector exposes only implemented Send message and Get channel history", () => {
+  assert.match(source, /'Slack':\['Send message','Get channel history'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_SLACK_COM with channels:history or groups:history scope/);
+  assert.doesNotMatch(source, /'Slack':\['Send message','Get channel history','Create channel'/);
+});
