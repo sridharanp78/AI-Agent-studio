@@ -129,11 +129,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth <= 700 && window.matchMedia("(max-width:700px)").matches);
+  const mobileMenu = await page.evaluate(() => {
+    const app = document.querySelector(".app");
+    document.getElementById("sidebarToggle")?.click();
+    return { viewport: window.innerWidth, mobileQuery: window.matchMedia("(max-width:700px)").matches, className: app?.className };
+  });
+  assert.match(mobileMenu.className, /mobile-nav-open/, "mobile hamburger should open the slide-out navigation: " + JSON.stringify(mobileMenu));
   const mobilePages = ["store", "workflows", "playground", "knowledge"];
-  for (let index = 0; index < mobilePages.length; index++) {
-    const pageName = mobilePages[index];
-    if (index > 0) await page.locator("#sidebarToggle").click();
-    await page.locator(".app.mobile-nav-open").waitFor({ state: "attached" });
+  for (const pageName of mobilePages) {
     await page.locator(`.nav button[data-page='${pageName}']`).click();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -143,6 +146,11 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }));
     assert.ok(dimensions.documentWidth <= dimensions.viewport + 2, `${pageName} overflows the mobile viewport: ${JSON.stringify(dimensions)}`);
     assert.ok(dimensions.viewScrollWidth <= dimensions.viewClientWidth + 2, `${pageName} content has horizontal overflow on mobile: ${JSON.stringify(dimensions)}`);
+    if (pageName !== mobilePages[mobilePages.length - 1]) {
+      await page.evaluate(() => document.getElementById("sidebarToggle")?.click());
+      const opened = await page.evaluate(() => document.querySelector(".app")?.classList.contains("mobile-nav-open"));
+      assert.ok(opened, "mobile navigation should reopen between page selections");
+    }
   }
 
   assert.deepEqual(pageErrors, [], "Studio navigation should not produce uncaught browser errors");
