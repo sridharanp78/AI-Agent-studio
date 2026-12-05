@@ -307,6 +307,66 @@ async function retrieveKnowledge(agent,question,state = db) {
   }).sort((a,b)=>b.score-a.score).slice(0,5);
   return scored.filter(x=>x.score>0).map(x=>({document:x.doc.name,text:x.chunk.text,score:Number(x.score.toFixed(4))}));
 }
+function setWorkflowValueAtPath(target, path, value) {
+  const keys = String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+  if (!keys.length || keys.some(key => ["__proto__", "prototype", "constructor"].includes(key))) throw new Error("Workflow data field path is invalid.");
+  let cursor = target;
+  for (let index = 0; index < keys.length - 1; index++) {
+    const key = keys[index], next = keys[index + 1];
+    if (!cursor[key] || typeof cursor[key] !== "object") cursor[key] = /^\d+$/.test(next) ? [] : {};
+    cursor = cursor[key];
+  }
+  cursor[keys[keys.length - 1]] = value;
+  return target;
+}
+function runWorkflowArrayOperation(type, context, parameters) {
+  const itemsField = typeof parameters.itemsField === "string" && parameters.itemsField.trim() ? parameters.itemsField.trim().slice(0, 200) : "payload.items";
+  const sourceItems = valueAtPath(context, itemsField);
+  if (!Array.isArray(sourceItems)) throw new Error(type + " requires an array at " + itemsField + ".");
+  if (sourceItems.length > 5000) throw new Error(type + " supports at most 5,000 items per execution.");
+  let items = sourceItems.slice(), detail = "";
+  if (type === "Limit") {
+    const limit = parameters.limit === undefined ? 10 : Number(parameters.limit);
+    if (!Number.isInteger(limit) || limit < 0 || limit > 1000) throw new Error("Limit node limit must be an integer between 0 and 1000.");
+    items = items.slice(0, limit);
+    detail = "Limited the input to " + items.length + " of " + sourceItems.length + " items.";
+  } else if (type === "Sort") {
+    const sortBy = typeof parameters.sortBy === "string" ? parameters.sortBy.trim().slice(0, 200) : "";
+    const order = String(parameters.order || "asc").toLowerCase();
+    if (!sortBy) throw new Error("Sort node requires a sortBy field path.");
+    if (!["asc", "desc"].includes(order)) throw new Error("Sort node order must be asc or desc.");
+    const compare = (left, right) => {
+      if (left == null && right == null) return 0;
+      if (left == null) return -1;
+      if (right == null) return 1;
+      if (typeof left === "number" && typeof right === "number") return left - right;
+      return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" });
+    };
+    items = items.map((item, index) => ({ item, index, key: valueAtPath(item, sortBy) }));
+    if (items.some(entry => entry.key === undefined)) throw new Error("Sort node could not find the sortBy field on every item.");
+    items.sort((left, right) => (compare(left.key, right.key) * (order === "desc" ? -1 : 1)) || left.index - right.index);
+    items = items.map(entry => entry.item);
+    detail = "Sorted " + items.length + " items by " + sortBy + " (" + order + ").";
+  } else if (type === "Remove Duplicates") {
+    const dedupeBy = typeof parameters.dedupeBy === "string" ? parameters.dedupeBy.trim().slice(0, 200) : "";
+    const seen = new Set();
+    items = items.filter(item => {
+      const value = dedupeBy ? valueAtPath(item, dedupeBy) : item;
+      if (dedupeBy && value === undefined) throw new Error("Remove Duplicates could not find the dedupeBy field on every item.");
+      const key = typeof value === "string" ? value : JSON.stringify(value);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    detail = "Removed " + (sourceItems.length - items.length) + " duplicate items.";
+  } else {
+    throw new Error("Unsupported workflow array operation.");
+  }
+  const nextContext = JSON.parse(JSON.stringify(context));
+  setWorkflowValueAtPath(nextContext, itemsField, items);
+  return { items, context: nextContext, detail };
+}
+
 function valueAtPath(obj, path) { return String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((v, key) => v == null ? undefined : v[key], obj); }
 function getContext(value) { return value && typeof value === "object" ? (value.context && typeof value.context === "object" ? value.context : value) : {}; }
 function testCondition(actual, operator, expected) {
@@ -768,7 +828,11 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
-    } else if (["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce","Sort","Limit","Aggregate","Split Out","Remove Duplicates","Transform","Loop"].includes(type)) {status="blocked";detail=type+" does not yet have a complete execution adapter. This node was not run; connect a supported node or wait for its adapter.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Sort","Limit","Remove Duplicates"].includes(type)) {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error(type+" node parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error(type+" node parameters must be a JSON object.");
+      const result=runWorkflowArrayOperation(type,context,parameters);output={...result.context,items:result.items,context:result.context};detail=result.detail;
+    } else if (["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce","Aggregate","Split Out","Transform","Loop"].includes(type)) {status="blocked";detail=type+" does not yet have a complete execution adapter. This node was not run; connect a supported node or wait for its adapter.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "No Operation") {output={...context,context};detail="Passed the input context through unchanged.";
     } else { output = await runBuiltinTool(node, context, inputItems, executionSignal); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
