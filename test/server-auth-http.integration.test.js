@@ -203,7 +203,7 @@ test("workflow HTTP execution converts JSON to a file and extracts it again", as
         { id: "extract", type: "Extract from File", appOperation: "Extract data", appParameters: JSON.stringify({ binaryField: "binary.data" }) }
       ],
       links: [{ from: "convert", to: "extract" }],
-      input: { payload: { customer: "Asha", active: true } }
+      input: { customer: "Asha", active: true }
     })
   });
   assert.equal(response.status, 200);
