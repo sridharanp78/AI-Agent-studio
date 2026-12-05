@@ -352,6 +352,53 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGoogleDocsNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  if (String(node.appOperation || "") !== "Get document") throw new Error("Google Docs workflow adapter currently supports Get document only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("docs.googleapis.com")) throw new Error("Google Docs API host docs.googleapis.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_DOCS_GOOGLEAPIS_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_DOCS_GOOGLEAPIS_COM is required for Google Docs. Use an OAuth access token with documents.readonly scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Google Docs parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Google Docs parameters must be a JSON object.");
+  const documentId = String(node.appResourceId || parameters.documentId || "").trim();
+  if (!/^[A-Za-z0-9_-]{10,200}$/.test(documentId)) throw new Error("Google Docs Get document requires a valid document ID.");
+  const endpoint = new URL("https://docs.googleapis.com/v1/documents/" + encodeURIComponent(documentId));
+  endpoint.searchParams.set("includeTabsContent", "true");
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Google Docs API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Google Docs API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Google Docs API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Google Docs API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.documentId !== documentId) throw new Error("Google Docs API returned an invalid document response.");
+  const textParts = [];
+  function collectText(value, depth = 0) {
+    if (depth > 40 || textParts.join("").length > 512 * 1024 || value === null || value === undefined) return;
+    if (Array.isArray(value)) { value.forEach(item => collectText(item, depth + 1)); return; }
+    if (typeof value !== "object") return;
+    if (value.textRun && typeof value.textRun.content === "string") textParts.push(value.textRun.content);
+    Object.keys(value).forEach(key => { if (key !== "textRun") collectText(value[key], depth + 1); });
+  }
+  if (Array.isArray(payload.tabs) && payload.tabs.length) collectText(payload.tabs);
+  else collectText(payload.body?.content || []);
+  const text = textParts.join("");
+  if (Buffer.byteLength(text, "utf8") > 512 * 1024) throw new Error("Google Docs extracted text exceeds the 512 KB limit.");
+  return { result: { documentId, title: typeof payload.title === "string" ? payload.title.slice(0, 500) : "", text }, context, detail: "Retrieved Google Docs document text using a host-scoped OAuth token and pinned HTTPS transport. The document is read-only." };
+}
+
 async function runWorkflowGoogleCalendarNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1757,6 +1804,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Google Docs") {
+      const result=await runWorkflowGoogleDocsNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Calendar") {
       const result=await runWorkflowGoogleCalendarNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Microsoft Teams") {
