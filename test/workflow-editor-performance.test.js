@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const editorSource = await readFile(new URL("../n8n-workflow-editor.html", import.meta.url), "utf8");
 
 test("node image discovery queries the current root instead of recursively calling itself", () => {
   assert.match(source, /const all=selector=>\[\.\.\.(?:(?!;)[\s\S])*\.\.\.scope\.querySelectorAll\(selector\)\]/);
@@ -394,4 +395,20 @@ test("Discord inspector exposes only implemented Send message and Get messages",
   assert.match(source, /'Discord':\['Send message','Get messages'\]/);
   assert.match(source, /HTTP_REQUEST_TOKEN_DISCORD_COM with View Channel and Read Message History permissions/);
   assert.doesNotMatch(source, /'Discord':\['Send message','Get messages','Create channel'/);
+});
+
+
+test("workflow editor supports right-click node edit, duplicate and delete actions", () => {
+  assert.match(editorSource, /st\.addEventListener\("contextmenu"/);
+  assert.match(editorSource, /data-wf-action="edit"/);
+  assert.match(editorSource, /data-wf-action="duplicate"/);
+  assert.match(editorSource, /data-wf-action="delete"/);
+  assert.match(editorSource, /function duplicateWorkflowNode\(name\)/);
+  assert.match(editorSource, /nw\.dataset\.nodeName=n\.name/);
+});
+
+test("right-clicking empty workflow canvas opens node search at the pointer position", () => {
+  assert.match(editorSource, /else\{\s*closeWorkflowContextMenu\(\);pend=null;hint\(\);addFrom=null;/);
+  assert.match(editorSource, /addAt=\[Math\.round\(\(\(e\.clientX-r\.left\+cv\.scrollLeft\)\/Z-OX-50\)\/8\)\*8/);
+  assert.match(editorSource, /else if\(addAt\)\{x=addAt\[0\];y=addAt\[1\];addAt=null\}/);
 });
