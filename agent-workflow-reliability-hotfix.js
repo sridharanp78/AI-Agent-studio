@@ -10,8 +10,9 @@
   activeWorkflowId=String(id);
   workflowLinks=Array.isArray(data.links)?data.links:[];
   workflowGroups=Array.isArray(data.groups)?data.groups:[];
-  localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
-  localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
+  window.__activeWorkflowData=data;
+  safeWorkflowStorageWrite(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
+  safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);
   const items=getWorkflowItems().filter(item=>String(item.id)!==activeWorkflowId);
   items.unshift({id:activeWorkflowId,...(agent?{agentId:String(agent.id)}:{}),name:name||'Untitled workflow',data,createdAt:now,updatedAt:now});
   safeStore(WORKFLOW_COLLECTION_KEY,items);
@@ -23,7 +24,9 @@
   const data={nodes:[],links:[],groups:[]};
   syncActiveWorkflow(data,id,(agent.name||'Agent')+' · New workflow',agent);
   selectedAgentId=String(agent.id);
-  launchN8nEditor(data,{kind:'agent',agentId:String(agent.id),workflowId:id,name:(agent.name||'Agent')+' · New workflow',returnPage:'agent-detail'});
+  render('workflows');
+  const name=document.getElementById('workflowName');if(name)name.value=(agent.name||'Agent')+' · New workflow';
+  toast('New agent workflow created in the Studio editor.');
  }
  function openAgentWorkflow(id,agent){
   const item=getWorkflowItems().find(x=>String(x.id)===String(id));
@@ -33,9 +36,12 @@
   activeWorkflowId=String(item.id);
   workflowLinks=Array.isArray(data.links)?data.links:[];
   workflowGroups=Array.isArray(data.groups)?data.groups:[];
-  localStorage.setItem(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
-  localStorage.setItem('ai-studio-active-workflow-id',activeWorkflowId);
-  launchN8nEditor(data,{kind:'agent',agentId:String(agent.id),workflowId:String(item.id),name:item.name||'Untitled workflow',returnPage:'agent-detail'});
+  window.__activeWorkflowData=data;
+  safeWorkflowStorageWrite(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
+  safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);
+  render('workflows');
+  const name=document.getElementById('workflowName');if(name)name.value=item.name||'Untitled workflow';
+  toast('Agent workflow opened in the Studio editor.');
  }
  async function removeAgentWorkflow(id,agent){
   if(!agent)return;
