@@ -352,6 +352,75 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGoogleCalendarNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  if (!["List events", "Get event"].includes(operation)) throw new Error("Google Calendar workflow adapter supports List events and Get event only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("www.googleapis.com")) throw new Error("Google Calendar API host www.googleapis.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_CALENDAR_GOOGLEAPIS_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_CALENDAR_GOOGLEAPIS_COM is required for Google Calendar operations. Use an OAuth access token with calendar.events.readonly scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Google Calendar parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Google Calendar parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  const calendarId = String(node.appResourceId || parameters.calendarId || "primary").trim();
+  if (!calendarId || calendarId.length > 200 || /[\r\n/]/.test(calendarId)) throw new Error("Google Calendar requires a valid calendar ID.");
+  const base = "https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(calendarId) + "/events";
+  const endpoint = new URL(base);
+  if (operation === "Get event") {
+    const eventId = String(parameters.eventId || "").trim();
+    if (!/^[A-Za-z0-9_-]{5,200}$/.test(eventId)) throw new Error("Google Calendar Get event requires a valid event ID.");
+    endpoint.pathname += "/" + encodeURIComponent(eventId);
+  } else {
+    const maxResults = parameters.maxResults === undefined ? 50 : Number(parameters.maxResults);
+    if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 250) throw new Error("Google Calendar maxResults must be between 1 and 250.");
+    endpoint.searchParams.set("maxResults", String(maxResults));
+    endpoint.searchParams.set("orderBy", "startTime");
+    endpoint.searchParams.set("singleEvents", "true");
+    const query = parameters.query === undefined ? "" : String(interpolate(parameters.query));
+    if (query.length > 500 || /[\r\n]/.test(query)) throw new Error("Google Calendar query must be under 500 characters and contain no line breaks.");
+    if (query.trim()) endpoint.searchParams.set("q", query);
+    for (const key of ["timeMin", "timeMax"]) {
+      if (parameters[key] !== undefined && parameters[key] !== "") {
+        const value = String(interpolate(parameters[key]));
+        if (value.length > 40 || Number.isNaN(Date.parse(value)) || !/[Tt]/.test(value)) throw new Error("Google Calendar " + key + " must be a valid RFC3339 date-time.");
+        endpoint.searchParams.set(key, value);
+      }
+    }
+    if (parameters.pageToken !== undefined && parameters.pageToken !== "") {
+      const pageToken = String(interpolate(parameters.pageToken));
+      if (pageToken.length > 2048 || /[\r\n]/.test(pageToken)) throw new Error("Google Calendar pageToken is invalid.");
+      endpoint.searchParams.set("pageToken", pageToken);
+    }
+  }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Google Calendar API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Google Calendar API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Google Calendar API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Google Calendar API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Google Calendar API returned an invalid response.");
+  const fields = ["id", "summary", "description", "start", "end", "status", "htmlLink", "location"];
+  const selectEvent = event => Object.fromEntries(fields.filter(key => event && event[key] !== undefined).map(key => [key, event[key]]));
+  const result = operation === "List events"
+    ? { items: Array.isArray(payload.items) ? payload.items.slice(0, 250).map(selectEvent) : [], nextPageToken: typeof payload.nextPageToken === "string" ? payload.nextPageToken : null, timeZone: typeof payload.timeZone === "string" ? payload.timeZone : null }
+    : selectEvent(payload);
+  if (operation === "Get event" && !result.id) throw new Error("Google Calendar API response did not include the requested event ID.");
+  return { result, context, detail: "Executed Google Calendar " + operation + " using a host-scoped OAuth token and pinned HTTPS transport. Calendar data is read-only." };
+}
+
 async function runWorkflowOutlookNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1521,7 +1590,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Teams","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1560,6 +1629,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Google Calendar") {
+      const result=await runWorkflowGoogleCalendarNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Microsoft Outlook") {
       const result=await runWorkflowOutlookNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Drive") {
