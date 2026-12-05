@@ -374,7 +374,8 @@ test("Extract from File reads in-memory UTF-8 text and JSON without disk access"
 
 test("Extract from File parses quoted CSV safely and rejects malformed or oversized binary data", () => {
   const helper = source.match(/function runWorkflowExtractFileNode\([\s\S]*?\n\}/);
-  const csvHelper = source.match(/function parseWorkflowCsv\([\s\S]*?\n\}/);\n  const parseCsv = runInNewContext("(" + csvHelper[0] + ")", { Error, Set });
+  const csvHelper = source.match(/function parseWorkflowCsv\([\s\S]*?\n\}/);
+  const parseCsv = runInNewContext("(" + csvHelper[0] + ")", { Error, Set });
   const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
   const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
   const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, JSON, String, Error, Object, Set, parseWorkflowCsv: parseCsv });
