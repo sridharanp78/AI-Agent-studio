@@ -352,6 +352,56 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowSalesforceNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  if (String(node.appOperation || "") !== "Query records") throw new Error("Salesforce workflow adapter currently supports Query records only.");
+  const token = env.SALESFORCE_ACCESS_TOKEN;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("SALESFORCE_ACCESS_TOKEN is required for Salesforce Query records. Use an OAuth access token with API read permissions.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Salesforce parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Salesforce parameters must be a JSON object.");
+  const query = String(interpolateMcpValue(parameters.query ?? parameters.filter ?? "", context)).trim();
+  if (!/^SELECT\b/i.test(query) || !/\bFROM\s+[A-Za-z][A-Za-z0-9_]*\b/i.test(query) || query.length > 4000 || /[;\r\n]/.test(query)) throw new Error("Salesforce Query records requires a single SELECT SOQL query under 4,000 characters.");
+  const instanceRaw = String(env.SALESFORCE_INSTANCE_URL || "").trim();
+  let instance;
+  try { instance = new URL(instanceRaw); } catch { throw new Error("SALESFORCE_INSTANCE_URL must be a valid Salesforce instance URL."); }
+  if (instance.protocol !== "https:" || !/^[a-z0-9.-]+\.salesforce\.com$/i.test(instance.hostname) || (instance.port && instance.port !== "443") || instance.username || instance.password || instance.pathname !== "/" || instance.search || instance.hash) throw new Error("SALESFORCE_INSTANCE_URL must be an HTTPS *.salesforce.com origin on port 443.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has(instance.hostname.toLowerCase())) throw new Error("Salesforce instance host must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const version = String(env.SALESFORCE_API_VERSION || "v60.0");
+  if (!/^v[0-9]{2,3}\.[0-9]$/.test(version)) throw new Error("SALESFORCE_API_VERSION must use a version such as v60.0.");
+  const endpoint = new URL("/services/data/" + version + "/query", instance.origin);
+  endpoint.searchParams.set("q", query);
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Salesforce instance host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Salesforce API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Salesforce API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Salesforce API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) || !Array.isArray(payload.records)) throw new Error("Salesforce API returned an invalid query response.");
+  return {
+    result: {
+      totalSize: Number.isInteger(payload.totalSize) ? payload.totalSize : payload.records.length,
+      done: payload.done === true,
+      records: payload.records.slice(0, 100),
+      nextRecordsUrl: typeof payload.nextRecordsUrl === "string" && /^\/services\/data\/v[0-9.]+\/query\/[A-Za-z0-9-]+$/.test(payload.nextRecordsUrl) ? payload.nextRecordsUrl : null
+    },
+    context,
+    detail: "Executed a read-only Salesforce SOQL query using a host-scoped OAuth token and pinned HTTPS transport."
+  };
+}
+
 async function runWorkflowHubSpotNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1888,7 +1938,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","Salesforce","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1927,6 +1977,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Salesforce") {
+      const result=await runWorkflowSalesforceNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "HubSpot") {
       const result=await runWorkflowHubSpotNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Contacts") {
