@@ -225,3 +225,16 @@ test("workflow execution deadline aborts a stalled AI provider request", async (
   assert.deepEqual(await response.json(), { error: "Workflow execution exceeded the configured time limit." });
   assert.ok(Date.now() - started < 5000, "workflow should stop promptly after its deadline");
 });
+
+
+test("workflow execution rejects results larger than 8 MB", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const nodes = Array.from({ length: 100 }, (_, index) => ({ id: `node-${index}`, type: "No Operation", title: `Node ${index}` }));
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ nodes, links: [], input: { payload: "x".repeat(19000) } })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Workflow result exceeds the 8 MB limit." });
+});
