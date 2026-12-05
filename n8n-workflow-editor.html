@@ -707,6 +707,11 @@ function ncl(){var q=$("ncs").value.toLowerCase(),h="",tot=0;
  $("ncl").innerHTML=h||'<div class="emp">No nodes found</div>'}
 $("ncs").oninput=ncl;$("ncx").onclick=closeNC;$("bAdd").onclick=function(){addFrom=null;openNC()};
 $("ncl").onclick=function(e){var b=e.target.closest(".it");if(b)addNode(b.dataset.t)};
+$("cv").addEventListener("contextmenu",function(e){
+ var node=e.target.closest&&e.target.closest(".nw");
+ if(node){var button=node.querySelector("button.n"),nodeId=button&&button.id.slice(2),found=S.nodes.filter(function(n){return n.id===nodeId})[0];if(found){e.preventDefault();sel={k:"n",n:found.name};openNDV(found.name);return}}
+ if(e.target===$("cv")||e.target===$("zs")||e.target===st||e.target===W){e.preventDefault();pend=null;hint();addFrom=null;openNC()}
+});
 /* data views */
 function rowsOf(items){return(items||[]).map(function(x){return x.json||{}})}
 function view(items){

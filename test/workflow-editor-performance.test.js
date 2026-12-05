@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const editorSource = await readFile(new URL("../n8n-workflow-editor.html", import.meta.url), "utf8");
 
 test("node image discovery queries the current root instead of recursively calling itself", () => {
   assert.match(source, /const all=selector=>\[\.\.\.(?:(?!;)[\s\S])*\.\.\.scope\.querySelectorAll\(selector\)\]/);
@@ -292,4 +293,16 @@ test("run history quota fallback only replaces run history and never removes wor
   const helper = source.slice(start, end);
   assert.match(helper, /localStorage\.removeItem\(WORKFLOW_RUNS_KEY\)/);
   assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)|localStorage\.removeItem\(WORKFLOW_STORAGE_KEY\)/);
+});
+
+
+test("workflow editor opens the selected node inspector on right click", () => {
+  assert.match(editorSource, /addEventListener\("contextmenu",function\(e\)/);
+  assert.match(editorSource, /e\.target\.closest&&e\.target\.closest\("\.nw"\)/);
+  assert.match(editorSource, /sel=\{k:"n",n:found\.name\};openNDV\(found\.name\)/);
+});
+
+test("workflow editor opens the searchable node library on empty-canvas right click", () => {
+  assert.match(editorSource, /e\.target===\$\("cv"\)\|\|e\.target===\$\("zs"\)\|\|e\.target===st\|\|e\.target===W/);
+  assert.match(editorSource, /pend=null;hint\(\);addFrom=null;openNC\(\)/);
 });
