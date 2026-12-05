@@ -322,7 +322,7 @@ function storeTemplateWorkflowData(template){
    const left=typeof n.left==='string'?n.left:(Number.isFinite(Number(pos[0]))?Number(pos[0])+'px':'10%');
    const top=typeof n.top==='string'?n.top:(Number.isFinite(Number(pos[1]))?Number(pos[1])+'px':'20%');
    const title=String(n.title||n.name||type);
-   const detail=String(n.detail||n.notes||n.description||('n8n node · '+rawType));
+   const detail=String(n.detail||n.notes||n.description||('Workflow step · '+rawType));
    const n8n=n.n8n||((rawType.includes('n8n-nodes-base.')||rawType.startsWith('@n8n/'))?{...n}:null);
    return {...n,id,type,title,detail,left,top,...(n8n?{n8n}:{})};
   });
