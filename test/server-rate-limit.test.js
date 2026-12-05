@@ -71,3 +71,12 @@ test("incomplete data transformation and loop nodes fail closed instead of repor
   assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Sort"/);
   assert.match(source, /This node was not run; connect a supported node or wait for its adapter/);
 });
+
+
+test("every visible catalog integration is accepted by the workflow type validator", () => {
+  for (const name of ["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce"]) assert.ok(source.includes(JSON.stringify(name)), "Missing workflow type: " + name);
+});
+
+test("AI model, memory, and agent tool nodes are recognized as attached components", () => {
+  assert.match(source, /const aiComponentTypes = \["AWS Bedrock Chat Model", "Conversation Memory", "Get Weather", "Get News"/);
+});
