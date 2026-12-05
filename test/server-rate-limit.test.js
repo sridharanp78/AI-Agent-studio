@@ -389,10 +389,9 @@ test("Extract from File parses quoted CSV safely and rejects malformed or oversi
 
 
 test("implemented workflow adapters are excluded from the fail-closed unsupported integration list", () => {
-  const end = source.indexOf('].includes(type)) {status="blocked"');
-  const start = source.lastIndexOf('else if ([', end);
-  assert.ok(start >= 0 && end > start, "blocked integration list should exist");
-  const blocked = source.slice(start, end);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  const blocked = blockedMatch[1];
   for (const type of ["HTTP Request", "Date & Time", "Crypto", "Convert to File", "Extract from File"]) assert.equal(blocked.includes('"' + type + '"'), false, type + " should dispatch to its implementation");
 });
 
@@ -401,10 +400,9 @@ test("Slack workflow node accepts only Send message and delegates to the pinned 
   assert.match(source, /async function runWorkflowSlackNode\(node, context, inputItems, executionSignal\)/);
   assert.match(source, /String\(node\.appOperation \|\| ""\) !== "Send message"/);
   assert.match(source, /runBuiltinTool\(\{ toolName: "slack_webhook", toolInput: message \}, context, inputItems, executionSignal\)/);
-  const end = source.indexOf('].includes(type)) {status="blocked"');
-  const start = source.lastIndexOf('else if ([', end);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(source.slice(start, end).includes('"Slack"'), false);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  assert.equal(blockedMatch[1].includes('"Slack"'), false);
 });
 
 
@@ -431,10 +429,9 @@ test("Discord workflow adapter validates the operation, message size, and pinned
   assert.match(source, /endpoint\.hostname !== "discord\.com"/);
   assert.match(source, /endpoint\.pathname\)/);
   assert.match(source, /requestPinned\(\{ url: endpoint\.toString\(\), hostname: endpoint\.hostname \}/);
-  const end = source.indexOf('].includes(type)) {status="blocked"');
-  const start = source.lastIndexOf('else if ([', end);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(source.slice(start, end).includes('"Discord"'), false);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  assert.equal(blockedMatch[1].includes('"Discord"'), false);
 });
 
 
