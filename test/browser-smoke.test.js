@@ -108,7 +108,6 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
-  await page.locator(".nav button[data-page='workflows']").click();
   await page.locator("[data-action='new-workflow']").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.locator(".workflow-settings-drawer").evaluate(element => { element.open = true; });
