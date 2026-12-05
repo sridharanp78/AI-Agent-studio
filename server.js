@@ -247,8 +247,7 @@ async function createEmbeddings(texts) {
   return embeddings;
 }
 async function extractKnowledgeText(name,mimeType,buffer) {
-  const ext=path.extname(name).toLowerCase();
-  if([".txt",".md",".csv",".json",".html",".htm",".xml"].includes(ext)||mimeType.startsWith("text/")){
+  const ext=path.extname(name).toLowerCase();  if([".txt",".md",".csv",".json",".html",".htm",".xml"].includes(ext)||mimeType.startsWith("text/")){
     let text=buffer.toString("utf8");
     if(ext===".html"||ext===".htm")text=text.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ");
     return text;
@@ -382,10 +381,9 @@ function isPublicAddress(address) {
       (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
       (p[0] === 169 && p[1] === 254) ||
       (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-      (p[0] === 192 && (p[1] === 0 || p[1] === 2 || p[1] === 168) ||
-        (p[0] === 192 && p[1] === 88 && p[2] === 99) ||
-        (p[0] === 198 && (p[1] === 18 || p[1] === 19 || p[1] === 51)) ||
-        (p[0] === 203 && p[1] === 0 && p[2] === 113));
+      (p[0] === 192 && ((p[1] === 0 && (p[2] === 0 || p[2] === 2)) || (p[1] === 88 && p[2] === 99) || p[1] === 168)) ||
+      (p[0] === 198 && ((p[1] === 18 || p[1] === 19) || (p[1] === 51 && p[2] === 100))) ||
+      (p[0] === 203 && p[1] === 0 && p[2] === 113));
   }
   if (family === 6) {
     const value = parseIPv6Address(address);
@@ -497,8 +495,7 @@ async function discoverMcpTools(server) {
 function safeCalculate(expression) {
   const tokens = String(expression || "").match(/\d+(?:\.\d+)?|[()+*/%-]|\s+/g);
   if (!tokens || tokens.join("").replace(/\s/g, "") !== String(expression || "").replace(/\s/g, "")) throw new Error("Calculator accepts only numbers and + - * / % parentheses.");
-  const clean = tokens.filter(t => !/^\s+$/.test(t)); let i = 0;
-  function atom() { const t = clean[i++]; if (t === "(") { const v = sum(); if (clean[i++] !== ")") throw new Error("Missing closing parenthesis."); return v; } if (t === "-") return -atom(); if (t === "+") return atom(); const n = Number(t); if (!Number.isFinite(n)) throw new Error("Invalid calculator expression."); return n; }
+  const clean = tokens.filter(t => !/^\s+$/.test(t)); let i = 0;  function atom() { const t = clean[i++]; if (t === "(") { const v = sum(); if (clean[i++] !== ")") throw new Error("Missing closing parenthesis."); return v; } if (t === "-") return -atom(); if (t === "+") return atom(); const n = Number(t); if (!Number.isFinite(n)) throw new Error("Invalid calculator expression."); return n; }
   function product() { let v = atom(); while (["*","/","%"].includes(clean[i])) { const op=clean[i++], b=atom(); if ((op==="/"||op==="%") && b===0) throw new Error("Division by zero."); v=op==="*" ? v*b : op==="/" ? v/b : v%b; } return v; }
   function sum() { let v=product(); while (["+","+ -"].includes(clean[i]) || clean[i]==="-") { const op=clean[i++], b=product(); v=op==="+"?v+b:v-b; } return v; }
   const value=sum(); if (i!==clean.length || !Number.isFinite(value)) throw new Error("Invalid or incomplete calculator expression."); return value;
@@ -747,8 +744,7 @@ async function handle(req, res) {
             "UPDATE app_state SET payload = $1::jsonb, updated_at = now() WHERE id = 1",
             [JSON.stringify(state)]
           );
-          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");
-          await client.query("COMMIT");
+          if (saved.rowCount !== 1) throw new Error("Application state row is unavailable.");          await client.query("COMMIT");
           // The committed snapshot is request-local; reads refresh from PostgreSQL.
         } catch (error) {
           try { await client.query("ROLLBACK"); } catch {}
@@ -997,8 +993,7 @@ async function handle(req, res) {
       const updatedAgent = applyAgentPatch(current);
       const nextDB = { ...db, agents: db.agents.map(item => item.id === agentId ? updatedAgent : item) };
       db = nextDB;
-      await saveDB();
-      return json(res, 200, { agent: updatedAgent });
+      await saveDB();      return json(res, 200, { agent: updatedAgent });
     }
     if (agentMatch && req.method === "DELETE") {
       const agentId = agentMatch[1];
