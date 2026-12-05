@@ -312,3 +312,8 @@ test("undo and redo move between distinct workflow snapshots", () => {
 test("new Wait nodes default to a one-second delay compatible with the execution limit", () => {
   assert.match(source, /'Wait':\{resource:'Delay',operation:'Wait duration',parameters:\{amount:1,unit:'seconds'\}\}/);
 });
+
+
+test("Wait node inspector documents the supported duration fields and maximum", () => {
+  assert.ok(source.includes("'Wait':'Pause for a configured duration. Advanced JSON accepts {\"amount\":1,\"unit\":\"seconds\"}; maximum 30 seconds.'"));
+});
