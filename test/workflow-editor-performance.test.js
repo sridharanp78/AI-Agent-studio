@@ -248,3 +248,12 @@ test("opening the native workflow editor handles a full browser cache safely", (
   assert.doesNotMatch(opener, /localStorage\.setItem\(/);
   assert.match(opener, /if\(!safeWorkflowStorageWrite[\s\S]*?return\}/);
 });
+
+
+test("the unified node library does not navigate away when a pending node cannot be saved", () => {
+  const start = source.indexOf("window.mountUnifiedNodeCatalog = function(page)");
+  const end = source.indexOf("function showWorkflowRenderFailure", start);
+  const mount = source.slice(start, end);
+  assert.match(mount, /if\(!safeWorkflowStorageWrite\('ai-studio-pending-agent-node',type\)\)[\s\S]*?return\}/);
+  assert.ok(mount.indexOf("if(!safeWorkflowStorageWrite('ai-studio-pending-agent-node',type))") < mount.indexOf("view.querySelector('[data-agent-detail-workflow]')?.click()"));
+});
