@@ -106,6 +106,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length > 0);
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
+  assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
