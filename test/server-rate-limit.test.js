@@ -245,3 +245,30 @@ test("Aggregate node collects values at runtime without mutating the source cont
   assert.equal(original.payload.all, undefined);
   assert.throws(() => aggregate([{ data: { context: {} } }], {}, { sourceField: "payload.missing" }), /sourceField on every incoming item/);
 });
+
+
+test("Transform node maps source fields and literal values into a nested output object", () => {
+  assert.match(source, /function runWorkflowTransformNode\(context, parameters\)/);
+  assert.match(source, /mapping\.from === "string"/);
+  assert.match(source, /Object\.hasOwn\(mapping, "value"\)/);
+  assert.match(source, /type === "Transform"/);
+  const blockedStart = source.indexOf('} else if (["AWS Bedrock Chat Model"');
+  const blockedEnd = source.indexOf('].includes(type)', blockedStart);
+  assert.ok(blockedStart >= 0 && blockedEnd > blockedStart);
+  assert.doesNotMatch(source.slice(blockedStart, blockedEnd), /"Transform"/);
+});
+
+test("Transform node creates a new context and rejects missing source fields and unsafe paths", () => {
+  const helperMatch = source.match(/function runWorkflowTransformNode\([\s\S]*?\n\}/);
+  assert.ok(helperMatch, "Transform helper should exist");
+  const valueAtPath = (object, path) => String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("Workflow data field path is invalid.");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const transform = runInNewContext("(" + helperMatch[0] + ")", { valueAtPath, setWorkflowValueAtPath });
+  const original = { payload: { email: "person@example.com", name: "Example" } };
+  const result = transform(original, { outputField: "payload.result", mappings: { contact: { from: "payload.email" }, state: { value: "ready" } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.transformed)), { contact: "person@example.com", state: "ready" });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.context.payload.result)), { contact: "person@example.com", state: "ready" });
+  assert.equal(original.payload.result, undefined);
+  assert.throws(() => transform(original, { mappings: { missing: { from: "payload.unknown" } } }), /could not find source field/);
+  assert.throws(() => transform(original, { mappings: { "__proto__.polluted": { value: true } } }), /field path is invalid/);
+});
