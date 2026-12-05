@@ -352,6 +352,75 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowAirtableNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("api.airtable.com")) throw new Error("Airtable API host api.airtable.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_API_AIRTABLE_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_API_AIRTABLE_COM is required for Airtable operations.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Airtable parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Airtable parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  let resource = String(node.appResourceId || "").trim();
+  let baseId = "", table = "";
+  if (resource.includes("/")) [baseId, table] = resource.split("/", 2);
+  else { baseId = String(parameters.baseId || "").trim(); table = String(parameters.table || "").trim(); }
+  if (!/^app[A-Za-z0-9]{8,}$/.test(baseId) || !table || table.length > 100 || /[\r\n]/.test(table)) throw new Error("Airtable requires a valid base ID and table name or ID.");
+  const tablePath = encodeURIComponent(table);
+  let method = "GET", resourcePath = "/v0/" + baseId + "/" + tablePath, body = null;
+  if (operation === "List records") {
+    const pageSize = parameters.pageSize === undefined ? 100 : Number(parameters.pageSize);
+    const maxRecords = parameters.maxRecords === undefined ? 100 : Number(parameters.maxRecords);
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100 || !Number.isInteger(maxRecords) || maxRecords < 1 || maxRecords > 1000) throw new Error("Airtable pageSize must be 1–100 and maxRecords must be 1–1,000.");
+  } else if (operation === "Get record") {
+    const recordId = String(parameters.recordId || "").trim();
+    if (!/^rec[A-Za-z0-9]{8,}$/.test(recordId)) throw new Error("Airtable Get record requires a valid record ID.");
+    resourcePath += "/" + recordId;
+  } else if (operation === "Create record" || operation === "Update record") {
+    const fields = interpolate(parameters.fields);
+    if (!fields || typeof fields !== "object" || Array.isArray(fields) || Object.keys(fields).length > 100) throw new Error("Airtable record fields must be an object with at most 100 entries.");
+    if (operation === "Create record") { method = "POST"; body = { records: [{ fields }] }; }
+    else {
+      const recordId = String(parameters.recordId || "").trim();
+      if (!/^rec[A-Za-z0-9]{8,}$/.test(recordId)) throw new Error("Airtable Update record requires a valid record ID.");
+      method = "PATCH"; body = { records: [{ id: recordId, fields }] };
+    }
+  } else if (operation === "Delete record") {
+    const recordId = String(parameters.recordId || "").trim();
+    if (!/^rec[A-Za-z0-9]{8,}$/.test(recordId)) throw new Error("Airtable Delete record requires a valid record ID.");
+    method = "DELETE"; resourcePath += "/" + recordId;
+  } else throw new Error("Airtable supports List records, Get record, Create record, Update record, and Delete record only.");
+  const endpoint = new URL("https://api.airtable.com" + resourcePath);
+  if (operation === "List records") {
+    endpoint.searchParams.set("pageSize", String(parameters.pageSize === undefined ? 100 : Number(parameters.pageSize)));
+    endpoint.searchParams.set("maxRecords", String(parameters.maxRecords === undefined ? 100 : Number(parameters.maxRecords)));
+    if (parameters.filterByFormula !== undefined) {
+      const formula = interpolate(parameters.filterByFormula);
+      if (typeof formula !== "string" || formula.length > 1000) throw new Error("Airtable filterByFormula must be text under 1,000 characters.");
+      endpoint.searchParams.set("filterByFormula", formula);
+    }
+  }
+  const headers = { accept: "application/json", "accept-encoding": "identity", authorization: "Bearer " + token };
+  let requestBody = null;
+  if (body) { requestBody = JSON.stringify(body); if (Buffer.byteLength(requestBody) > 1024 * 1024) throw new Error("Airtable request body exceeds the 1 MB limit."); headers["content-type"] = "application/json"; }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Airtable API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, method, headers, requestBody, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Airtable API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Airtable API returned HTTP " + response.statusCode + ".");
+  let result;
+  try { result = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Airtable API returned malformed JSON."); }
+  return { result, context, detail: "Executed Airtable " + operation + " using a host-scoped token and pinned HTTPS transport." };
+}
+
 async function runWorkflowGoogleSheetsNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1258,7 +1327,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Gmail","Airtable","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Gmail","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1285,6 +1354,8 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Airtable") {
+      const result=await runWorkflowAirtableNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Sheets") {
       const result=await runWorkflowGoogleSheetsNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Notion") {
