@@ -168,10 +168,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
   const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
-  const dragHandle = sourceNode.locator(".node-type");
+  const dragHandle = sourceNode.locator("b");
   const dragHandleBox = await dragHandle.boundingBox();
   const sourceBeforeDrag = await sourceNode.boundingBox();
-  assert.ok(dragHandleBox && sourceBeforeDrag, "new workflow node should have a measurable drag handle and canvas position");
+  const dragMarkup = await sourceNode.evaluate(node => ({
+    html: node.outerHTML.slice(0, 1200),
+    rect: node.getBoundingClientRect().toJSON(),
+    display: getComputedStyle(node).display,
+    pointerEvents: getComputedStyle(node).pointerEvents
+  }));
+  assert.ok(dragHandleBox && sourceBeforeDrag, "new workflow node should have a measurable title drag handle and canvas position: " + JSON.stringify(dragMarkup));
   await sourceNode.evaluate(node => {
     node.dataset.dragTestTrace = "";
     ["pointerdown", "pointermove", "pointerup", "lostpointercapture"].forEach(type => node.addEventListener(type, () => { node.dataset.dragTestTrace += type + ","; }));
@@ -187,7 +193,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     left: node.style.left,
     top: node.style.top,
     pointerEvents: getComputedStyle(node).pointerEvents,
-    handlePointerEvents: getComputedStyle(node.querySelector(".node-type")).pointerEvents
+    handlePointerEvents: getComputedStyle(node.querySelector("b")).pointerEvents
   }));
   const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
   assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics }));
