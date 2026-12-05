@@ -895,12 +895,54 @@ async function runWorkflowDiscordNode(node, context, executionSignal, dependenci
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
   const requestPinned = dependencies.request || requestPinnedMcp;
+  const requestApi = dependencies.requestApi || requestPinnedWorkflowHttp;
   const isPublic = dependencies.isPublicAddress || isPublicAddress;
-  if (String(node.appOperation || "") !== "Send message") throw new Error("Discord workflow adapter currently supports Send message only.");
   let parameters = {};
   try { parameters = JSON.parse(String(node.appParameters || "{}")); }
   catch { throw new Error("Discord parameters must be valid JSON."); }
   if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Discord parameters must be a JSON object.");
+  if (String(node.appOperation || "") === "Get messages") {
+    const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+    if (!allowedHosts.has("discord.com")) throw new Error("Discord API host discord.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+    const token = env.HTTP_REQUEST_TOKEN_DISCORD_COM;
+    if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_DISCORD_COM is required for Get messages. Use a bot token with View Channel and Read Message History permissions.");
+    const channelId = String(parameters.channelId || node.appResourceId || "").trim();
+    if (!/^[0-9]{17,20}$/.test(channelId)) throw new Error("Discord Get messages requires a valid channel ID.");
+    const limit = parameters.limit === undefined ? 50 : Number(parameters.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Discord message limit must be between 1 and 100.");
+    const endpoint = new URL("https://discord.com/api/v10/channels/" + channelId + "/messages");
+    endpoint.searchParams.set("limit", String(limit));
+    if (parameters.before !== undefined && parameters.before !== "") {
+      const before = String(interpolateMcpValue(parameters.before, context));
+      if (!/^[0-9]{17,20}$/.test(before)) throw new Error("Discord before cursor must be a valid message ID.");
+      endpoint.searchParams.set("before", before);
+    }
+    const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+    if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Discord API host resolved to a private or reserved address.");
+    executionSignal?.throwIfAborted();
+    const response = await requestApi(endpoint, addresses, "GET", {
+      accept: "application/json",
+      "accept-encoding": "identity",
+      authorization: "Bot " + token
+    }, null, executionSignal);
+    if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Discord API redirects are disabled.");
+    if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Discord API returned HTTP " + response.statusCode + ".");
+    let payload;
+    try { payload = response.body ? JSON.parse(response.body) : null; }
+    catch { throw new Error("Discord API returned malformed JSON."); }
+    if (!Array.isArray(payload)) throw new Error("Discord API returned an invalid message list.");
+    const messages = payload.slice(0, limit).map(message => ({
+      id: typeof message.id === "string" ? message.id : "",
+      content: typeof message.content === "string" ? message.content.slice(0, 2000) : "",
+      timestamp: typeof message.timestamp === "string" ? message.timestamp : "",
+      author: {
+        id: typeof message.author?.id === "string" ? message.author.id : "",
+        username: typeof message.author?.username === "string" ? message.author.username.slice(0, 100) : ""
+      }
+    }));
+    return { result: { messages }, context, detail: "Retrieved Discord channel messages using a bot token and pinned HTTPS transport." };
+  }
+  if (String(node.appOperation || "") !== "Send message") throw new Error("Discord workflow adapter supports Send message and Get messages only.");
   const message = interpolateMcpValue(typeof parameters.message === "string" ? parameters.message : typeof parameters.content === "string" ? parameters.content : "", context);
   if (typeof message !== "string" || !message.trim() || message.length > 2000) throw new Error("Discord Send message requires 1 to 2,000 characters of message content.");
   const configured = env.DISCORD_WEBHOOK_URL;

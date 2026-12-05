@@ -444,7 +444,7 @@ test("Discord webhook adapter sends interpolated content through pinned transpor
   assert.ok(helper, "Discord adapter should exist");
   let captured = null;
   const interpolate = (value, context) => String(value).replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "");
-  const run = runInNewContext("(" + helper[0] + ")", { URL, String, JSON, Error, interpolateMcpValue: interpolate, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedMcp: async (...args) => { captured = args; return { statusCode: 204, body: "" }; } });
+  const run = runInNewContext("(" + helper[0] + ")", { URL, String, JSON, Error, interpolateMcpValue: interpolate, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedMcp: async (...args) => { captured = args; return { statusCode: 204, body: "" }; }, requestPinnedWorkflowHttp: async () => { throw new Error("not used by webhook send"); } });
   const result = await run({ appOperation: "Send message", appParameters: JSON.stringify({ message: "Hello {{payload.customer}}" }) }, { payload: { customer: "Asha" } }, null, { env: { DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz" } });
   assert.equal(result.delivered, true);
   assert.equal(captured[0].hostname, "discord.com");
@@ -718,6 +718,32 @@ test("Slack Get channel history validates configuration and calls the pinned con
   assert.equal(captured[0].pathname, "/api/conversations.history");
   assert.equal(captured[2], "GET");
   assert.equal(captured[3].authorization, "Bearer xoxb-test-token");
+  assert.equal(captured[0].searchParams.get("limit"), "10");
+  assert.equal(captured[4], null);
+});
+
+
+test("Discord Get messages validates channel IDs and uses pinned bot-authenticated REST transport", async () => {
+  const helper = source.match(/async function runWorkflowDiscordNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Discord adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent, Number, Array, Object,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify([{ id: "12345678901234567", content: "Hello", timestamp: "2026-12-05T00:00:00Z", author: { id: "23456789012345678", username: "Asha" } }]) }; },
+    requestPinnedMcp: async () => ({ statusCode: 204, body: "" })
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "discord.com", HTTP_REQUEST_TOKEN_DISCORD_COM: "test-bot-token" };
+  await assert.rejects(() => run({ appOperation: "Get messages", appParameters: JSON.stringify({ channelId: "../bad" }) }, {}, null, { env }), /valid channel ID/);
+  await assert.rejects(() => run({ appOperation: "Get messages", appParameters: JSON.stringify({ channelId: "12345678901234567" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Get messages", appParameters: JSON.stringify({ channelId: "12345678901234567", limit: 10 }) }, {}, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { messages: [{ id: "12345678901234567", content: "Hello", timestamp: "2026-12-05T00:00:00Z", author: { id: "23456789012345678", username: "Asha" } }] });
+  assert.equal(captured[0].hostname, "discord.com");
+  assert.equal(captured[0].pathname, "/api/v10/channels/12345678901234567/messages");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bot test-bot-token");
   assert.equal(captured[0].searchParams.get("limit"), "10");
   assert.equal(captured[4], null);
 });
