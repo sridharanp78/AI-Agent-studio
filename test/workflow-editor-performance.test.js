@@ -317,3 +317,10 @@ test("new Wait nodes default to a one-second delay compatible with the execution
 test("Wait node inspector documents the supported duration fields and maximum", () => {
   assert.ok(source.includes("'Wait':'Pause for a configured duration. Advanced JSON accepts {\"amount\":1,\"unit\":\"seconds\"}; maximum 30 seconds.'"));
 });
+
+
+test("HTTP Request inspector requires HTTPS and explains its allowlist", () => {
+  assert.match(source, /parsed\.protocol!=='https:'/);
+  assert.match(source, /HTTP_REQUEST_ALLOWED_HOSTS/);
+  assert.match(source, /only supports HTTPS URLs on port 443/);
+});
