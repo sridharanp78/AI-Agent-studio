@@ -132,3 +132,30 @@ test("oversized JSON requests receive HTTP 413 and a bounded error response", as
   assert.equal(response.status, 413);
   assert.deepEqual(await response.json(), { error: "Request body exceeds the 8 MB limit." });
 });
+
+test("Basic authentication rejects independently incorrect usernames and passwords", async () => {
+  const cases = [
+    "wrong-user:pässword-🔐",
+    "integration-user:wrong-password",
+    "integration-user:pässword-🔐:extra",
+    ":pässword-🔐",
+    "integration-user:"
+  ];
+  for (const credentials of cases) {
+    const token = Buffer.from(credentials, "utf8").toString("base64");
+    const response = await fetch(`${baseUrl}/api/agents`, {
+      headers: { authorization: `Basic ${token}` }
+    });
+    assert.equal(response.status, 401, `credentials should be rejected: ${credentials}`);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+});
+
+test("Basic authentication rejects empty, wrong-scheme, and non-canonical authorization headers", async () => {
+  for (const authorization of ["", "Bearer abc", "Basic ", "Basic !!!", "basic dXNlcjpwYXNz"]) {
+    const response = await fetch(`${baseUrl}/api/agents`, {
+      headers: authorization ? { authorization } : {}
+    });
+    assert.equal(response.status, 401, `authorization should be rejected: ${authorization || "(missing)"}`);
+  }
+});
