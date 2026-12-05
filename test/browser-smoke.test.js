@@ -108,10 +108,74 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
+  await page.locator("[data-action='new-workflow']").click();
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.locator(".workflow-settings-drawer").evaluate(element => { element.open = true; });
+  await page.waitForTimeout(250);
   const nodesBefore = await page.locator("#canvas .node").count();
-  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
+  const newWorkflowState = await page.evaluate(async () => {
+    const parse = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
+    const script = [...document.scripts].find(item => item.src.includes("app-main.js"));
+    const scriptText = script ? await (await fetch(script.src)).text() : "";
+    return {
+      activeId: localStorage.getItem("ai-studio-active-workflow-id"),
+      itemIds: (window.__workflowItemsMemory || []).map(item => item?.id),
+      savedItems: (parse("ai-studio-workflows-v1") || []).map(item => ({ id: item.id, nodes: item.data?.nodes?.length || 0 })),
+      storedDataNodes: parse("ai-studio-workflow-v1")?.nodes?.length || 0,
+      activeDataNodes: window.__activeWorkflowData?.nodes?.length || 0,
+      canvasNodes: document.querySelectorAll("#canvas .node").length,
+      renderStage: window.__workflowRenderStage,
+      scriptUrl: script?.src,
+      scriptHasImmediateRestore: scriptText.includes("window.__workflowItemsMemory=items;workflowLinks=Array.isArray(data.links)?data.links:[]")
+    };
+  });
+  assert.equal(nodesBefore, 6, "new workflow should start from the six-node agent starter graph: " + JSON.stringify(newWorkflowState));
+
+  const coreNodeGroup = page.locator("#n8nNodeLibrary details").filter({ hasText: "Core nodes" });
+  await coreNodeGroup.evaluate(element => { element.open = true; });
+  const noOperationButton = coreNodeGroup.locator("button[data-node='No Operation']");
+  await noOperationButton.click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
-  assert.ok(await page.locator("#canvas .node").count() > nodesBefore, "node library should add a node to the canvas");
+  await noOperationButton.click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 2, "node library should add both nodes to the canvas");
+
+  const sourceNode = page.locator("#canvas .node").nth(nodesBefore);
+  const destinationNode = page.locator("#canvas .node").nth(nodesBefore + 1);
+  const originalBox = await sourceNode.boundingBox();
+  await page.mouse.move(originalBox.x + originalBox.width / 2, originalBox.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(originalBox.x + originalBox.width / 2 + 55, originalBox.y + 57, { steps: 6 });
+  await page.mouse.up();
+  const movedBox = await sourceNode.boundingBox();
+  assert.ok(Math.abs(movedBox.x - originalBox.x) > 20 || Math.abs(movedBox.y - originalBox.y) > 20, "workflow nodes should be draggable");
+
+  const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
+  await sourceNode.locator(".node-output-port").click();
+  await destinationNode.locator(".node-input-port").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .workflow-link-visible").length > previous, linksBefore);
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), linksBefore + 1, "output and input ports should create a workflow connection");
+
+  await destinationNode.click();
+  await page.locator("#deleteWorkflowNode").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous - 1, nodesBefore + 2);
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "delete node should remove the selected node");
+  await page.waitForFunction(() => document.getElementById("workflowSaveStatus")?.textContent.includes("Saved to backend"), null, { timeout: 15000 });
+
+  const workflowId = await page.evaluate(() => localStorage.getItem("ai-studio-active-workflow-id"));
+  assert.match(workflowId, /^wf-/);
+  const backendWorkflow = await page.evaluate(async id => {
+    const response = await fetch("/api/workflows/" + encodeURIComponent(id));
+    return { status: response.status, body: await response.json() };
+  }, workflowId);
+  assert.equal(backendWorkflow.status, 200, "edited workflow should be stored by the backend");
+  assert.equal(backendWorkflow.body.workflow.data.nodes.length, nodesBefore + 1);
+  assert.equal(backendWorkflow.body.workflow.data.links.length, linksBefore, "deleting a connected node should remove its edge");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.waitForFunction(expected => document.querySelectorAll("#canvas .node").length === expected, nodesBefore + 1, { timeout: 15000 });
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), linksBefore, "saved connections should restore after reloading the page");
 
   await page.locator(".nav button[data-page='playground']").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
