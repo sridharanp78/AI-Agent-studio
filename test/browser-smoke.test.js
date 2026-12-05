@@ -124,7 +124,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas .workflow-links .workflow-link-visible").first().waitFor({ state: "visible" });
   assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 1, "output-to-input interaction should create a visible workflow connection");
 
-  await page.locator("#canvas .workflow-link-hit").first().click({ force: true });
+  await page.locator("#canvas .workflow-link-hit").first().focus();
+  await page.locator("#canvas .workflow-link-hit").first().press("Enter");
   await page.locator("#removeWorkflowLink").click();
   await page.waitForFunction(() => document.querySelectorAll("#canvas .workflow-link-visible").length === 0);
   assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 0, "selected workflow connections should be removable");
