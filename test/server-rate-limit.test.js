@@ -775,3 +775,35 @@ test("Google Docs Get document validates ID and extracts bounded text via pinned
 test("Google Docs workflow node dispatches to its read-only document adapter", () => {
   assert.match(source, /else if \(type === "Google Docs"\) \{[\s\S]*?runWorkflowGoogleDocsNode/);
 });
+
+
+test("Google Contacts Search contacts and Get contact use pinned read-only People API requests", async () => {
+  const helper = source.match(/async function runWorkflowGoogleContactsNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Google Contacts adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, String, JSON, Set, Error, encodeURIComponent, Object, Array, Number,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; const payload = args[0].pathname.endsWith("searchContacts") ? { results: [{ person: { resourceName: "people/c123456789", names: [{ displayName: "Asha Rao" }], emailAddresses: [{ value: "asha@example.com" }] } }], nextPageToken: "next-page" } : { resourceName: "people/c123456789", names: [{ displayName: "Asha Rao" }] }; return { statusCode: 200, body: JSON.stringify(payload) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "people.googleapis.com", HTTP_REQUEST_TOKEN_PEOPLE_GOOGLEAPIS_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha", pageSize: 101 }) }, {}, null, { env }), /pageSize must be between 1 and 100/);
+  await assert.rejects(() => run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const search = await run({ appOperation: "Search contacts", appParameters: JSON.stringify({ query: "Asha", pageSize: 10 }) }, {}, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(search.result)), { results: [{ resourceName: "people/c123456789", names: [{ displayName: "Asha Rao", givenName: "", familyName: "" }], emailAddresses: [{ value: "asha@example.com" }], phoneNumbers: [], organizations: [] }], nextPageToken: "next-page" });
+  assert.equal(captured[0].hostname, "people.googleapis.com");
+  assert.equal(captured[0].pathname, "/v1/people:searchContacts");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  assert.equal(captured[0].searchParams.get("readMask"), "names,emailAddresses,phoneNumbers,organizations");
+  const get = await run({ appOperation: "Get contact", appResourceId: "people/c123456789" }, {}, null, { env });
+  assert.equal(get.result.resourceName, "people/c123456789");
+  assert.equal(captured[0].pathname, "/v1/people/c123456789");
+  await assert.rejects(() => run({ appOperation: "Get contact", appResourceId: "../private" }, {}, null, { env }), /valid people resource name/);
+});
+
+test("Google Contacts workflow node dispatches to its read-only adapter", () => {
+  assert.match(source, /else if \(type === "Google Contacts"\) \{[\s\S]*?runWorkflowGoogleContactsNode/);
+});
