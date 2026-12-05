@@ -266,3 +266,12 @@ test("Agent Store workflow opening keeps the selected graph in memory when brows
   assert.match(opener, /window\.__activeWorkflowData=data/);
   assert.ok(opener.indexOf("window.__activeWorkflowData=data") < opener.indexOf("render('workflows')"));
 });
+
+
+test("Agent Store workflow opening refreshes the in-memory workflow list before rendering", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /const updatedItems=existing\?[\s\S]*?window\.__workflowItemsMemory=updatedItems/);
+  assert.ok(opener.indexOf("window.__workflowItemsMemory=updatedItems") < opener.indexOf("render('workflows')"));
+});
