@@ -1139,6 +1139,7 @@ async function handle(req, res) {
     if (req.method === "POST" && pathname === "/api/workflows/run") {
       const executionDB = pgPool ? await loadDB() : db;
       const body = await readBody(req);
+      const workflowStartedAt = Date.now();
       try {
         const result = await executeWorkflow(body, executionDB);
         const { agentRunCounts: workflowAgentRunCounts = [], ...publicResult } = result;
@@ -1152,7 +1153,8 @@ async function handle(req, res) {
         });
         return json(res, publicResult.status === "blocked" ? 207 : 200, publicResult);
       } catch (error) {
-        return json(res, error?.name === "TimeoutError" ? 408 : 400, { error: error?.name === "TimeoutError" ? "Workflow execution exceeded the configured time limit." : error.message || "Workflow execution failed." });
+        const workflowTimedOut = error?.name === "TimeoutError" && Date.now() - workflowStartedAt >= WORKFLOW_EXECUTION_TIMEOUT_MS - 100;
+        return json(res, workflowTimedOut ? 408 : 400, { error: workflowTimedOut ? "Workflow execution exceeded the configured time limit." : error.message || "Workflow execution failed." });
       }
     }
     if (req.method === "GET" && pathname === "/api/workflows") {
