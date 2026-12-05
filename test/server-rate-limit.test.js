@@ -747,3 +747,31 @@ test("Discord Get messages validates channel IDs and uses pinned bot-authenticat
   assert.equal(captured[0].searchParams.get("limit"), "10");
   assert.equal(captured[4], null);
 });
+
+
+test("Google Docs Get document validates ID and extracts bounded text via pinned API transport", async () => {
+  const helper = source.match(/async function runWorkflowGoogleDocsNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Google Docs adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent, Object, Array,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ documentId: "document-123456", title: "Project Brief", body: { content: [{ paragraph: { elements: [{ textRun: { content: "Hello " } }, { textRun: { content: "Asha\\n" } }] } }] } }) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "docs.googleapis.com", HTTP_REQUEST_TOKEN_DOCS_GOOGLEAPIS_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Get document", appResourceId: "../bad" }, {}, null, { env }), /valid document ID/);
+  await assert.rejects(() => run({ appOperation: "Get document", appResourceId: "document-123456" }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Get document", appResourceId: "document-123456" }, {}, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { documentId: "document-123456", title: "Project Brief", text: "Hello Asha\\n" });
+  assert.equal(captured[0].hostname, "docs.googleapis.com");
+  assert.equal(captured[0].pathname, "/v1/documents/document-123456");
+  assert.equal(captured[0].searchParams.get("includeTabsContent"), "true");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  assert.equal(captured[4], null);
+});
+
+test("Google Docs workflow node dispatches to its read-only document adapter", () => {
+  assert.match(source, /else if \(type === "Google Docs"\) \{[\s\S]*?runWorkflowGoogleDocsNode/);
+});
