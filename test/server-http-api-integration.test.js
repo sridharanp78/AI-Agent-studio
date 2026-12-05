@@ -157,6 +157,34 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   });
   assert.equal(unsupportedNode.status, 400, "workflow execution rejects unsupported node types");
 
+  const knowledgeUpload = await request("/api/knowledge", {
+    method: "POST",
+    body: JSON.stringify({
+      name: "integration-notes.txt",
+      mimeType: "text/plain",
+      contentBase64: Buffer.from("Customer onboarding checklist and escalation policy.").toString("base64")
+    })
+  });
+  assert.equal(knowledgeUpload.status, 201, "knowledge API accepts supported text documents");
+  const uploadedDocument = (await json(knowledgeUpload)).document;
+  assert.ok(uploadedDocument.id);
+  const knowledgeList = await request("/api/knowledge");
+  assert.equal((await json(knowledgeList)).documents.length, 1);
+
+  const assignedAgent = await request("/api/agents/" + agent.id, {
+    method: "PATCH",
+    body: JSON.stringify({ knowledgeIds: [uploadedDocument.id] })
+  });
+  assert.equal(assignedAgent.status, 200);
+  assert.deepEqual((await json(assignedAgent)).agent.knowledgeIds, [uploadedDocument.id], "agents can be assigned uploaded knowledge");
+
+  const knowledgeDelete = await request("/api/knowledge/" + uploadedDocument.id, { method: "DELETE" });
+  assert.equal(knowledgeDelete.status, 200);
+  const remainingKnowledge = await request("/api/knowledge");
+  assert.equal((await json(remainingKnowledge)).documents.length, 0);
+  const agentAfterKnowledgeDelete = await request("/api/agents");
+  assert.deepEqual((await json(agentAfterKnowledgeDelete)).agents[0].knowledgeIds, [], "deleting a document clears agent references");
+
   await stopServer();
   await startServer();
 
