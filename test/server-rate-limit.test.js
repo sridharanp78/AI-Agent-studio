@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
+import { EventEmitter } from "node:events";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const appSource = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
@@ -104,4 +105,59 @@ test("all catalog node names normalize to a backend-supported workflow type", ()
 
 test("Agent execution details distinguish supported connected chat models from unattached Bedrock and tool components", () => {
   assert.match(source, /Connected OpenAI, Anthropic, and Google Gemini Chat Model components can select the provider and model; AWS Bedrock components and connected tools, memory, retrievers, parsers, and vector stores are not yet invoked/);
+});
+
+
+test("HTTP Request workflow adapter requires allowlisted public HTTPS and pins DNS", () => {
+  assert.match(source, /HTTP_REQUEST_ALLOWED_HOSTS/);
+  assert.match(source, /endpoint\.protocol!=="https:"/);
+  assert.match(source, /addresses\.some\(address=>!isPublicAddress\(address\.address\)\)/);
+  assert.match(source, /requestPinnedWorkflowHttp\(endpoint,addresses,method,headers,body,executionSignal\)/);
+  assert.match(source, /lookup\(lookupHostname, options, callback\)/);
+  assert.match(source, /HTTP Request redirects are disabled/);
+});
+
+test("HTTP Request rejects credential-bearing headers and bounds request and response sizes", () => {
+  assert.match(source, /"authorization","proxy-authorization"/);
+  assert.ok(source.includes('/(auth|token|secret|api[-_]?key)/i.test(name)'));
+  assert.match(source, /Object\.keys\(query\)\.length>50/);
+  assert.match(source, /endpoint\.href\.length>8192/);
+  assert.match(source, /Buffer\.byteLength\(body\)>1024\*1024/);
+  assert.match(source, /size > 1024 \* 1024/);
+  assert.match(source, /HTTP Request response exceeded the 1 MB limit/);
+});
+
+test("HTTP Request node is no longer treated as an unimplemented integration", () => {
+  const start = source.indexOf('} else if (type === "HTTP Request")');
+  const end = source.indexOf('} else if (["AWS Bedrock Chat Model"', start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(source.slice(end, end + 800), /"HTTP Request"/);
+});
+
+
+test("pinned HTTP transport uses only the prevalidated DNS addresses", async () => {
+  const match = source.match(/async function requestPinnedWorkflowHttp\([\s\S]*?\n\}/);
+  assert.ok(match, "pinned HTTP transport helper should exist");
+  let captured;
+  const fakeHttps = { request(url, options, onResponse) {
+    const request = new EventEmitter();
+    request.end = body => {
+      captured = { url, options, body };
+      const response = new EventEmitter();
+      response.statusCode = 200; response.headers = { "content-type": "application/json" }; response.complete = true;
+      onResponse(response);
+      queueMicrotask(() => { response.emit("data", Buffer.from('{"ok":true}')); response.emit("end"); });
+    };
+    request.destroy = error => request.emit("error", error);
+    return request;
+  } };
+  const transport = runInNewContext("(" + match[0] + ")", { https: fakeHttps, net: { isIP: () => 4 }, AbortSignal, Buffer });
+  const result = await transport(new URL("https://api.example.com/data"), [{ address: "93.184.216.34", family: 4 }], "POST", { "content-type": "application/json" }, '{"query":"test"}');
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body, '{"ok":true}');
+  assert.equal(captured.body, '{"query":"test"}');
+  assert.equal(captured.options.method, "POST");
+  const lookupResult = await new Promise((resolve, reject) => captured.options.lookup("api.example.com", { all: true }, (error, addresses) => error ? reject(error) : resolve(addresses)));
+  assert.deepEqual(JSON.parse(JSON.stringify(lookupResult)), [{ address: "93.184.216.34", family: 4 }]);
+  await assert.rejects(new Promise((resolve, reject) => captured.options.lookup("evil.example", { all: true }, error => error ? reject(error) : resolve())), /hostname changed/);
 });
