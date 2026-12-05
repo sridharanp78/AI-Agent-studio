@@ -218,3 +218,14 @@ test("drag adjacency indexing avoids allocating a Set for every connector", () =
   assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
   assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
 });
+
+
+test("workflow storage quota recovery evicts run history without deleting saved workflows", () => {
+  const start = source.indexOf("function safeWorkflowStorageWrite(");
+  const end = source.indexOf("let workflowLinks", start);
+  const helper = source.slice(start, end);
+  assert.match(helper, /error\?\.name==='QuotaExceededError'/);
+  assert.match(helper, /localStorage\.removeItem\('ai-studio-workflow-runs-v1'\)/);
+  assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)/);
+  assert.match(helper, /Saved workflows are preserved/);
+});
