@@ -116,7 +116,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length > 0, null, { timeout: 5000 });
   } catch (error) {
     const detail = await page.locator("#view").innerText().catch(() => "");
-    throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
+    const state = await page.evaluate(() => ({
+      stage: window.__workflowRenderStage,
+      hash: location.hash,
+      currentPage: typeof current === "undefined" ? "missing" : current,
+      toast: document.getElementById("toast")?.innerText || "",
+      childCount: document.getElementById("view")?.children.length || 0,
+      clickHandler: document.querySelector("[data-template-open-n8n]")?.onclick?.toString() || ""
+    }));
+    throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". State: " + JSON.stringify(state) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
   }
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
   assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
