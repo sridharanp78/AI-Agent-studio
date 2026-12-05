@@ -48,6 +48,7 @@ before(async () => {
   delete env.TELEGRAM_BOT_TOKEN;
   delete env.HTTP_REQUEST_TOKEN_API_NOTION_COM;
   delete env.HTTP_REQUEST_TOKEN_SHEETS_GOOGLEAPIS_COM;
+  delete env.HTTP_REQUEST_TOKEN_API_AIRTABLE_COM;
   serverProcess = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
     env,
@@ -217,6 +218,21 @@ test("workflow HTTP execution converts JSON to a file and extracts it again", as
   const result = await response.json();
   assert.equal(result.stepRecords[0].output.binary.data.fileName, "customer.json");
   assert.deepEqual(result.stepRecords[1].output.result, { customer: "Asha", active: true });
+});
+
+test("Airtable workflow node fails clearly when its host allowlist is missing", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      nodes: [{ id: "airtable", type: "Airtable", appResourceId: "app123456789/Table", appOperation: "List records" }],
+      links: [],
+      input: {}
+    })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Airtable API host api.airtable.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS." });
 });
 
 test("Google Sheets workflow node fails clearly when its host allowlist is missing", async () => {
