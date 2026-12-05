@@ -319,6 +319,55 @@ function setWorkflowValueAtPath(target, path, value) {
   cursor[keys[keys.length - 1]] = value;
   return target;
 }
+function runWorkflowDateTimeNode(context, operation, parameters) {
+  const readDate = (fieldName, literalName, fallbackNow = false) => {
+    const field = typeof parameters[fieldName] === "string" ? parameters[fieldName].trim().slice(0, 200) : "";
+    const raw = field ? valueAtPath(context, field) : parameters[literalName];
+    if (raw === undefined && fallbackNow) return new Date();
+    if (raw === undefined || raw === null || raw === "") throw new Error("Date & Time requires a valid " + (field || literalName) + ".");
+    const parsed = new Date(raw);
+    if (!Number.isFinite(parsed.getTime())) throw new Error("Date & Time received an invalid date value.");
+    return parsed;
+  };
+  const outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : operation === "Format date" ? "formattedDate" : operation === "Add time" ? "date" : "dateComparison";
+  const nextContext = JSON.parse(JSON.stringify(context));
+  if (operation === "Format date") {
+    const date = readDate("dateField", "date", true);
+    const format = String(parameters.format || "iso").toLowerCase();
+    let formatted;
+    if (format === "iso") formatted = date.toISOString();
+    else if (format === "locale") {
+      const locale = typeof parameters.locale === "string" && parameters.locale.trim() ? parameters.locale.trim().slice(0, 80) : "en-US";
+      const timeZone = typeof parameters.timeZone === "string" && parameters.timeZone.trim() ? parameters.timeZone.trim().slice(0, 80) : "UTC";
+      try { formatted = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium", timeZone }).format(date); }
+      catch { throw new Error("Date & Time received an invalid locale or time zone."); }
+    } else throw new Error("Date & Time format must be iso or locale.");
+    setWorkflowValueAtPath(nextContext, outputField, formatted);
+    return { context: nextContext, result: formatted, detail: "Formatted a date as " + format + " into " + outputField + "." };
+  }
+  if (operation === "Add time") {
+    const date = readDate("dateField", "date", true);
+    const amount = Number(parameters.amount === undefined ? 1 : parameters.amount);
+    const unit = String(parameters.unit || "hours").toLowerCase();
+    const multipliers = { milliseconds: 1, seconds: 1000, minutes: 60000, hours: 3600000, days: 86400000, weeks: 604800000 };
+    if (!Number.isFinite(amount) || Math.abs(amount) > 1000000 || !Object.hasOwn(multipliers, unit)) throw new Error("Date & Time amount or unit is invalid.");
+    const result = new Date(date.getTime() + amount * multipliers[unit]);
+    if (!Number.isFinite(result.getTime())) throw new Error("Date & Time result is outside the supported date range.");
+    const formatted = result.toISOString();
+    setWorkflowValueAtPath(nextContext, outputField, formatted);
+    return { context: nextContext, result: formatted, detail: "Added " + amount + " " + unit + " to the date." };
+  }
+  if (operation === "Compare dates") {
+    const first = readDate("dateAField", "dateA");
+    const second = readDate("dateBField", "dateB");
+    const differenceMs = first.getTime() - second.getTime();
+    const result = { comparison: differenceMs === 0 ? "equal" : differenceMs < 0 ? "earlier" : "later", differenceMs: Math.abs(differenceMs), differenceSeconds: Math.abs(differenceMs) / 1000 };
+    setWorkflowValueAtPath(nextContext, outputField, result);
+    return { context: nextContext, result, detail: "Compared two dates and wrote the result to " + outputField + "." };
+  }
+  throw new Error("Unsupported Date & Time operation: " + operation + ".");
+}
+
 function runWorkflowTransformNode(context, parameters) {
   const mappings = parameters.mappings;
   if (!mappings || typeof mappings !== "object" || Array.isArray(mappings) || Object.keys(mappings).length < 1 || Object.keys(mappings).length > 50) {
@@ -874,6 +923,10 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Date & Time") {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Date & Time parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Date & Time parameters must be a JSON object.");
+      const result=runWorkflowDateTimeNode(context,node.appOperation||"Format date",parameters);output={...result.context,result:result.result,context:result.context};detail=result.detail;
     } else if (type === "Transform") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Transform node parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Transform node parameters must be a JSON object.");
