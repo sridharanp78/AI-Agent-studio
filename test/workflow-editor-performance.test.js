@@ -275,3 +275,21 @@ test("Agent Store workflow opening refreshes the in-memory workflow list before 
   assert.match(opener, /const updatedItems=existing\?[\s\S]*?window\.__workflowItemsMemory=updatedItems/);
   assert.ok(opener.indexOf("window.__workflowItemsMemory=updatedItems") < opener.indexOf("render('workflows')"));
 });
+
+
+test("workflow run history stores bounded step previews instead of full execution payloads", () => {
+  assert.match(source, /function compactWorkflowHistoryValue\(value,maxChars=400\)/);
+  assert.match(source, /slice\(0,100\)\.map\(step=>/);
+  assert.match(source, /compactWorkflowHistoryValue\(step\.inputs\)/);
+  assert.match(source, /compactWorkflowHistoryValue\(step\.output\)/);
+  assert.match(source, /let bounded=runs\.slice\(0,20\),serialized=JSON\.stringify\(bounded\)/);
+  assert.match(source, /serialized\.length>2\*1024\*1024/);
+});
+
+test("run history quota fallback only replaces run history and never removes workflow data", () => {
+  const start = source.indexOf("function saveWorkflowRunHistory(");
+  const end = source.indexOf("function renderWorkflowRunHistory", start);
+  const helper = source.slice(start, end);
+  assert.match(helper, /localStorage\.removeItem\(WORKFLOW_RUNS_KEY\)/);
+  assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)|localStorage\.removeItem\(WORKFLOW_STORAGE_KEY\)/);
+});
