@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+const appSource = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 
 test("API rate-limit tracking has a hard upper bound on client IP entries", () => {
   assert.match(source, /const MAX_RATE_LIMIT_IPS = 10_000;/);
@@ -79,4 +80,23 @@ test("every visible catalog integration is accepted by the workflow type validat
 
 test("AI model, memory, and agent tool nodes are recognized as attached components", () => {
   assert.match(source, /const aiComponentTypes = \["AWS Bedrock Chat Model", "Conversation Memory", "Get Weather", "Get News"/);
+});
+
+
+test("all catalog node names normalize to a backend-supported workflow type", () => {
+  const validatorStart = source.indexOf("const aliases={");
+  const validatorEnd = source.indexOf("byId.set(id,normalized)", validatorStart);
+  assert.ok(validatorStart >= 0 && validatorEnd > validatorStart, "workflow type validator should exist");
+  const validator = source.slice(validatorStart, validatorEnd);
+  const aliases = new Map([...validator.matchAll(/"([^"]+)":"([^"]+)"/g)].map(match => [match[1], match[2]]));
+  const allowedMatch = validator.match(/if \(!\[([\s\S]*?)\]\.includes\(normalized\.type\)\)/);
+  assert.ok(allowedMatch, "backend allowed node type list should exist");
+  const allowed = new Set([...allowedMatch[1].matchAll(/"([^"]+)"/g)].map(match => match[1]));
+  const catalog = new Set();
+  for (const expression of [/data-node=["']([^"']+)["']/g, /data-shared-node-type=["']([^"']+)["']/g]) {
+    let match; while ((match = expression.exec(appSource))) catalog.add(match[1]);
+  }
+  assert.ok(catalog.size > 0, "catalog should expose workflow nodes");
+  const missing = [...catalog].filter(name => !allowed.has(aliases.get(name) || name));
+  assert.deepEqual(missing, [], "catalog node types missing from backend validator");
 });
