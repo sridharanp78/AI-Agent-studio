@@ -424,3 +424,15 @@ test("GitHub workflow adapter restricts host, token, repository path, and suppor
   assert.equal(captured[2], "POST");
   assert.deepEqual(JSON.parse(captured[4]), { title: "Workflow issue", body: "Created from Asha" });
 });
+
+
+test("Discord workflow adapter validates the operation, message size, and pinned webhook destination", () => {
+  assert.match(source, /async function runWorkflowDiscordNode\(node, context, executionSignal, dependencies = \{\}\)/);
+  assert.match(source, /endpoint\.hostname !== "discord\.com"/);
+  assert.match(source, /endpoint\.pathname\)/);
+  assert.match(source, /requestPinned\(\{ url: endpoint\.toString\(\), hostname: endpoint\.hostname \}/);
+  const start = source.indexOf('else if (["Google Sheets"');
+  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  assert.ok(start >= 0 && end > start);
+  assert.equal(source.slice(start, end).includes('"Discord"'), false);
+});
