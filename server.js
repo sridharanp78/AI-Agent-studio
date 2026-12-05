@@ -352,6 +352,70 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGoogleContactsNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  if (!["Search contacts", "Get contact"].includes(operation)) throw new Error("Google Contacts workflow adapter supports Search contacts and Get contact only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("people.googleapis.com")) throw new Error("Google People API host people.googleapis.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_PEOPLE_GOOGLEAPIS_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_PEOPLE_GOOGLEAPIS_COM is required for Google Contacts. Use an OAuth access token with contacts.readonly scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Google Contacts parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Google Contacts parameters must be a JSON object.");
+  const endpoint = operation === "Search contacts"
+    ? new URL("https://people.googleapis.com/v1/people:searchContacts")
+    : new URL("https://people.googleapis.com/v1/" + encodeURIComponent(String(node.appResourceId || parameters.resourceName || "").trim()).replace("%2F", "/"));
+  endpoint.searchParams.set("readMask", "names,emailAddresses,phoneNumbers,organizations");
+  if (operation === "Search contacts") {
+    const query = String(interpolateMcpValue(parameters.query ?? "", context)).trim();
+    if (!query || query.length > 200 || /[\r\n]/.test(query)) throw new Error("Google Contacts Search contacts requires a query under 200 characters.");
+    const pageSize = parameters.pageSize === undefined ? 50 : Number(parameters.pageSize);
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error("Google Contacts pageSize must be between 1 and 100.");
+    endpoint.searchParams.set("query", query);
+    endpoint.searchParams.set("pageSize", String(pageSize));
+    if (parameters.pageToken !== undefined && parameters.pageToken !== "") {
+      const pageToken = String(interpolateMcpValue(parameters.pageToken, context));
+      if (pageToken.length > 2048 || /[\r\n]/.test(pageToken)) throw new Error("Google Contacts pageToken is invalid.");
+      endpoint.searchParams.set("pageToken", pageToken);
+    }
+  } else {
+    const resourceName = String(node.appResourceId || parameters.resourceName || "").trim();
+    if (!/^people\/[A-Za-z0-9_-]{5,200}$/.test(resourceName)) throw new Error("Google Contacts Get contact requires a valid people resource name.");
+    endpoint.pathname = "/v1/" + resourceName;
+  }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Google People API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Google People API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Google People API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Google People API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Google People API returned an invalid response.");
+  const selectPerson = person => ({
+    resourceName: typeof person.resourceName === "string" ? person.resourceName : "",
+    names: Array.isArray(person.names) ? person.names.slice(0, 5).map(item => ({ displayName: String(item.displayName || "").slice(0, 200), givenName: String(item.givenName || "").slice(0, 100), familyName: String(item.familyName || "").slice(0, 100) })) : [],
+    emailAddresses: Array.isArray(person.emailAddresses) ? person.emailAddresses.slice(0, 10).map(item => ({ value: String(item.value || "").slice(0, 254) })) : [],
+    phoneNumbers: Array.isArray(person.phoneNumbers) ? person.phoneNumbers.slice(0, 10).map(item => ({ value: String(item.value || "").slice(0, 60) })) : [],
+    organizations: Array.isArray(person.organizations) ? person.organizations.slice(0, 5).map(item => ({ name: String(item.name || "").slice(0, 200), title: String(item.title || "").slice(0, 200) })) : []
+  });
+  const result = operation === "Search contacts"
+    ? { results: Array.isArray(payload.results) ? payload.results.slice(0, 100).map(item => selectPerson(item.person || {})) : [], nextPageToken: typeof payload.nextPageToken === "string" ? payload.nextPageToken : null }
+    : selectPerson(payload);
+  if (operation === "Get contact" && !result.resourceName) throw new Error("Google People API response did not include the requested contact resource name.");
+  return { result, context, detail: "Executed Google Contacts " + operation + " using a host-scoped OAuth token and pinned HTTPS transport. Contact data is read-only." };
+}
+
 async function runWorkflowGoogleDocsNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1804,6 +1868,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Google Contacts") {
+      const result=await runWorkflowGoogleContactsNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Docs") {
       const result=await runWorkflowGoogleDocsNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Calendar") {
