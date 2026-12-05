@@ -167,5 +167,5 @@ test("HTTP Request bearer tokens are read only from hostname-scoped backend envi
   assert.match(source, /tokenEnvName="HTTP_REQUEST_TOKEN_"\+endpoint\.hostname\.toUpperCase\(\)\.replace\(\/\[\^A-Z0-9\]\/g,"_"\)/);
   assert.match(source, /headers\.authorization="Bearer "\+bearerToken/);
   assert.match(source, /bearerToken\.length>4096/);
-  assert.match(source, /Never put tokens in workflow JSON/);
+  assert.match(appSource, /Never put tokens in workflow JSON/);
 });
