@@ -397,9 +397,10 @@ test("implemented workflow adapters are excluded from the fail-closed unsupporte
 });
 
 
-test("Slack workflow node accepts only Send message and delegates to the pinned webhook helper", () => {
-  assert.match(source, /async function runWorkflowSlackNode\(node, context, inputItems, executionSignal\)/);
-  assert.match(source, /String\(node\.appOperation \|\| ""\) !== "Send message"/);
+test("Slack workflow node supports Send message and Get channel history only", () => {
+  assert.match(source, /async function runWorkflowSlackNode\(node, context, inputItems, executionSignal, dependencies = \{\}\)/);
+  assert.match(source, /if \(operation === "Send message"\)/);
+  assert.match(source, /operation !== "Get channel history"/);
   assert.match(source, /runBuiltinTool\(\{ toolName: "slack_webhook", toolInput: message \}, context, inputItems, executionSignal\)/);
   const end = source.indexOf('].includes(type)) {status="blocked"');
   const start = source.lastIndexOf('else if ([', end);
@@ -693,4 +694,30 @@ test("Microsoft Teams Send message validates IDs and uses the pinned Graph chann
 
 test("Microsoft Teams workflow node dispatches to its Send message adapter", () => {
   assert.match(source, /else if \(type === "Microsoft Teams"\) \{[\s\S]*?runWorkflowTeamsNode/);
+});
+
+
+test("Slack Get channel history validates configuration and calls the pinned conversations.history endpoint", async () => {
+  const helper = source.match(/async function runWorkflowSlackNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Slack adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent, Number, Array, Object,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ ok: true, messages: [{ ts: "123.45", user: "U12345678", text: "Hello" }], response_metadata: { next_cursor: "next-page" } }) }; },
+    runBuiltinTool: async () => ({ delivered: true })
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "slack.com", HTTP_REQUEST_TOKEN_SLACK_COM: "xoxb-test-token" };
+  await assert.rejects(() => run({ appOperation: "Get channel history", appParameters: JSON.stringify({ channelId: "bad", limit: 10 }) }, {}, [], null, { env }), /valid conversation ID/);
+  await assert.rejects(() => run({ appOperation: "Get channel history", appParameters: JSON.stringify({ channelId: "C12345678" }) }, {}, [], null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Get channel history", appParameters: JSON.stringify({ channelId: "C12345678", limit: 10 }) }, {}, [], null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { messages: [{ ts: "123.45", user: "U12345678", text: "Hello" }], nextCursor: "next-page" });
+  assert.equal(captured[0].hostname, "slack.com");
+  assert.equal(captured[0].pathname, "/api/conversations.history");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bearer xoxb-test-token");
+  assert.equal(captured[0].searchParams.get("limit"), "10");
+  assert.equal(captured[4], null);
 });
