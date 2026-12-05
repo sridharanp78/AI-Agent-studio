@@ -467,3 +467,20 @@ test("Telegram adapter validates chat IDs and message limits and uses the pinned
   assert.equal(JSON.stringify(result).includes(token), false);
   await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ chatId: "bad id", message: "Hi" }) }, {}, null, { env: { TELEGRAM_BOT_TOKEN: token } }), /valid numeric chat ID/);
 });
+
+
+test("Notion adapter validates host, token, IDs, and operation-specific inputs", async () => {
+  const helper = source.match(/async function runWorkflowNotionNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Notion adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, Buffer, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ id: "page-id" }) }; } });
+  await assert.rejects(() => run({ appOperation: "Search pages" }, {}, null, { env: {} }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  await assert.rejects(() => run({ appOperation: "Search pages" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.notion.com" } }), /HTTP_REQUEST_TOKEN_API_NOTION_COM/);
+  await assert.rejects(() => run({ appOperation: "Get page", appResourceId: "../bad" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.notion.com", HTTP_REQUEST_TOKEN_API_NOTION_COM: "test-token" } }), /valid page, database, or block ID/);
+  const success = await run({ appOperation: "Create page", appParameters: JSON.stringify({ parentId: "12345678-1234-1234-1234-123456789012", properties: { Name: { title: [{ text: { content: "Asha" } }] } } }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.notion.com", HTTP_REQUEST_TOKEN_API_NOTION_COM: "test-token" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(success.result)), { id: "page-id" });
+  assert.equal(captured[0].hostname, "api.notion.com");
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[3]["notion-version"], "2022-06-28");
+  assert.equal(JSON.parse(captured[4]).parent.database_id, "12345678-1234-1234-1234-123456789012");
+});

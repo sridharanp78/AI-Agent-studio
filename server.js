@@ -352,6 +352,71 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowNotionNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("api.notion.com")) throw new Error("Notion API host api.notion.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_API_NOTION_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_API_NOTION_COM is required for Notion operations.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Notion parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Notion parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  const idValue = value => {
+    const id = String(interpolate(value) || "").trim();
+    if (!/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(id)) throw new Error("Notion requires a valid page, database, or block ID.");
+    return id;
+  };
+  let method = "GET", resourcePath = "", body = null;
+  if (operation === "Search pages") {
+    method = "POST"; resourcePath = "/v1/search";
+    const query = interpolate(parameters.query || "");
+    if (typeof query !== "string" || query.length > 200) throw new Error("Notion search query must be text under 200 characters.");
+    body = { query };
+  } else if (operation === "Get page") {
+    resourcePath = "/v1/pages/" + idValue(node.appResourceId || parameters.pageId);
+  } else if (operation === "Create page") {
+    const parentId = idValue(parameters.parentId);
+    const properties = interpolate(parameters.properties);
+    if (!properties || typeof properties !== "object" || Array.isArray(properties) || Object.keys(properties).length > 100) throw new Error("Notion Create page requires a properties object with at most 100 entries.");
+    method = "POST"; resourcePath = "/v1/pages"; body = { parent: { database_id: parentId }, properties };
+    if (parameters.children !== undefined) {
+      const children = interpolate(parameters.children);
+      if (!Array.isArray(children) || children.length > 100) throw new Error("Notion page children must be an array with at most 100 blocks.");
+      body.children = children;
+    }
+  } else if (operation === "Update page") {
+    const pageId = idValue(node.appResourceId || parameters.pageId);
+    const properties = interpolate(parameters.properties);
+    if (!properties || typeof properties !== "object" || Array.isArray(properties) || Object.keys(properties).length > 100) throw new Error("Notion Update page requires a properties object with at most 100 entries.");
+    method = "PATCH"; resourcePath = "/v1/pages/" + pageId; body = { properties };
+  } else if (operation === "Append block") {
+    const blockId = idValue(node.appResourceId || parameters.blockId);
+    const children = interpolate(parameters.children);
+    if (!Array.isArray(children) || !children.length || children.length > 100) throw new Error("Notion Append block requires 1 to 100 child blocks.");
+    method = "PATCH"; resourcePath = "/v1/blocks/" + blockId + "/children"; body = { children };
+  } else throw new Error("Notion supports Search pages, Get page, Create page, Update page, and Append block only.");
+  const endpoint = new URL("https://api.notion.com" + resourcePath);
+  const headers = { accept: "application/json", "accept-encoding": "identity", authorization: "Bearer " + token, "notion-version": "2022-06-28" };
+  let requestBody = null;
+  if (body) { requestBody = JSON.stringify(body); if (Buffer.byteLength(requestBody) > 1024 * 1024) throw new Error("Notion request body exceeds the 1 MB limit."); headers["content-type"] = "application/json"; }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Notion API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, method, headers, requestBody, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Notion API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Notion API returned HTTP " + response.statusCode + ".");
+  let result;
+  try { result = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Notion API returned malformed JSON."); }
+  return { result, context, detail: "Executed Notion " + operation + " using a host-scoped token and pinned HTTPS transport." };
+}
+
 async function runWorkflowTelegramNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1128,7 +1193,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Google Sheets","Gmail","Notion","Airtable","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Google Sheets","Gmail","Airtable","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1155,6 +1220,8 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Notion") {
+      const result=await runWorkflowNotionNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Telegram") {
       const result=await runWorkflowTelegramNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "Discord") {
