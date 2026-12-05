@@ -24,6 +24,34 @@ const MAX_RATE_LIMIT_IPS = 10_000;
 let rateRequestCount = 0;
 const staticResponseCache = new Map();
 
+async function readResponseTextLimited(response, maxBytes = 8 * 1024 * 1024) {
+  const chunks = [];
+  let size = 0;
+  if (response.body) {
+    for await (const chunk of response.body) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > maxBytes) {
+        throw new Error("Upstream response exceeded the allowed size limit.");
+      }
+      chunks.push(buffer);
+    }
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readJsonResponseLimited(response, maxBytes = 8 * 1024 * 1024) {
+  const text = await readResponseTextLimited(response, maxBytes);
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (error instanceof SyntaxError) return {};
+    throw error;
+  }
+}
+
+
 const pgPool = process.env.DATABASE_URL ? new Pool({
   connectionString: process.env.DATABASE_URL,
   max: Number(process.env.PG_POOL_MAX || 5),
@@ -241,7 +269,7 @@ async function createEmbeddings(texts) {
   for(let start=0;start<texts.length;start+=64){
     const batch=texts.slice(start,start+64);
     const response=await fetch(base+"/embeddings",{method:"POST",signal:AbortSignal.timeout(60000),headers:{authorization:"Bearer "+process.env.OPENAI_API_KEY,"content-type":"application/json"},body:JSON.stringify({model:process.env.OPENAI_EMBEDDING_MODEL||"text-embedding-3-small",input:batch})});
-    const data=await response.json().catch(()=>({}));
+    const data=await readJsonResponseLimited(response);
     if(!response.ok)throw new Error(data.error?.message||"Embedding provider request failed.");
     embeddings.push(...(data.data||[]).sort((a,b)=>a.index-b.index).map(x=>x.embedding));
   }
@@ -322,7 +350,7 @@ async function executeAgentNode(node, agent, input) {
     const apiKey = selectedCredentialKey || process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not configured on the backend.");
     const response = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: AbortSignal.timeout(45000), headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify({ model, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), system: instructions, messages: [{ role: "user", content: task }] }) });
-    const result = await response.json().catch(() => ({}));
+    const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "Anthropic request failed with status " + response.status);
     reply = (result.content || []).filter(part => part.type === "text").map(part => part.text).join("\n");
     usage = result.usage || null;
@@ -330,7 +358,7 @@ async function executeAgentNode(node, agent, input) {
     const apiKey = selectedCredentialKey || process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GOOGLE_GEMINI_API_KEY is not configured on the backend.");
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey), { method: "POST", signal: AbortSignal.timeout(45000), headers: { "content-type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: "user", parts: [{ text: task }] }], generationConfig: { temperature: 0.3, maxOutputTokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)) } }) });
-    const result = await response.json().catch(() => ({}));
+    const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "Google Gemini request failed with status " + response.status);
     reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
     usage = result.usageMetadata || null;
@@ -339,7 +367,7 @@ async function executeAgentNode(node, agent, input) {
     if (!apiKey) throw new Error("OPENAI_API_KEY is not configured on the backend.");
     const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
     const response = await fetch(base + "/chat/completions", { method: "POST", signal: AbortSignal.timeout(45000), headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" }, body: JSON.stringify({ model, temperature: 0.3, max_tokens: Math.min(32000, Math.max(1, Number(agent?.maxTokens) || 4096)), messages: [{ role: "system", content: instructions }, { role: "user", content: task }] }) });
-    const result = await response.json().catch(() => ({}));
+    const result = await readJsonResponseLimited(response);
     if (!response.ok) throw new Error(result.error?.message || "OpenAI-compatible provider request failed with status " + response.status);
     reply = result.choices?.[0]?.message?.content || "";
     usage = result.usage || null;
@@ -556,7 +584,7 @@ async function runBuiltinTool(node, context, inputItems) {
     const message = value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => { const found=valueAtPath(context,path); return found == null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found); });
     if (!message) throw new Error("Add message text to the Slack tool input.");
     const response = await fetch(endpoint, { method:"POST", redirect:"error", signal:AbortSignal.timeout(10000), headers:{"content-type":"application/json"}, body:JSON.stringify({text:message}) });
-    const responseText = await response.text();
+    const responseText = await readResponseTextLimited(response, 64 * 1024);
     if (!response.ok || responseText.trim() !== "ok") throw new Error("Slack webhook failed with HTTP " + response.status + ".");
     return { tool, delivered:true, message, context };
   }
@@ -1189,7 +1217,7 @@ async function handle(req, res) {
         const requestBody={model,temperature:0.7,messages:conversation};
         if(tools.length){requestBody.tools=tools;requestBody.tool_choice="auto";}
         const upstream=await fetch(base+"/chat/completions",{method:"POST",signal:AbortSignal.timeout(60000),headers:{authorization:"Bearer "+apiKey,"content-type":"application/json"},body:JSON.stringify(requestBody)});
-        const result=await upstream.json().catch(()=>({}));
+        const result=await readJsonResponseLimited(upstream);
         if(!upstream.ok)return json(res,upstream.status===429?429:502,{error:result.error?.message||"The AI provider request failed."});
         const assistant=result.choices?.[0]?.message;
         if(!assistant)return json(res,502,{error:"The AI provider returned an empty response."});
