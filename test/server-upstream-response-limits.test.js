@@ -30,6 +30,7 @@ test("bounded JSON reader parses JSON and rejects oversized payloads", async () 
   assert.deepEqual(await readJsonResponseLimited(responseWithBody(chunks('{"ok":', 'true}'))), { ok: true });
   await assert.rejects(readJsonResponseLimited(responseWithBody(chunks('{"payload":"too large"}')), 8), /exceeded the allowed size limit/);
 });
-test("bounded JSON reader treats an empty response as an empty object", async () => {
+test("bounded JSON reader treats empty and malformed responses as empty objects", async () => {
   assert.deepEqual(await readJsonResponseLimited(responseWithBody(null)), {});
+  assert.deepEqual(await readJsonResponseLimited(responseWithBody(chunks("not-json"))), {});
 });
