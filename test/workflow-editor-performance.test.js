@@ -307,3 +307,13 @@ test("undo and redo move between distinct workflow snapshots", () => {
   assert.match(source, /function undoWorkflowChange\(\)\{if\(workflowUndoStack\.length<2\)return;const current=workflowUndoStack\.pop\(\);workflowRedoStack\.push\(current\);applyWorkflowHistorySnapshot\(workflowUndoStack\[workflowUndoStack\.length-1\]\)/);
   assert.match(source, /function redoWorkflowChange\(\)\{if\(!workflowRedoStack\.length\)return;const snapshot=workflowRedoStack\.pop\(\);workflowUndoStack\.push\(snapshot\);applyWorkflowHistorySnapshot\(snapshot\)/);
 });
+
+
+test("new Wait nodes default to a one-second delay compatible with the execution limit", () => {
+  assert.match(source, /'Wait':\{resource:'Delay',operation:'Wait duration',parameters:\{amount:1,unit:'seconds'\}\}/);
+});
+
+
+test("Wait node inspector documents the supported duration fields and maximum", () => {
+  assert.ok(source.includes("'Wait':'Pause for a configured duration. Advanced JSON accepts {\"amount\":1,\"unit\":\"seconds\"}; maximum 30 seconds.'"));
+});
