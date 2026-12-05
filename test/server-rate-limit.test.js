@@ -169,3 +169,21 @@ test("HTTP Request bearer tokens are read only from hostname-scoped backend envi
   assert.match(source, /bearerToken\.length>4096/);
   assert.match(appSource, /Never put tokens in workflow JSON/);
 });
+
+
+test("workflow array nodes sort, limit, and deduplicate using bounded input arrays", () => {
+  assert.match(source, /function runWorkflowArrayOperation\(type, context, parameters\)/);
+  assert.match(source, /sourceItems\.length > 5000/);
+  assert.match(source, /type === "Limit"/);
+  assert.match(source, /type === "Sort"/);
+  assert.match(source, /type === "Remove Duplicates"/);
+  assert.match(source, /setWorkflowValueAtPath\(nextContext, itemsField, items\)/);
+  assert.match(source, /\["Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)/);
+});
+
+test("workflow array nodes reject prototype-polluting paths and invalid sort or limit settings", () => {
+  assert.match(source, /\["__proto__", "prototype", "constructor"\]\.includes\(key\)/);
+  assert.match(source, /limit < 0 \|\| limit > 1000/);
+  assert.match(source, /!\["asc", "desc"\]\.includes\(order\)/);
+  assert.match(source, /could not find the dedupeBy field on every item/);
+});
