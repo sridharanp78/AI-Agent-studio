@@ -347,8 +347,8 @@ test("Extract from File inspector describes supported formats and explicit PDF/D
 
 
 test("Agent Store Gmail nodes default to the implemented Send email operation", () => {
-  const integration = appSource.indexOf("['Gmail','Gmail Send email workflow nodes are available");
+  const integration = source.indexOf("['Gmail','Gmail Send email workflow nodes are available");
   assert.ok(integration >= 0);
-  assert.match(appSource, /'Gmail':\{resource:'Messages',operation:'Send email',parameters:/);
-  assert.doesNotMatch(appSource, /'Gmail':\{resource:'Messages',operation:template\.type==='Customer & Client Assistant'\?'Send email':'Get many emails'/);
+  assert.match(source, /'Gmail':\{resource:'Messages',operation:'Send email',parameters:/);
+  assert.doesNotMatch(source, /'Gmail':\{resource:'Messages',operation:template\.type==='Customer & Client Assistant'\?'Send email':'Get many emails'/);
 });
