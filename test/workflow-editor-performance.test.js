@@ -229,3 +229,12 @@ test("workflow storage quota recovery evicts run history without deleting saved 
   assert.doesNotMatch(helper, /localStorage\.removeItem\(WORKFLOW_COLLECTION_KEY\)/);
   assert.match(helper, /Saved workflows are preserved/);
 });
+
+
+test("opening an Agent Store workflow uses quota-safe storage for its active template key", () => {
+  const start = source.indexOf("function openStoreTemplateWorkflow(");
+  const end = source.indexOf("function storeExecutionContractMarkup", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /safeWorkflowStorageWrite\('ai-studio-active-store-template-key',activeStoreTemplateKey\)/);
+  assert.doesNotMatch(opener, /localStorage\.setItem\(/);
+});
