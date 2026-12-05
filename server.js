@@ -381,7 +381,8 @@ async function runWorkflowGitHubNode(node, context, executionSignal, dependencie
     const title = interpolate(parameters.title), prBody = interpolate(parameters.body || ""), head = String(interpolate(parameters.head) || "").trim(), base = String(interpolate(parameters.base) || "").trim();
     if (typeof title !== "string" || !title.trim() || title.length > 256) throw new Error("GitHub Create pull request requires a title of at most 256 characters.");
     if (typeof prBody !== "string" || prBody.length > 65536) throw new Error("GitHub pull request body must be text under 64 KB.");
-    if (!/^[A-Za-z0-9_.\/-]{1,200}$/.test(head) || !/^[A-Za-z0-9_.\/-]{1,200}$/.test(base)) throw new Error("GitHub pull request head and base branches are required.");
+    const validBranch = value => /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,199}$/.test(value) && !value.includes("..") && !value.includes("//") && !value.endsWith("/") && !value.endsWith(".") && !value.endsWith(".lock");
+    if (!validBranch(head) || !validBranch(base)) throw new Error("GitHub pull request head and base branches must be valid branch names.");
     method = "POST"; resourcePath += "/pulls"; body = { title: title.trim(), body: prBody, head, base };
   } else if (operation === "Get file") {
     const filePath = String(parameters.path || "").trim();
