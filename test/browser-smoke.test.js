@@ -105,7 +105,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const openWorkflowButton = page.locator("[data-template-open-n8n]");
   const openWorkflowDiagnostics = await openWorkflowButton.evaluate(button => ({
     handler: typeof button.onclick,
-    templateKey: localStorage.getItem("ai-studio-active-store-template-key"),
+    templateKey: typeof activeStoreTemplateKey === "undefined" ? "missing" : activeStoreTemplateKey,
+    lookupPresent: typeof INDUSTRY_TEMPLATE_LOOKUP !== "undefined" && !!INDUSTRY_TEMPLATE_LOOKUP[activeStoreTemplateKey],
     label: button.textContent.trim()
   }));
   assert.equal(openWorkflowDiagnostics.handler, "function", "Agent Store detail must wire its full-workflow action: " + JSON.stringify(openWorkflowDiagnostics));
