@@ -665,3 +665,32 @@ test("Google Calendar List events and Get event use bounded read-only pinned API
 test("Google Calendar workflow node dispatches to its read-only adapter", () => {
   assert.match(source, /else if \(type === "Google Calendar"\) \{[\s\S]*?runWorkflowGoogleCalendarNode/);
 });
+
+
+test("Microsoft Teams Send message validates IDs and uses the pinned Graph channel endpoint", async () => {
+  const helper = source.match(/async function runWorkflowTeamsNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Microsoft Teams adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 201, body: JSON.stringify({ id: "teams-message-123" }) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "graph.microsoft.com", HTTP_REQUEST_TOKEN_TEAMS_GRAPH_MICROSOFT_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ teamId: "../evil", channelId: "channel-123", message: "Hi" }) }, {}, null, { env }), /valid team ID/);
+  await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ teamId: "team-12345", channelId: "channel-123", message: "Hi" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Send message", appParameters: JSON.stringify({ teamId: "team-12345", channelId: "19:channel@thread.tacv2", message: "Hello {{payload.name}}" }) }, { payload: { name: "Asha" } }, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { delivered: true, messageId: "teams-message-123" });
+  assert.equal(captured[0].hostname, "graph.microsoft.com");
+  assert.match(captured[0].pathname, /\/v1\.0\/teams\/team-12345\/channels\/19%3Achannel%40thread\.tacv2\/messages$/);
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  assert.deepEqual(JSON.parse(captured[4]), { body: { contentType: "text", content: "Hello Asha" } });
+  assert.equal(captured[4].includes("test-oauth-token"), false);
+});
+
+test("Microsoft Teams workflow node dispatches to its Send message adapter", () => {
+  assert.match(source, /else if \(type === "Microsoft Teams"\) \{[\s\S]*?runWorkflowTeamsNode/);
+});
