@@ -100,3 +100,8 @@ test("all catalog node names normalize to a backend-supported workflow type", ()
   const missing = [...catalog].filter(name => !allowed.has(aliases.get(name) || name));
   assert.deepEqual(missing, [], "catalog node types missing from backend validator");
 });
+
+
+test("Agent execution details distinguish supported connected chat models from unattached Bedrock and tool components", () => {
+  assert.match(source, /Connected OpenAI, Anthropic, and Google Gemini Chat Model components can select the provider and model; AWS Bedrock components and connected tools, memory, retrievers, parsers, and vector stores are not yet invoked/);
+});
