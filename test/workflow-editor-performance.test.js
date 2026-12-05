@@ -422,3 +422,20 @@ test("native workflow editor retries quota failures by clearing only run history
   assert.match(editorSource, /Your current editor changes remain in this tab/);
   assert.match(editorSource, /var saved=safeEditorStorageWrite\("n8n-cold-mail-v5"/);
 });
+
+
+test("native workflow editor tracks bounded undo and redo snapshots", () => {
+  assert.match(editorSource, /function updateWorkflowHistoryButtons\(\)/);
+  assert.match(editorSource, /function undoWorkflow\(\)/);
+  assert.match(editorSource, /function redoWorkflow\(\)/);
+  assert.match(editorSource, /undoStack\.push\(lastWorkflowSnapshot\)/);
+  assert.match(editorSource, /redoStack\.push\(current\)/);
+  assert.match(editorSource, /historyLimit=50/);
+  assert.match(editorSource, /id="zu" aria-label="Undo"/);
+  assert.match(editorSource, /id="zy" aria-label="Redo"/);
+});
+
+test("native workflow editor supports Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y", () => {
+  assert.match(editorSource, /e\.key\.toLowerCase\(\)==="z"\)\{e\.preventDefault\(\);if\(e\.shiftKey\)redoWorkflow\(\);else undoWorkflow\(\)/);
+  assert.match(editorSource, /e\.key\.toLowerCase\(\)==="y"\)\{e\.preventDefault\(\);redoWorkflow\(\)/);
+});
