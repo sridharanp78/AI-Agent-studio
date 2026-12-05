@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const editorSource = await readFile(new URL("../n8n-workflow-editor.html", import.meta.url), "utf8");
 
 test("node image discovery queries the current root instead of recursively calling itself", () => {
   assert.match(source, /const all=selector=>\[\.\.\.(?:(?!;)[\s\S])*\.\.\.scope\.querySelectorAll\(selector\)\]/);
