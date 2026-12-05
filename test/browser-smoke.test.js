@@ -173,7 +173,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
-  await page.waitForFunction(expected => document.querySelectorAll("#canvas .node").length === expected, nodesBefore + 1);
+  try {
+    await page.waitForFunction(expected => document.querySelectorAll("#canvas .node").length === expected, nodesBefore + 1, { timeout: 5000 });
+  } catch (error) {
+    const restoreState = await page.evaluate(() => ({
+      href: location.href,
+      activeId: localStorage.getItem("ai-studio-active-workflow-id"),
+      savedNodeCount: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflow-v1") || "null")?.nodes?.length ?? null; } catch { return null; } })(),
+      collection: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => ({ id: item.id, nodes: item.data?.nodes?.length })); } catch { return null; } })(),
+      canvasNodeCount: document.querySelectorAll("#canvas .node").length,
+      stage: window.__workflowRenderStage
+    }));
+    throw new Error("Workflow did not restore after reload: " + JSON.stringify(restoreState) + ". Cause: " + error.message);
+  }
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "workflow edits should restore after a browser reload");
 
   await page.locator(".nav button[data-page='playground']").click();
