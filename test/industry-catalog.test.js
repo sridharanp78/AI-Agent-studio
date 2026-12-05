@@ -90,3 +90,23 @@ test("Agent Store actions open workflow blueprints and create agent drafts", () 
   assert.match(source, /view\.querySelectorAll\('\[data-oracle-create-agent\]'\)[\s\S]*?createOracleFusionAgentDraft/);
   assert.match(source, /activeStoreTemplateKey=card\.dataset\.storeTemplate;render\('store-agent-detail'\)/);
 });
+
+test("Agent Store search indexes blueprint text without constructing all 2,604 template objects", () => {
+  const start = source.indexOf("function ensureStoreTemplateSearchIndexes()");
+  const end = source.indexOf("function storeTemplateMatches", start);
+  const indexBuilder = source.slice(start, end);
+  assert.match(indexBuilder, /for\(const industry of LINKEDIN_INDUSTRIES\)/);
+  assert.match(indexBuilder, /INDUSTRY_TEMPLATE_TYPES\.map\(type=>industryTemplateSearchText\(industry,type\)\)/);
+  assert.doesNotMatch(indexBuilder, /ensureIndustryTemplateCatalog\(\)/);
+  assert.match(source, /function industryTemplateSearchText\(industry,type\)/);
+});
+
+test("free-text template search materializes only the first matching industry's six templates", () => {
+  const start = source.indexOf("function findIndustryTemplateForSearch(query)");
+  const end = source.indexOf("function storeTemplateMatches", start);
+  const finder = source.slice(start, end);
+  assert.match(finder, /for\(const industry of LINKEDIN_INDUSTRIES\)/);
+  assert.match(finder, /for\(const type of INDUSTRY_TEMPLATE_TYPES\)/);
+  assert.match(finder, /return ensureIndustryTemplatesFor\(industry\.id\)\.find\(item=>item\.type===type\.key\)/);
+  assert.doesNotMatch(source, /ensureIndustryTemplateCatalog\(\)\.find\(t=>storeTemplateMatches\(t,q\)\)/);
+});
