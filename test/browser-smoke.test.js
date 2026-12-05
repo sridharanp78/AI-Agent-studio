@@ -127,6 +127,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await page.locator("#view").waitFor({ state: "visible" });
   }
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const pageName of ["store", "workflows", "playground", "knowledge"]) {
+    await page.locator(`.nav button[data-page='${pageName}']`).click();
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      viewClientWidth: document.getElementById("view")?.clientWidth || 0,
+      viewScrollWidth: document.getElementById("view")?.scrollWidth || 0
+    }));
+    assert.ok(dimensions.documentWidth <= dimensions.viewport + 2, `${pageName} overflows the mobile viewport: ${JSON.stringify(dimensions)}`);
+    assert.ok(dimensions.viewScrollWidth <= dimensions.viewClientWidth + 2, `${pageName} content has horizontal overflow on mobile: ${JSON.stringify(dimensions)}`);
+  }
+
   assert.deepEqual(pageErrors, [], "Studio navigation should not produce uncaught browser errors");
   await context.close();
 });
