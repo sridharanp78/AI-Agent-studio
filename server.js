@@ -352,6 +352,77 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowGmailNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  if (String(node.appOperation || "") !== "Send email") throw new Error("Gmail workflow adapter currently supports Send email only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("gmail.googleapis.com")) throw new Error("Gmail API host gmail.googleapis.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_GMAIL_GOOGLEAPIS_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_GMAIL_GOOGLEAPIS_COM is required for Gmail Send email. Use an OAuth access token with the gmail.send scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("Gmail parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Gmail parameters must be a JSON object.");
+  const interpolate = value => interpolateMcpValue(value, context);
+  const parseRecipients = (value, field, required = false) => {
+    if (value === undefined || value === null || value === "") {
+      if (required) throw new Error("Gmail Send email requires at least one " + field + " recipient.");
+      return [];
+    }
+    const values = Array.isArray(value) ? value : String(value).split(",");
+    if (!values.length || values.length > 20) throw new Error("Gmail " + field + " supports at most 20 recipients.");
+    return values.map(entry => {
+      const address = String(interpolate(entry)).trim();
+      if (address.length > 254 || /[\r\n<>]/.test(address) || !/^[A-Z0-9.!#$%&'*+\/=?^_{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(address)) throw new Error("Gmail " + field + " contains an invalid email address.");
+      return address;
+    });
+  };
+  const to = parseRecipients(parameters.to, "To", true);
+  const cc = parseRecipients(parameters.cc, "Cc");
+  const subject = String(interpolate(parameters.subject ?? ""));
+  const message = String(interpolate(parameters.message ?? parameters.body ?? ""));
+  const replyTo = parameters.replyTo === undefined || parameters.replyTo === "" ? "" : parseRecipients(parameters.replyTo, "Reply-To", true).join(", ");
+  if (!subject.trim() || subject.length > 500 || /[\r\n]/.test(subject)) throw new Error("Gmail subject must contain 1–500 characters and cannot contain line breaks.");
+  if (!message.trim() || Buffer.byteLength(message, "utf8") > 512 * 1024) throw new Error("Gmail message must contain text and be no larger than 512 KB.");
+  const encodedSubject = "=?UTF-8?B?" + Buffer.from(subject, "utf8").toString("base64") + "?=";
+  const bodyBase64 = Buffer.from(message.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64").match(/.{1,76}/g)?.join("\r\n") || "";
+  const mime = [
+    "To: " + to.join(", "),
+    ...(cc.length ? ["Cc: " + cc.join(", ")] : []),
+    ...(replyTo ? ["Reply-To: " + replyTo] : []),
+    "Subject: " + encodedSubject,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    bodyBase64,
+    ""
+  ].join("\r\n");
+  const raw = Buffer.from(mime, "utf8").toString("base64url");
+  const requestBody = JSON.stringify({ raw });
+  if (Buffer.byteLength(requestBody) > 1024 * 1024) throw new Error("Gmail Send email request exceeds the 1 MB limit.");
+  const endpoint = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Gmail API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "POST", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token,
+    "content-type": "application/json"
+  }, requestBody, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Gmail API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Gmail API returned HTTP " + response.statusCode + ".");
+  let result;
+  try { result = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Gmail API returned malformed JSON."); }
+  if (!result || typeof result.id !== "string" || !result.id) throw new Error("Gmail API response did not include a sent message ID.");
+  return { result: { id: result.id, threadId: typeof result.threadId === "string" ? result.threadId : null, labelIds: Array.isArray(result.labelIds) ? result.labelIds.slice(0, 20) : [] }, context, detail: "Sent a Gmail message through the Gmail API using a host-scoped OAuth token and pinned HTTPS transport." };
+}
+
 async function runWorkflowAirtableNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1327,7 +1398,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Gmail","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1366,6 +1437,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "Gmail") {
+      const result=await runWorkflowGmailNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Slack") {
       const result=await runWorkflowSlackNode(node,context,inputItems,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "Extract from File") {
