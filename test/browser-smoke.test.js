@@ -201,6 +201,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#deleteWorkflowNode").click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous - 1, nodesBefore + 2);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "selected workflow nodes should be deletable");
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+  const backendWorkflow = await page.evaluate(async () => {
+    const id = localStorage.getItem("ai-studio-active-workflow-id");
+    const response = await fetch("/api/workflows/" + encodeURIComponent(id));
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(backendWorkflow.status, 200, "workflow edits should be saved to the canonical backend record");
+  assert.equal(backendWorkflow.body.workflow.nodes.length, nodesBefore + 1, "backend should persist the edited node list");
+  assert.equal(backendWorkflow.body.workflow.links.length, linksBefore, "backend should persist the edited connection list");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
