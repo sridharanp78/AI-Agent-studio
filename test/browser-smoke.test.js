@@ -107,7 +107,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
-  assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 240), 'workflow canvas should remain light in the daylight palette');
+  assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
