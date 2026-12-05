@@ -30,8 +30,15 @@ test("Wait workflow nodes use a bounded configurable duration and honor executio
   assert.match(source, /function waitForWorkflowDelay\(durationMs, signal\)/);
   assert.match(source, /signal\?\.addEventListener\("abort", onAbort, \{ once: true \}\)/);
   assert.match(source, /signal\?\.removeEventListener\("abort", onAbort\)/);
-  assert.match(source, /const durationMs=parameters\.durationMs===undefined\?1000:Number\(parameters\.durationMs\)/);
+  assert.match(source, /parameters.durationMs!==undefined/);
   assert.match(source, /durationMs<0\|\|durationMs>30000/);
   assert.match(source, /await waitForWorkflowDelay\(durationMs,executionSignal\)/);
   assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Wait"/);
+});
+
+
+test("Wait node supports the editor's amount and unit settings without exceeding the execution budget", () => {
+  assert.match(source, /unit=String\(parameters\.unit\|\|"seconds"\)\.toLowerCase\(\)/);
+  assert.match(source, /minutes:60000/);
+  assert.match(source, /durationMs>30000/);
 });
