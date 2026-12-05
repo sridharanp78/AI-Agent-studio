@@ -1,4 +1,5 @@
 import http from "node:http";
+import https from "node:https";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -417,23 +418,64 @@ function getMcpConfig() {
     return { name, url: url.toString(), hostname: url.hostname.toLowerCase(), tokenEnv, allowedTools: Array.isArray(item.allowedTools) ? item.allowedTools.filter(x => typeof x === "string").slice(0,50) : [] };
   });
 }
+async function requestPinnedMcp(server, addresses, headers, body) {
+  const pinned = addresses.map(item => ({ address: item.address, family: item.family || net.isIP(item.address) }));
+  if (!pinned.length) throw new Error("MCP host did not resolve to an address.");
+  return new Promise((resolve, reject) => {
+    let request;
+    try {
+      request = https.request(server.url, {
+        method: "POST",
+        headers,
+        signal: AbortSignal.timeout(12000),
+        lookup(hostname, options, callback) {
+          if (hostname.toLowerCase() !== server.hostname) return callback(new Error("MCP hostname changed during request."));
+          if (options?.all) return callback(null, pinned);
+          callback(null, pinned[0].address, pinned[0].family);
+        }
+      }, response => {
+        const chunks = [];
+        let size = 0;
+        response.on("data", chunk => {
+          size += chunk.length;
+          if (size > 1024 * 1024) {
+            request.destroy(new Error("MCP response exceeds the 1 MB limit."));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on("end", () => resolve({
+          statusCode: response.statusCode || 0,
+          headers: response.headers || {},
+          body: Buffer.concat(chunks).toString("utf8")
+        }));
+        response.on("error", reject);
+      });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    request.on("error", reject);
+    request.end(body);
+  });
+}
 async function mcpRequest(server, message, sessionId = "") {
   const addresses = await lookup(server.hostname, { all: true, verbatim: true });
   if (!addresses.length || addresses.some(a => !isPublicAddress(a.address))) throw new Error("MCP host resolved to a private or reserved address.");
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (server.tokenEnv && process.env[server.tokenEnv]) headers.authorization = "Bearer " + process.env[server.tokenEnv];
   if (sessionId) headers["mcp-session-id"] = sessionId;
-  const response = await fetch(server.url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), headers, body: JSON.stringify(message) });
-  if (!response.ok) throw new Error("MCP server returned HTTP " + response.status + ".");
-  const contentType = response.headers.get("content-type") || "";
-  const textBody = await response.text();
+  const response = await requestPinnedMcp(server, addresses, headers, JSON.stringify(message));
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("MCP server returned HTTP " + response.statusCode + ".");
+  const contentType = response.headers["content-type"] || "";
+  const textBody = response.body;
   let payload;
   if (contentType.includes("text/event-stream")) {
     const data = textBody.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).filter(Boolean);
     payload = data.length ? JSON.parse(data[data.length - 1]) : {};
   } else payload = textBody ? JSON.parse(textBody) : {};
   if (payload.error) throw new Error(payload.error.message || "MCP JSON-RPC error.");
-  return { payload, sessionId: response.headers.get("mcp-session-id") || sessionId };
+  return { payload, sessionId: response.headers["mcp-session-id"] || sessionId };
 }
 function interpolateMcpValue(value, context) {
   if (typeof value === "string") return value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => { const found=valueAtPath(context,path); return found == null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found); });
