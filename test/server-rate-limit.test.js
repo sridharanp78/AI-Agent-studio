@@ -68,7 +68,8 @@ test("Wait node delay rejects promptly when the workflow is cancelled", async ()
 
 
 test("incomplete data transformation and loop nodes fail closed instead of reporting success", () => {
-  assert.match(source, /"Sort","Limit","Aggregate","Split Out","Remove Duplicates","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
+  assert.match(source, /"Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
+  assert.match(source, /\["Sort","Limit","Remove Duplicates"\]\.includes\(type\)/);
   assert.match(source, /type === "No Operation"\)\s*\{output=\{\.\.\.context,context\}/);
   assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Sort"/);
   assert.match(source, /This node was not run; connect a supported node or wait for its adapter/);
@@ -168,4 +169,52 @@ test("HTTP Request bearer tokens are read only from hostname-scoped backend envi
   assert.match(source, /headers\.authorization="Bearer "\+bearerToken/);
   assert.match(source, /bearerToken\.length>4096/);
   assert.match(appSource, /Never put tokens in workflow JSON/);
+});
+
+
+test("workflow array nodes sort, limit, and deduplicate using bounded input arrays", () => {
+  assert.match(source, /function runWorkflowArrayOperation\(type, context, parameters\)/);
+  assert.match(source, /sourceItems\.length > 5000/);
+  assert.match(source, /type === "Limit"/);
+  assert.match(source, /type === "Sort"/);
+  assert.match(source, /type === "Remove Duplicates"/);
+  assert.match(source, /setWorkflowValueAtPath\(nextContext, itemsField, items\)/);
+  assert.match(source, /"Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)/);
+});
+
+test("workflow array nodes reject prototype-polluting paths and invalid sort or limit settings", () => {
+  assert.match(source, /\["__proto__", "prototype", "constructor"\]\.includes\(key\)/);
+  assert.match(source, /limit < 0 \|\| limit > 1000/);
+  assert.match(source, /!\["asc", "desc"\]\.includes\(order\)/);
+  assert.match(source, /could not find the dedupeBy field on every item/);
+});
+
+
+test("workflow array operations sort stably, limit items, and deduplicate by key", () => {
+  const setMatch = source.match(/function setWorkflowValueAtPath\([\s\S]*?\n\}/);
+  const operationMatch = source.match(/function runWorkflowArrayOperation\([\s\S]*?\n\}/);
+  assert.ok(setMatch && operationMatch, "workflow array helpers should exist");
+  const valueAtPath = (object, path) => String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setValue = runInNewContext("(" + setMatch[0] + ")");
+  const runOperation = runInNewContext("(" + operationMatch[0] + ")", { valueAtPath, setWorkflowValueAtPath: setValue });
+  const original = { payload: { items: [{ id: "a", score: 3 }, { id: "b", score: 1 }, { id: "c", score: 1 }] } };
+  const sorted = runOperation("Sort", original, { sortBy: "score", order: "asc" });
+  assert.deepEqual(JSON.parse(JSON.stringify(sorted.items)), [{ id: "b", score: 1 }, { id: "c", score: 1 }, { id: "a", score: 3 }]);
+  const limited = runOperation("Limit", original, { limit: 2 });
+  assert.equal(limited.items.length, 2);
+  const deduplicated = runOperation("Remove Duplicates", { payload: { items: [{ id: "a", value: 1 }, { id: "a", value: 2 }, { id: "b", value: 3 }] } }, { dedupeBy: "id" });
+  assert.deepEqual(JSON.parse(JSON.stringify(deduplicated.items)), [{ id: "a", value: 1 }, { id: "b", value: 3 }]);
+  assert.equal(original.payload.items.length, 3, "operations must not mutate the input context");
+});
+
+test("workflow array operations reject invalid paths, fields, and bounds", () => {
+  const setMatch = source.match(/function setWorkflowValueAtPath\([\s\S]*?\n\}/);
+  const operationMatch = source.match(/function runWorkflowArrayOperation\([\s\S]*?\n\}/);
+  const valueAtPath = (object, path) => String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setValue = runInNewContext("(" + setMatch[0] + ")");
+  const runOperation = runInNewContext("(" + operationMatch[0] + ")", { valueAtPath, setWorkflowValueAtPath: setValue });
+  assert.throws(() => setValue({}, "__proto__.polluted", true), /field path is invalid/);
+  assert.throws(() => runOperation("Sort", { payload: { items: [{ id: 1 }] } }, { sortBy: "missing" }), /sortBy field/);
+  assert.throws(() => runOperation("Limit", { payload: { items: [1] } }, { limit: 1001 }), /between 0 and 1000/);
+  assert.throws(() => runOperation("Remove Duplicates", { payload: { items: [{ id: 1 }, {}] } }, { dedupeBy: "id" }), /dedupeBy field/);
 });
