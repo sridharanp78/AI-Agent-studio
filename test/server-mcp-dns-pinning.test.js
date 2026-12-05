@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { EventEmitter } from "node:events";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
-const start = source.indexOf("async function requestPinnedMcp(server, addresses, headers, body) {");
+const start = source.indexOf("async function requestPinnedMcp(server, addresses, headers, body, maxResponseBytes = 1024 * 1024) {");
 const end = source.indexOf("\nasync function mcpRequest", start);
 assert.ok(start >= 0 && end > start, "server.js must define the pinned MCP request helper");
 const helper = source.slice(start, end);
@@ -82,6 +82,20 @@ test("MCP response bodies are bounded to 1 MB", async () => {
       {},
       "{}"
     ),
-    /1 MB limit/
+    /configured byte limit/
+  );
+});
+
+test("pinned webhook requests support a stricter response byte ceiling", async () => {
+  const { requestPinnedMcp } = createHarness("x".repeat(64 * 1024 + 1));
+  await assert.rejects(
+    requestPinnedMcp(
+      { url: "https://hooks.slack.com/services/test", hostname: "hooks.slack.com" },
+      [{ address: "8.8.8.8", family: 4 }],
+      { "content-type": "application/json" },
+      '{"text":"hello"}',
+      64 * 1024
+    ),
+    /configured byte limit/
   );
 });
