@@ -128,6 +128,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => window.innerWidth <= 700 && window.matchMedia("(max-width:700px)").matches);
   const mobilePages = ["store", "workflows", "playground", "knowledge"];
   for (let index = 0; index < mobilePages.length; index++) {
     const pageName = mobilePages[index];
