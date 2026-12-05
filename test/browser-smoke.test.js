@@ -102,9 +102,21 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#storeAgentGrid [data-store-view-blueprint]").first().click();
   await page.locator(".template-detail-hero").waitFor({ state: "visible" });
   await page.locator(".template-flow-panel").waitFor({ state: "visible" });
-  await page.locator("[data-template-open-n8n]").click();
-  await page.locator("#canvas").waitFor({ state: "visible" });
-  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length > 0);
+  const openWorkflowButton = page.locator("[data-template-open-n8n]");
+  const openWorkflowDiagnostics = await openWorkflowButton.evaluate(button => ({
+    handler: typeof button.onclick,
+    templateKey: localStorage.getItem("ai-studio-active-store-template-key"),
+    label: button.textContent.trim()
+  }));
+  assert.equal(openWorkflowDiagnostics.handler, "function", "Agent Store detail must wire its full-workflow action: " + JSON.stringify(openWorkflowDiagnostics));
+  await openWorkflowButton.click();
+  try {
+    await page.locator("#canvas").waitFor({ state: "visible", timeout: 5000 });
+    await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length > 0, null, { timeout: 5000 });
+  } catch (error) {
+    const detail = await page.locator("#view").innerText().catch(() => "");
+    throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
+  }
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
   assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
