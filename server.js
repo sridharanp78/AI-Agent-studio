@@ -59,15 +59,30 @@ async function loadDB() {
 }
 let db = await loadDB();
 if (!Array.isArray(db.knowledge)) db.knowledge = [];
-async function saveDB(next = db) {
+let saveQueue = Promise.resolve();
+function saveDB(next = db) {
   db = next;
+  // Capture the state at call time, then serialize writes so concurrent requests
+  // cannot overwrite a newer snapshot with an older, slower disk/database write.
+  let snapshot;
   if (pgPool) {
-    const state = {...db}; delete state.knowledge;
-    await pgPool.query("INSERT INTO app_state (id, payload, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()", [JSON.stringify(state)]);
+    const state = {...db};
+    delete state.knowledge;
+    snapshot = JSON.stringify(state);
   } else {
-    await mkdir(DATA_DIR, { recursive: true });
-    await writeFile(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+    snapshot = JSON.stringify(db, null, 2);
   }
+  const persist = async () => {
+    if (pgPool) {
+      await pgPool.query("INSERT INTO app_state (id, payload, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()", [snapshot]);
+    } else {
+      await mkdir(DATA_DIR, { recursive: true });
+      await writeFile(DB_FILE, snapshot, "utf8");
+    }
+  };
+  const pending = saveQueue.then(persist, persist);
+  saveQueue = pending.catch(() => {});
+  return pending;
 }
 function json(res, status, data) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
