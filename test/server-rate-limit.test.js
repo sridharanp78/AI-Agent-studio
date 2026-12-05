@@ -632,3 +632,36 @@ test("Outlook Send email validates recipients and uses the pinned Microsoft Grap
 test("Microsoft Outlook workflow node dispatches to its Send email adapter", () => {
   assert.match(source, /else if \(type === "Microsoft Outlook"\) \{[\s\S]*?runWorkflowOutlookNode/);
 });
+
+
+test("Google Calendar List events and Get event use bounded read-only pinned API requests", async () => {
+  const helper = source.match(/async function runWorkflowGoogleCalendarNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Google Calendar adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, String, JSON, Set, Error, encodeURIComponent, Object, Array, Number, Date, RegExp,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; const payload = args[0].pathname.endsWith("/events") ? { items: [{ id: "event_12345", summary: "Review", status: "confirmed", start: { dateTime: "2026-12-06T10:00:00Z" } }], nextPageToken: "next-page", timeZone: "UTC" } : { id: "event_12345", summary: "Review", status: "confirmed" }; return { statusCode: 200, body: JSON.stringify(payload) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "www.googleapis.com", HTTP_REQUEST_TOKEN_CALENDAR_GOOGLEAPIS_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "List events", appParameters: JSON.stringify({ maxResults: 251 }) }, {}, null, { env }), /maxResults must be between 1 and 250/);
+  await assert.rejects(() => run({ appOperation: "List events", appParameters: JSON.stringify({}) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const list = await run({ appOperation: "List events", appParameters: JSON.stringify({ calendarId: "primary", maxResults: 10, timeMin: "2026-12-05T00:00:00Z" }) }, {}, null, { env });
+  assert.equal(list.result.items[0].id, "event_12345");
+  assert.equal(list.result.nextPageToken, "next-page");
+  assert.equal(captured[0].hostname, "www.googleapis.com");
+  assert.equal(captured[0].pathname, "/calendar/v3/calendars/primary/events");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  assert.equal(captured[0].searchParams.get("maxResults"), "10");
+  const event = await run({ appOperation: "Get event", appResourceId: "primary", appParameters: JSON.stringify({ eventId: "event_12345" }) }, {}, null, { env });
+  assert.equal(event.result.id, "event_12345");
+  assert.match(captured[0].pathname, /\/events\/event_12345$/);
+  await assert.rejects(() => run({ appOperation: "Get event", appResourceId: "primary", appParameters: JSON.stringify({ eventId: "../private" }) }, {}, null, { env }), /valid event ID/);
+});
+
+test("Google Calendar workflow node dispatches to its read-only adapter", () => {
+  assert.match(source, /else if \(type === "Google Calendar"\) \{[\s\S]*?runWorkflowGoogleCalendarNode/);
+});
