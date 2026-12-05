@@ -331,3 +331,9 @@ test("Date & Time and Crypto node inspectors explain supported backend operation
   assert.match(source, /'Crypto':'Hash a value with SHA-256, SHA-384 or SHA-512/);
   assert.match(source, /Encrypt and Decrypt are intentionally unavailable until managed-key support is added/);
 });
+
+
+test("Convert to File inspector explains the in-memory JSON output and size limit", () => {
+  assert.match(source, /'Convert to File':'Convert a JSON context field into a base64 in-memory JSON file \(maximum 1 MB\)/);
+  assert.match(source, /This does not write to disk or upload files/);
+});
