@@ -450,3 +450,20 @@ test("Discord webhook adapter sends interpolated content through pinned transpor
   assert.deepEqual(JSON.parse(captured[3]), { content: "Hello Asha" });
   await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ message: "Hi" }) }, {}, null, { env: { DISCORD_WEBHOOK_URL: "https://evil.example/api/webhooks/123/secret" } }), /HTTPS discord.com webhook URL/);
 });
+
+
+test("Telegram adapter validates chat IDs and message limits and uses the pinned API host", async () => {
+  const helper = source.match(/async function runWorkflowTelegramNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Telegram adapter should exist");
+  let captured = null;
+  const interpolate = (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value;
+  const run = runInNewContext("(" + helper[0] + ")", { URL, String, JSON, Error, Set, interpolateMcpValue: interpolate, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ ok: true, result: { message_id: 123 } }) }; } });
+  const token = "123456789:abcdefghijklmnopqrstuvwxyzABCDE";
+  const result = await run({ appOperation: "Send message", appParameters: JSON.stringify({ chatId: "-100123456789", message: "Hello {{payload.customer}}" }) }, { payload: { customer: "Asha" } }, null, { env: { TELEGRAM_BOT_TOKEN: token } });
+  assert.equal(result.delivered, true);
+  assert.equal(captured[0].hostname, "api.telegram.org");
+  assert.equal(captured[2], "POST");
+  assert.deepEqual(JSON.parse(captured[4]), { chat_id: "-100123456789", text: "Hello Asha" });
+  assert.equal(JSON.stringify(result).includes(token), false);
+  await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ chatId: "bad id", message: "Hi" }) }, {}, null, { env: { TELEGRAM_BOT_TOKEN: token } }), /valid numeric chat ID/);
+});
