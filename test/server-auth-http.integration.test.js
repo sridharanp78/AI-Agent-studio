@@ -45,6 +45,7 @@ before(async () => {
   delete env.HTTP_REQUEST_ALLOWED_HOSTS;
   delete env.HTTP_REQUEST_TOKEN_API_GITHUB_COM;
   delete env.DISCORD_WEBHOOK_URL;
+  delete env.TELEGRAM_BOT_TOKEN;
   serverProcess = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
     env,
@@ -214,6 +215,21 @@ test("workflow HTTP execution converts JSON to a file and extracts it again", as
   const result = await response.json();
   assert.equal(result.stepRecords[0].output.binary.data.fileName, "customer.json");
   assert.deepEqual(result.stepRecords[1].output.result, { customer: "Asha", active: true });
+});
+
+test("Telegram workflow node fails clearly when the backend bot token is missing", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      nodes: [{ id: "telegram", type: "Telegram", appOperation: "Send message", appParameters: JSON.stringify({ chatId: "123456789", message: "Hello" }) }],
+      links: [],
+      input: {}
+    })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "TELEGRAM_BOT_TOKEN is missing or invalid on the backend." });
 });
 
 test("Discord workflow node fails clearly when its webhook is not configured", async () => {
