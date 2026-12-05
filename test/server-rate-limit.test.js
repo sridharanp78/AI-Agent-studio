@@ -565,3 +565,36 @@ test("Gmail workflow node dispatches to its real adapter and is not fail-closed"
   assert.ok(blocked, "blocked integration list should exist");
   assert.equal(blocked[1].includes('"Gmail"'), false);
 });
+
+
+test("Google Drive Search files and Get file use bounded metadata-only pinned API requests", async () => {
+  const helper = source.match(/async function runWorkflowGoogleDriveNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Google Drive adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, URLSearchParams, String, JSON, Set, Error, encodeURIComponent, Object, Array, Number,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ files: [{ id: "drive-file-123456", name: "Report", mimeType: "text/plain", webViewLink: "https://drive.google.com/file/d/drive-file-123456" }], nextPageToken: "next-page" }) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "www.googleapis.com", HTTP_REQUEST_TOKEN_WWW_GOOGLEAPIS_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Search files", appParameters: JSON.stringify({ query: "x", pageSize: 101 }) }, {}, null, { env }), /pageSize must be between 1 and 100/);
+  await assert.rejects(() => run({ appOperation: "Search files", appParameters: JSON.stringify({ query: "x" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const search = await run({ appOperation: "Search files", appParameters: JSON.stringify({ query: "name contains 'Report'", pageSize: 10 }) }, {}, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(search.result)), { files: [{ id: "drive-file-123456", name: "Report", mimeType: "text/plain", webViewLink: "https://drive.google.com/file/d/drive-file-123456" }], nextPageToken: "next-page" });
+  assert.equal(captured[0].hostname, "www.googleapis.com");
+  assert.equal(captured[0].pathname, "/drive/v3/files");
+  assert.equal(captured[2], "GET");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  assert.equal(captured[0].searchParams.get("pageSize"), "10");
+  assert.equal(captured[0].searchParams.get("q"), "(name contains 'Report') and trashed = false");
+  const get = await run({ appOperation: "Get file", appResourceId: "drive-file-123456" }, {}, null, { env });
+  assert.equal(get.result.id, "drive-file-123456");
+  assert.match(captured[0].pathname, /\/drive\/v3\/files\/drive-file-123456$/);
+  await assert.rejects(() => run({ appOperation: "Get file", appResourceId: "../private" }, {}, null, { env }), /valid file ID/);
+});
+
+test("Google Drive workflow node dispatches to its metadata adapter", () => {
+  assert.match(source, /else if \(type === "Google Drive"\) \{[\s\S]*?runWorkflowGoogleDriveNode/);
+});
