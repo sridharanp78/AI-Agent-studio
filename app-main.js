@@ -403,7 +403,7 @@ function openNativeN8nEditor(){
  const connections={};n8nNodes.forEach(n=>connections[n.name]={main:[]});
  links.forEach(l=>{const from=names.get(String(l.from)),to=names.get(String(l.to));if(!from||!to)return;const branch=String(l.branch||'').toLowerCase(),outIndex=branch==='false'?1:branch.startsWith('case-')?Math.max(0,parseInt(branch.slice(5),10)-1):0;const slot=connections[from].main;while(slot.length<=outIndex)slot.push([]);slot[outIndex].push({node:to,type:'main',index:0})});
  const workflow={name:document.getElementById('workflowName')?.value||'AI Agent workflow',nodes:n8nNodes,connections};
- localStorage.setItem('ai-studio-n8n-editor-handoff',JSON.stringify(workflow));
+ if(!safeWorkflowStorageWrite('ai-studio-n8n-editor-handoff',JSON.stringify(workflow))){toast('The workflow editor could not open because browser storage is full. Saved workflows are preserved.');return}
  window.open('n8n-workflow-editor.html','_blank','noopener');
 }
 
