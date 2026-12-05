@@ -159,3 +159,43 @@ test("Basic authentication rejects empty, wrong-scheme, and non-canonical author
     assert.equal(response.status, 401, `authorization should be rejected: ${authorization || "(missing)"}`);
   }
 });
+
+test("workflow execution rejects more than 100 nodes instead of silently truncating", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const nodes = Array.from({ length: 101 }, (_, index) => ({
+    id: `node-${index}`, type: "No Operation", title: `Node ${index}`
+  }));
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ nodes, links: [], input: {} })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Workflow exceeds the 100-node execution limit."
+  });
+});
+
+test("workflow execution rejects more than 300 connections instead of silently truncating", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const nodes = [
+    { id: "source", type: "No Operation", title: "Source" },
+    { id: "target", type: "No Operation", title: "Target" }
+  ];
+  const links = Array.from({ length: 301 }, () => ({ from: "source", to: "target" }));
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: {
+      authorization: `Basic ${token}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ nodes, links, input: {} })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Workflow exceeds the 300-connection execution limit."
+  });
+});
