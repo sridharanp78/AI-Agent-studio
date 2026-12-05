@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const start = source.indexOf("async function readResponseTextLimited(response, maxBytes = 8 * 1024 * 1024) {");
-const end = source.indexOf("\nasync function readJsonResponseLimited", start);
+const end = source.indexOf("\n\nconst pgPool", start);
 assert.ok(start >= 0 && end > start, "server.js must define bounded upstream response readers");
-const helpers = source.slice(start, source.indexOf("\n\n", end + 1));
+const helpers = source.slice(start, end);
 const { readResponseTextLimited, readJsonResponseLimited } = new Function(
   "Buffer",
   helpers + "; return { readResponseTextLimited, readJsonResponseLimited };"
