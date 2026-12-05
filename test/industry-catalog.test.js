@@ -78,7 +78,7 @@ test("selecting a category and industry loads only that industry's six blueprint
   assert.match(update, /ensureIndustryTemplatesFor\(selectedStoreIndustry\)/);
   assert.match(update, /matchingTemplates\.map\(storeAgentCardMarkup\)/);
   assert.match(update, /agentGrid\.dataset\.loadedIndustry!==String\(selectedStoreIndustry\)/);
-  assert.match(update, /selectedStoreIndustry\)\+\(visible\+' agents shown'/);
+  assert.match(update, /selectedStoreIndustry\?\(visible\+' agents shown'\)/);
   assert.match(update, /view\.querySelectorAll\('\[data-store-category\]'\)/);
   assert.match(update, /view\.querySelectorAll\('\[data-store-industry-select\]'\)/);
 });
