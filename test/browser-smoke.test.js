@@ -87,6 +87,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
+  assert.equal(await page.locator('script[src*="agent-store-n8n-editor-integration"]').count(), 0, "the retired external workflow editor must not override the native Studio workflow editor");
   await page.locator("#view").waitFor({ state: "visible" });
   await page.locator(".nav button[data-page='overview']").waitFor({ state: "visible" });
   assert.equal(await page.locator("body").evaluate(element => element.classList.contains("daylight-catalog")), true);
