@@ -451,3 +451,9 @@ test("Google Contacts inspector exposes only supported read-only contact operati
   assert.match(source, /'Google Contacts':\['Search contacts','Get contact'\]/);
   assert.match(source, /HTTP_REQUEST_TOKEN_PEOPLE_GOOGLEAPIS_COM with contacts\.readonly scope/);
 });
+
+
+test("HubSpot inspector exposes only supported read-only contact operations", () => {
+  assert.match(source, /'HubSpot':\['Search contacts','Get contact'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_API_HUBSPOT_COM with crm\.objects\.contacts\.read scope/);
+});

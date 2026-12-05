@@ -352,6 +352,65 @@ function parseWorkflowCsv(text) {
   });
 }
 
+async function runWorkflowHubSpotNode(node, context, executionSignal, dependencies = {}) {
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const operation = String(node.appOperation || "");
+  if (!["Search contacts", "Get contact"].includes(operation)) throw new Error("HubSpot workflow adapter supports Search contacts and Get contact only.");
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("api.hubapi.com")) throw new Error("HubSpot API host api.hubapi.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_API_HUBSPOT_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_API_HUBSPOT_COM is required for HubSpot. Use a private app access token with crm.objects.contacts.read scope.");
+  let parameters = {};
+  try { parameters = JSON.parse(String(node.appParameters || "{}")); }
+  catch { throw new Error("HubSpot parameters must be valid JSON."); }
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("HubSpot parameters must be a JSON object.");
+  const properties = ["email", "firstname", "lastname", "phone", "company"];
+  let endpoint, method = "GET", requestBody = null;
+  if (operation === "Search contacts") {
+    const query = String(interpolateMcpValue(parameters.query ?? parameters.email ?? "", context)).trim();
+    if (!query || query.length > 200 || /[\r\n]/.test(query)) throw new Error("HubSpot Search contacts requires a query under 200 characters.");
+    const limit = parameters.limit === undefined ? 50 : Number(parameters.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("HubSpot contact limit must be between 1 and 100.");
+    const after = parameters.after === undefined || parameters.after === "" ? "" : String(interpolateMcpValue(parameters.after, context));
+    if (after && (after.length > 100 || !/^[0-9]+$/.test(after))) throw new Error("HubSpot pagination cursor is invalid.");
+    endpoint = new URL("https://api.hubapi.com/crm/v3/objects/contacts/search");
+    method = "POST";
+    requestBody = JSON.stringify({ query, limit, properties, ...(after ? { after } : {}) });
+  } else {
+    const contactId = String(node.appResourceId || parameters.contactId || "").trim();
+    if (!/^[0-9]{1,30}$/.test(contactId)) throw new Error("HubSpot Get contact requires a valid numeric contact ID.");
+    endpoint = new URL("https://api.hubapi.com/crm/v3/objects/contacts/" + contactId);
+    endpoint.searchParams.set("properties", properties.join(","));
+  }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("HubSpot API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, method, {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token,
+    ...(requestBody ? { "content-type": "application/json" } : {})
+  }, requestBody, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("HubSpot API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("HubSpot API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("HubSpot API returned malformed JSON."); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("HubSpot API returned an invalid response.");
+  const selectContact = contact => ({
+    id: typeof contact.id === "string" ? contact.id : "",
+    properties: Object.fromEntries(properties.filter(key => typeof contact.properties?.[key] === "string").map(key => [key, contact.properties[key].slice(0, 500)]))
+  });
+  const result = operation === "Search contacts"
+    ? { results: Array.isArray(payload.results) ? payload.results.slice(0, 100).map(selectContact) : [], nextAfter: typeof payload.paging?.next?.after === "string" ? payload.paging.next.after : null }
+    : selectContact(payload);
+  if (operation === "Get contact" && !result.id) throw new Error("HubSpot API response did not include the requested contact ID.");
+  return { result, context, detail: "Executed HubSpot " + operation + " using a host-scoped private app token and pinned HTTPS transport. Contact data is read-only." };
+}
+
 async function runWorkflowGoogleContactsNode(node, context, executionSignal, dependencies = {}) {
   const env = dependencies.env || process.env;
   const resolveHost = dependencies.lookup || lookup;
@@ -1829,7 +1888,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Postgres","MySQL","Redis","Shopify","Stripe","Salesforce","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -1868,6 +1927,8 @@ async function executeWorkflow(body, state = db) {
       const result=await runWorkflowDiscordNode(node,context,executionSignal);output={...result,context:result.context};detail=result.detail;
     } else if (type === "GitHub") {
       const result=await runWorkflowGitHubNode(node,context,executionSignal);output={...result,context};detail=result.detail;
+    } else if (type === "HubSpot") {
+      const result=await runWorkflowHubSpotNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Contacts") {
       const result=await runWorkflowGoogleContactsNode(node,context,executionSignal);output={...result,context};detail=result.detail;
     } else if (type === "Google Docs") {
