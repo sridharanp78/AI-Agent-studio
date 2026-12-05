@@ -62,3 +62,31 @@ test("industry blueprint generation remains lazy and keyed by industry plus arch
   assert.match(source, /function ensureIndustryTemplatesFor\(industryId\)/);
   assert.match(source, /return INDUSTRY_TEMPLATE_CATALOG\.filter\(item=>String\(item\.industryId\)===id\)/);
 });
+
+test("Agent Store renders category, industry and template navigation stages", () => {
+  assert.match(source, /function storePage\(\)/);
+  assert.match(source, /data-store-category=/);
+  assert.match(source, /data-store-industry-select=/);
+  assert.match(source, /data-store-template=/);
+  assert.match(source, /20 categories · 434 industries · 2,604 agent blueprints/);
+});
+
+test("selecting a category and industry loads only that industry's six blueprints", () => {
+  const updateStart = source.indexOf("function updateStoreGallery()");
+  const updateEnd = source.indexOf("const backToIndustries=", updateStart);
+  const update = source.slice(updateStart, updateEnd);
+  assert.match(update, /ensureIndustryTemplatesFor\(selectedStoreIndustry\)/);
+  assert.match(update, /matchingTemplates\.map\(storeAgentCardMarkup\)/);
+  assert.match(update, /agentGrid\.dataset\.loadedIndustry!==String\(selectedStoreIndustry\)/);
+  assert.match(update, /selectedStoreIndustry\?\(visible\+' agents shown'\)/);
+  assert.match(update, /view\.querySelectorAll\('\[data-store-category\]'\)/);
+  assert.match(update, /view\.querySelectorAll\('\[data-store-industry-select\]'\)/);
+});
+
+test("Agent Store actions open workflow blueprints and create agent drafts", () => {
+  assert.match(source, /view\.querySelectorAll\('\[data-install-template\]'\)[\s\S]*?createAgentDraftFromTemplate/);
+  assert.match(source, /view\.querySelectorAll\('\[data-store-open-n8n\]'\)[\s\S]*?openStoreTemplateN8nEditor/);
+  assert.match(source, /view\.querySelectorAll\('\[data-oracle-open-workflow\]'\)[\s\S]*?openOracleFusionWorkflow/);
+  assert.match(source, /view\.querySelectorAll\('\[data-oracle-create-agent\]'\)[\s\S]*?createOracleFusionAgentDraft/);
+  assert.match(source, /activeStoreTemplateKey=card\.dataset\.storeTemplate;render\('store-agent-detail'\)/);
+});
