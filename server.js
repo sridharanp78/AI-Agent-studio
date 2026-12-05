@@ -24,7 +24,7 @@ const MAX_RATE_LIMIT_IPS = 10_000;
 let rateRequestCount = 0;
 const staticResponseCache = new Map();
 
-async function readResponseTextLimited(response, maxBytes = 8 * 1024 * 1024) {
+async async function readResponseTextLimited(response, maxBytes = 8 * 1024 * 1024) {
   const chunks = [];
   let size = 0;
   if (response.body) {
