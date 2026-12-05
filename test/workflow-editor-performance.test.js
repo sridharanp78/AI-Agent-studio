@@ -350,5 +350,7 @@ test("Agent Store Gmail nodes default to the implemented Send email operation", 
   const integration = source.indexOf("['Gmail','Gmail Send email workflow nodes are available");
   assert.ok(integration >= 0);
   assert.match(source, /'Gmail':\{resource:'Messages',operation:'Send email',parameters:/);
-  assert.doesNotMatch(source, /'Gmail':\{resource:'Messages',operation:template\.type==='Customer & Client Assistant'\?'Send email':'Get many emails'/);
+  assert.match(source, /'Gmail':\['Send email'\]/);
+  assert.match(source, /Only Send email is enabled; configure To/);
+  assert.doesNotMatch(source, /'Gmail':\['Send email','Get email'/);
 });
