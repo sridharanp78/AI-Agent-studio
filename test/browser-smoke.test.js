@@ -120,7 +120,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   await page.locator(".nav button[data-page='knowledge']").click();
   await page.locator(".dropzone").waitFor({ state: "visible" });
-  await page.locator("#knowledgeFile").waitFor();
+  await page.locator("#knowledgeFile").waitFor({ state: "attached" });
 
   for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
     await page.locator(`.nav button[data-page='${pageName}']`).click();
