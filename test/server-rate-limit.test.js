@@ -436,3 +436,17 @@ test("Discord workflow adapter validates the operation, message size, and pinned
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Discord"'), false);
 });
+
+
+test("Discord webhook adapter sends interpolated content through pinned transport", async () => {
+  const helper = source.match(/async function runWorkflowDiscordNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Discord adapter should exist");
+  let captured = null;
+  const interpolate = (value, context) => String(value).replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "");
+  const run = runInNewContext("(" + helper[0] + ")", { URL, String, JSON, Error, interpolateMcpValue: interpolate, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedMcp: async (...args) => { captured = args; return { statusCode: 204, body: "" }; } });
+  const result = await run({ appOperation: "Send message", appParameters: JSON.stringify({ message: "Hello {{payload.customer}}" }) }, { payload: { customer: "Asha" } }, null, { env: { DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz" } });
+  assert.equal(result.delivered, true);
+  assert.equal(captured[0].hostname, "discord.com");
+  assert.deepEqual(JSON.parse(captured[3]), { content: "Hello Asha" });
+  await assert.rejects(() => run({ appOperation: "Send message", appParameters: JSON.stringify({ message: "Hi" }) }, {}, null, { env: { DISCORD_WEBHOOK_URL: "https://evil.example/api/webhooks/123/secret" } }), /HTTPS discord.com webhook URL/);
+});
