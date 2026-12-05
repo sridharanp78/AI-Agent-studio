@@ -147,8 +147,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const targetNode = page.locator("#canvas .node").nth(nodesBefore + 1);
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
-  await page.locator("#canvas .workflow-links .workflow-link-visible").first().waitFor({ state: "visible" });
-  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 1, "output-to-input interaction should create a visible workflow connection");
+  await page.waitForTimeout(150);
+  const connectionState = await page.evaluate(() => ({
+    visibleLinks: document.querySelectorAll("#canvas .workflow-link-visible").length,
+    links: typeof workflowLinks === "undefined" ? -1 : workflowLinks.length,
+    connectMode: typeof connectMode === "undefined" ? null : connectMode,
+    connectStart: typeof connectStart === "undefined" ? null : connectStart?.dataset.nodeId || null,
+    hint: document.getElementById("connectHint")?.textContent || "",
+    toast: document.getElementById("toast")?.textContent || "",
+    nodeIds: [...document.querySelectorAll("#canvas .node")].map(node => node.dataset.nodeId)
+  }));
+  assert.equal(connectionState.visibleLinks, 1, "output-to-input interaction should create a visible workflow connection: " + JSON.stringify(connectionState));
 
   await page.locator("#canvas .workflow-link-hit").first().focus();
   await page.locator("#canvas .workflow-link-hit").first().press("Enter");
