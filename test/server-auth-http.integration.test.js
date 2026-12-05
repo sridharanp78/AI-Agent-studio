@@ -1,9 +1,11 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import net from "node:net";
 
 let serverProcess;
+let upstreamServer;
 let baseUrl;
 let output = "";
 
@@ -20,12 +22,21 @@ async function unusedPort() {
 
 before(async () => {
   const port = await unusedPort();
+  const upstreamPort = await unusedPort();
+  upstreamServer = createServer(() => {});
+  await new Promise((resolve, reject) => {
+    upstreamServer.once("error", reject);
+    upstreamServer.listen(upstreamPort, "127.0.0.1", resolve);
+  });
   const env = {
     ...process.env,
     PORT: String(port),
     HOST: "127.0.0.1",
     APP_ACCESS_USER: "integration-user",
-    APP_ACCESS_PASSWORD: "pässword-🔐"
+    APP_ACCESS_PASSWORD: "pässword-🔐",
+    OPENAI_API_KEY: "integration-test-key",
+    OPENAI_BASE_URL: `http://127.0.0.1:${upstreamPort}`,
+    WORKFLOW_EXECUTION_TIMEOUT_MS: "1000"
   };
   // This test must never connect to a configured or production database.
   delete env.DATABASE_URL;
@@ -59,6 +70,7 @@ before(async () => {
 });
 
 after(async () => {
+  if (upstreamServer) await new Promise(resolve => upstreamServer.close(resolve));
   if (!serverProcess || serverProcess.exitCode !== null) return;
   serverProcess.kill("SIGTERM");
   await Promise.race([
@@ -198,4 +210,18 @@ test("workflow execution rejects more than 300 connections instead of silently t
   assert.deepEqual(await response.json(), {
     error: "Workflow exceeds the 300-connection execution limit."
   });
+});
+
+
+test("workflow execution deadline aborts a stalled AI provider request", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const started = Date.now();
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ nodes: [{ id: "agent", type: "Agent", title: "Stalled AI" }], links: [], input: {} })
+  });
+  assert.equal(response.status, 408);
+  assert.deepEqual(await response.json(), { error: "Workflow execution exceeded the configured time limit." });
+  assert.ok(Date.now() - started < 5000, "workflow should stop promptly after its deadline");
 });
