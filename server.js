@@ -319,6 +319,68 @@ function setWorkflowValueAtPath(target, path, value) {
   cursor[keys[keys.length - 1]] = value;
   return target;
 }
+function parseWorkflowCsv(text) {
+  const rows = [], row = [];
+  let field = "", quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') { field += '"'; index++; }
+      else if (char === '"') quoted = false;
+      else field += char;
+    } else if (char === '"' && field.length === 0) quoted = true;
+    else if (char === ",") { row.push(field); field = ""; }
+    else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[index + 1] === "\n") index++;
+      row.push(field); rows.push(row.splice(0)); field = "";
+      if (rows.length > 5001) throw new Error("Extract from File CSV supports at most 5,000 data rows.");
+    } else field += char;
+  }
+  if (quoted) throw new Error("Extract from File received an unterminated CSV quoted field.");
+  if (field.length || row.length) { row.push(field); rows.push(row.splice(0)); }
+  while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === "") rows.pop();
+  if (!rows.length) return [];
+  const headers = rows.shift().map(value => value.trim());
+  if (!headers.length || headers.length > 100 || headers.some(value => !value || value.length > 200)) throw new Error("Extract from File CSV requires 1 to 100 non-empty headers of at most 200 characters.");
+  if (new Set(headers).size !== headers.length || headers.some(value => ["__proto__", "prototype", "constructor"].includes(value))) throw new Error("Extract from File CSV headers must be unique and safe.");
+  if (rows.length > 5000) throw new Error("Extract from File CSV supports at most 5,000 data rows.");
+  return rows.map(values => {
+    if (values.length > headers.length) throw new Error("Extract from File CSV row contains more values than the header.");
+    const item = Object.create(null);
+    headers.forEach((header, index) => { item[header] = values[index] === undefined ? "" : values[index]; });
+    return item;
+  });
+}
+
+function runWorkflowExtractFileNode(context, operation, parameters) {
+  const binaryField = typeof parameters.binaryField === "string" && parameters.binaryField.trim() ? parameters.binaryField.trim().slice(0, 200) : "binary.data";
+  const binary = valueAtPath(context, binaryField);
+  if (!binary || typeof binary !== "object" || typeof binary.data !== "string" || !binary.data) throw new Error("Extract from File requires a base64 binary object at " + binaryField + ".");
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(binary.data)) throw new Error("Extract from File binary data must be valid standard base64.");
+  const bytes = Buffer.from(binary.data, "base64");
+  if (!bytes.length || bytes.length > 1024 * 1024 || bytes.toString("base64") !== binary.data) throw new Error("Extract from File input must be between 1 byte and 1 MB of canonical base64 data.");
+  const mimeType = String(binary.mimeType || "application/octet-stream").toLowerCase();
+  const fileName = String(binary.fileName || "").toLowerCase();
+  const text = bytes.toString("utf8");
+  let result, outputField, detail;
+  if (operation === "Extract text") {
+    if (!(mimeType.startsWith("text/") || mimeType === "application/json" || /\.(?:txt|csv|json|md|html|xml)$/i.test(fileName))) throw new Error("Extract text supports UTF-8 text, CSV, JSON, Markdown, HTML, and XML files only.");
+    result = text;
+    outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "payload.extractedText";
+    detail = "Extracted UTF-8 text from the in-memory file.";
+  } else if (operation === "Extract data") {
+    if (mimeType === "application/json" || fileName.endsWith(".json")) {
+      try { result = JSON.parse(text); } catch { throw new Error("Extract from File received malformed JSON."); }
+    } else if (mimeType === "text/csv" || fileName.endsWith(".csv")) result = parseWorkflowCsv(text);
+    else throw new Error("Extract data supports JSON and CSV files only.");
+    outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "payload.extractedData";
+    detail = "Extracted structured data from the in-memory file.";
+  } else throw new Error("Extract from File supports Extract text and Extract data only.");
+  const nextContext = JSON.parse(JSON.stringify(context));
+  setWorkflowValueAtPath(nextContext, outputField, result);
+  return { context: nextContext, result, detail };
+}
+
 function runWorkflowConvertFileNode(context, operation, parameters) {
   if (operation !== "Convert JSON to file") throw new Error("Convert to File supports JSON conversion only.");
   const sourceField = typeof parameters.sourceField === "string" && parameters.sourceField.trim() ? parameters.sourceField.trim().slice(0, 200) : "payload";
@@ -934,7 +996,7 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Edit Fields (Set)" || type === "Set") { let fields={};try{fields=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Edit Fields parameters must be valid JSON.");}if(!fields||typeof fields!=="object"||Array.isArray(fields))throw new Error("Edit Fields parameters must be a JSON object.");output={...context,...fields,context:{...context,...fields}};detail="Applied configured fields to the incoming context.";
     } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
-    } else if (["HTTP Request","Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Date & Time","Crypto","XML","HTML","Convert to File","Extract from File","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
     } else if (type === "HTTP Request") {
       const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
@@ -961,6 +1023,10 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Extract from File") {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Extract from File parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Extract from File parameters must be a JSON object.");
+      const result=runWorkflowExtractFileNode(context,node.appOperation||"Extract text",parameters);output={...result.context,result:result.result,context:result.context};detail=result.detail;
     } else if (type === "Convert to File") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Convert to File parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Convert to File parameters must be a JSON object.");

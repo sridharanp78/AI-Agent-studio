@@ -357,3 +357,41 @@ test("Convert to File rejects unsupported operations, unsafe file paths, and ove
   assert.throws(() => run({ payload: {} }, "Convert JSON to file", { fileName: "../secret.json" }), /simple file name/);
   assert.throws(() => run({ payload: "x".repeat(1024 * 1024) }, "Convert JSON to file", {}), /exceeds the 1 MB limit/);
 });
+
+
+test("Extract from File reads in-memory UTF-8 text and JSON without disk access", () => {
+  const helper = source.match(/function runWorkflowExtractFileNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Extract from File adapter should exist");
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, JSON, String, Error, Object, Set });
+  const json = Buffer.from(JSON.stringify({ customer: "Asha" })).toString("base64");
+  const result = run({ binary: { data: { data: json, mimeType: "application/json", fileName: "customer.json" } } }, "Extract data", {});
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { customer: "Asha" });
+  const textData = Buffer.from("hello workflow").toString("base64");
+  assert.equal(run({ binary: { data: { data: textData, mimeType: "text/plain", fileName: "note.txt" } } }, "Extract text", {}).result, "hello workflow");
+});
+
+test("Extract from File parses quoted CSV safely and rejects malformed or oversized binary data", () => {
+  const helper = source.match(/function runWorkflowExtractFileNode\([\s\S]*?\n\}/);
+  const csvHelper = source.match(/function parseWorkflowCsv\([\s\S]*?\n\}/);
+  const parseCsv = runInNewContext("(" + csvHelper[0] + ")", { Error, Set });
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, JSON, String, Error, Object, Set, parseWorkflowCsv: parseCsv });
+  const csv = Buffer.from(["name,note", 'Asha,"hello, world"', ""].join(String.fromCharCode(10))).toString("base64");
+  const parsed = run({ binary: { data: { data: csv, mimeType: "text/csv", fileName: "people.csv" } } }, "Extract data", {});
+  assert.deepEqual(JSON.parse(JSON.stringify(parsed.result)), [{ name: "Asha", note: "hello, world" }]);
+  assert.throws(() => run({ binary: { data: { data: "not base64!", mimeType: "text/plain" } } }, "Extract text", {}), /valid standard base64/);
+  const large = Buffer.from("x".repeat(1024 * 1024 + 1)).toString("base64");
+  assert.throws(() => run({ binary: { data: { data: large, mimeType: "text/plain" } } }, "Extract text", {}), /between 1 byte and 1 MB/);
+});
+
+
+test("implemented workflow adapters are excluded from the fail-closed unsupported integration list", () => {
+  const start = source.indexOf('else if (["Google Sheets"');
+  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  assert.ok(start >= 0 && end > start, "blocked integration list should exist");
+  const blocked = source.slice(start, end);
+  for (const type of ["HTTP Request", "Date & Time", "Crypto", "Convert to File", "Extract from File"]) assert.equal(blocked.includes('"' + type + '"'), false, type + " should dispatch to its implementation");
+});
