@@ -161,3 +161,11 @@ test("pinned HTTP transport uses only the prevalidated DNS addresses", async () 
   assert.deepEqual(JSON.parse(JSON.stringify(lookupResult)), [{ address: "93.184.216.34", family: 4 }]);
   await assert.rejects(new Promise((resolve, reject) => captured.options.lookup("evil.example", { all: true }, error => error ? reject(error) : resolve())), /hostname changed/);
 });
+
+
+test("HTTP Request bearer tokens are read only from hostname-scoped backend environment variables", () => {
+  assert.match(source, /tokenEnvName="HTTP_REQUEST_TOKEN_"\+endpoint\.hostname\.toUpperCase\(\)\.replace\(\/\[\^A-Z0-9\]\/g,"_"\)/);
+  assert.match(source, /headers\.authorization="Bearer "\+bearerToken/);
+  assert.match(source, /bearerToken\.length>4096/);
+  assert.match(appSource, /Never put tokens in workflow JSON/);
+});
