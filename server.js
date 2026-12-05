@@ -319,6 +319,31 @@ function setWorkflowValueAtPath(target, path, value) {
   cursor[keys[keys.length - 1]] = value;
   return target;
 }
+function runWorkflowTransformNode(context, parameters) {
+  const mappings = parameters.mappings;
+  if (!mappings || typeof mappings !== "object" || Array.isArray(mappings) || Object.keys(mappings).length < 1 || Object.keys(mappings).length > 50) {
+    throw new Error("Transform node requires between 1 and 50 field mappings.");
+  }
+  const transformed = {};
+  for (const [outputPath, mapping] of Object.entries(mappings)) {
+    if (!outputPath.trim() || outputPath.length > 200) throw new Error("Transform output field path is invalid.");
+    let value;
+    if (mapping && typeof mapping === "object" && !Array.isArray(mapping) && typeof mapping.from === "string") {
+      value = valueAtPath(context, mapping.from);
+      if (value === undefined) throw new Error("Transform could not find source field " + mapping.from + ".");
+    } else if (mapping && typeof mapping === "object" && !Array.isArray(mapping) && Object.hasOwn(mapping, "value")) {
+      value = mapping.value;
+    } else {
+      throw new Error("Transform mappings must use {from: fieldPath} or {value: literal}.");
+    }
+    setWorkflowValueAtPath(transformed, outputPath, value);
+  }
+  const outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "payload.transformed";
+  const nextContext = parameters.includeOriginal === false ? {} : JSON.parse(JSON.stringify(context));
+  setWorkflowValueAtPath(nextContext, outputField, transformed);
+  return { transformed, context: nextContext, detail: "Transformed " + Object.keys(mappings).length + " fields into " + outputField + "." };
+}
+
 function runWorkflowAggregateNode(inputItems, context, parameters) {
   const outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "items";
   const sourceField = typeof parameters.sourceField === "string" ? parameters.sourceField.trim().slice(0, 200) : "";
@@ -849,6 +874,10 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Transform") {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Transform node parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Transform node parameters must be a JSON object.");
+      const result=runWorkflowTransformNode(context,parameters);output={...result.context,transformed:result.transformed,context:result.context};detail=result.detail;
     } else if (type === "Aggregate") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Aggregate node parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Aggregate node parameters must be a JSON object.");
@@ -857,7 +886,7 @@ async function executeWorkflow(body, state = db) {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error(type+" node parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error(type+" node parameters must be a JSON object.");
       const result=runWorkflowArrayOperation(type,context,parameters);output={...result.context,items:result.items,context:result.context};detail=result.detail;
-    } else if (["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce","Split Out","Transform","Loop"].includes(type)) {status="blocked";detail=type+" does not yet have a complete execution adapter. This node was not run; connect a supported node or wait for its adapter.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
+    } else if (["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce","Split Out","Loop"].includes(type)) {status="blocked";detail=type+" does not yet have a complete execution adapter. This node was not run; connect a supported node or wait for its adapter.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "No Operation") {output={...context,context};detail="Passed the input context through unchanged.";
     } else { output = await runBuiltinTool(node, context, inputItems, executionSignal); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
