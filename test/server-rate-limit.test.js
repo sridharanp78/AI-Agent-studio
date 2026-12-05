@@ -118,6 +118,9 @@ test("HTTP Request workflow adapter requires allowlisted public HTTPS and pins D
 
 test("HTTP Request rejects credential-bearing headers and bounds request and response sizes", () => {
   assert.match(source, /"authorization","proxy-authorization"/);
+  assert.match(source, /\/(auth\|token\|secret\|api\[-_\]\?key)\/i\.test\(name\)/);
+  assert.match(source, /Object\.keys\(query\)\.length>50/);
+  assert.match(source, /endpoint\.href\.length>8192/);
   assert.match(source, /Buffer\.byteLength\(body\)>1024\*1024/);
   assert.match(source, /size > 1024 \* 1024/);
   assert.match(source, /HTTP Request response exceeded the 1 MB limit/);
