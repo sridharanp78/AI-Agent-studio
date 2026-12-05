@@ -344,3 +344,11 @@ test("Extract from File inspector describes supported formats and explicit PDF/D
   assert.match(source, /Extract data supports JSON and CSV/);
   assert.match(source, /PDF and DOCX extraction are not enabled in this adapter/);
 });
+
+
+test("Agent Store Gmail nodes default to the implemented Send email operation", () => {
+  const integration = appSource.indexOf("['Gmail','Gmail Send email workflow nodes are available");
+  assert.ok(integration >= 0);
+  assert.match(appSource, /'Gmail':\{resource:'Messages',operation:'Send email',parameters:/);
+  assert.doesNotMatch(appSource, /'Gmail':\{resource:'Messages',operation:template\.type==='Customer & Client Assistant'\?'Send email':'Get many emails'/);
+});
