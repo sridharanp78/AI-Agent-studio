@@ -397,6 +397,7 @@ function isPublicAddress(address) {
     if ((value >> 125n) !== 1n) return false;
     return ![
       ["2001::", 23],       // IETF protocol assignments and special-purpose space
+      ["2001:db8::", 32],   // Documentation prefix
       ["2002::", 16],       // 6to4 (can encapsulate non-public IPv4 destinations)
       ["3fff::", 20]        // Documentation prefix
     ].some(([subnet, prefix]) => ipv6InSubnet(address, subnet, prefix));
