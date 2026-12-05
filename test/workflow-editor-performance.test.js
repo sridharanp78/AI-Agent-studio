@@ -361,3 +361,10 @@ test("Google Drive inspector exposes only the implemented metadata operations", 
   assert.match(source, /drive\.metadata\.readonly scope/);
   assert.doesNotMatch(source, /'Google Drive':\['Search files','Download file','Upload file'/);
 });
+
+
+test("Outlook inspector and Agent Store defaults expose only supported Send email", () => {
+  assert.match(source, /'Microsoft Outlook':\['Send email'\]/);
+  assert.match(source, /'Microsoft Outlook':\{resource:'Messages',operation:'Send email',parameters:/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_GRAPH_MICROSOFT_COM with the Mail\.Send scope/);
+});
