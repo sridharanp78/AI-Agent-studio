@@ -386,3 +386,12 @@ test("Extract from File parses quoted CSV safely and rejects malformed or oversi
   const large = Buffer.from("x".repeat(1024 * 1024 + 1)).toString("base64");
   assert.throws(() => run({ binary: { data: { data: large, mimeType: "text/plain" } } }, "Extract text", {}), /between 1 byte and 1 MB/);
 });
+
+
+test("implemented workflow adapters are excluded from the fail-closed unsupported integration list", () => {
+  const start = source.indexOf('else if (["Google Sheets"');
+  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  assert.ok(start >= 0 && end > start, "blocked integration list should exist");
+  const blocked = source.slice(start, end);
+  for (const type of ["HTTP Request", "Date & Time", "Crypto", "Convert to File", "Extract from File"]) assert.equal(blocked.includes('"' + type + '"'), false, type + " should dispatch to its implementation");
+});
