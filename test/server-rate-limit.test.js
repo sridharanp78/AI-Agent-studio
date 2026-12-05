@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
 
@@ -41,4 +42,24 @@ test("Wait node supports the editor's amount and unit settings without exceeding
   assert.match(source, /unit=String\(parameters\.unit\|\|"seconds"\)\.toLowerCase\(\)/);
   assert.match(source, /minutes:60000/);
   assert.match(source, /durationMs>30000/);
+});
+
+
+test("Wait node delay resolves after its configured duration", async () => {
+  const match = source.match(/function waitForWorkflowDelay\(durationMs, signal\) \{[\s\S]*?\n\}/);
+  assert.ok(match, "Wait delay helper should exist");
+  const wait = runInNewContext("(" + match[0] + ")", { setTimeout, clearTimeout });
+  const started = Date.now();
+  await wait(15, new AbortController().signal);
+  assert.ok(Date.now() - started >= 5);
+});
+
+test("Wait node delay rejects promptly when the workflow is cancelled", async () => {
+  const match = source.match(/function waitForWorkflowDelay\(durationMs, signal\) \{[\s\S]*?\n\}/);
+  assert.ok(match, "Wait delay helper should exist");
+  const wait = runInNewContext("(" + match[0] + ")", { setTimeout, clearTimeout });
+  const controller = new AbortController();
+  const pending = wait(5000, controller.signal);
+  controller.abort(new Error("workflow cancelled"));
+  await assert.rejects(pending, /workflow cancelled/);
 });
