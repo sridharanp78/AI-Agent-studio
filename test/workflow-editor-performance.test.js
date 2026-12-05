@@ -238,3 +238,13 @@ test("opening an Agent Store workflow uses quota-safe storage for its active tem
   assert.match(opener, /safeWorkflowStorageWrite\('ai-studio-active-store-template-key',activeStoreTemplateKey\)/);
   assert.doesNotMatch(opener, /localStorage\.setItem\(/);
 });
+
+
+test("opening the native workflow editor handles a full browser cache safely", () => {
+  const start = source.indexOf("function openNativeN8nEditor(");
+  const end = source.indexOf("function workflowNodeImageSpec", start);
+  const opener = source.slice(start, end);
+  assert.match(opener, /safeWorkflowStorageWrite\('ai-studio-n8n-editor-handoff',JSON\.stringify\(workflow\)\)/);
+  assert.doesNotMatch(opener, /localStorage\.setItem\(/);
+  assert.match(opener, /if\(!safeWorkflowStorageWrite[\s\S]*?return\}/);
+});
