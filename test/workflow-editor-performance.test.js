@@ -439,3 +439,9 @@ test("native workflow editor supports Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y", () => {
   assert.match(editorSource, /e\.key\.toLowerCase\(\)==="z"\)\{e\.preventDefault\(\);if\(e\.shiftKey\)redoWorkflow\(\);else undoWorkflow\(\)/);
   assert.match(editorSource, /e\.key\.toLowerCase\(\)==="y"\)\{e\.preventDefault\(\);redoWorkflow\(\)/);
 });
+
+
+test("Google Docs inspector exposes only the implemented read-only Get document operation", () => {
+  assert.match(source, /'Google Docs':\['Get document'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_DOCS_GOOGLEAPIS_COM with documents\.readonly scope/);
+});
