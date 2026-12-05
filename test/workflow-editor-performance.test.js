@@ -412,3 +412,13 @@ test("right-clicking empty workflow canvas opens node search at the pointer posi
   assert.match(editorSource, /addAt=\[Math\.round\(\(\(e\.clientX-r\.left\+cv\.scrollLeft\)\/Z-OX-50\)\/8\)\*8/);
   assert.match(editorSource, /else if\(addAt\)\{x=addAt\[0\];y=addAt\[1\];addAt=null\}/);
 });
+
+
+test("native workflow editor retries quota failures by clearing only run history", () => {
+  assert.match(editorSource, /function safeEditorStorageWrite\(key,value\)/);
+  assert.match(editorSource, /error\.name==="QuotaExceededError"/);
+  assert.match(editorSource, /localStorage\.removeItem\("ai-studio-workflow-runs-v1"\)/);
+  assert.doesNotMatch(editorSource, /localStorage\.removeItem\("n8n-cold-mail-v5"\)/);
+  assert.match(editorSource, /Your current editor changes remain in this tab/);
+  assert.match(editorSource, /var saved=safeEditorStorageWrite\("n8n-cold-mail-v5"/);
+});
