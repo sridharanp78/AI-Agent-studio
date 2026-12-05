@@ -388,3 +388,10 @@ test("Slack inspector exposes only implemented Send message and Get channel hist
   assert.match(source, /HTTP_REQUEST_TOKEN_SLACK_COM with channels:history or groups:history scope/);
   assert.doesNotMatch(source, /'Slack':\['Send message','Get channel history','Create channel'/);
 });
+
+
+test("Discord inspector exposes only implemented Send message and Get messages", () => {
+  assert.match(source, /'Discord':\['Send message','Get messages'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_DISCORD_COM with View Channel and Read Message History permissions/);
+  assert.doesNotMatch(source, /'Discord':\['Send message','Get messages','Create channel'/);
+});
