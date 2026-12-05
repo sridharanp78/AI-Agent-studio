@@ -600,8 +600,12 @@ async function runBuiltinTool(node, context, inputItems) {
   throw new Error("Select a supported built-in tool before running this node.");
 }
 async function executeWorkflow(body, state = db) {
-  const nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 100) : [];
-  const links = Array.isArray(body.links) ? body.links.slice(0, 300) : [];
+  const rawNodes = Array.isArray(body.nodes) ? body.nodes : [];
+  const rawLinks = Array.isArray(body.links) ? body.links : [];
+  if (rawNodes.length > 100) throw new Error("Workflow exceeds the 100-node execution limit.");
+  if (rawLinks.length > 300) throw new Error("Workflow exceeds the 300-connection execution limit.");
+  const nodes = rawNodes;
+  const links = rawLinks;
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
   if (!nodes.length) throw new Error("Add at least one node before running.");
   if (JSON.stringify(input).length > 20000) throw new Error("Workflow input exceeds 20 KB.");
