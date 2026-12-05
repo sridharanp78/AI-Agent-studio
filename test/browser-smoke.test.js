@@ -118,6 +118,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const detail = await page.locator("#view").innerText().catch(() => "");
     const state = await page.evaluate(() => ({
       stage: window.__workflowRenderStage,
+      href: location.href,
+      readyState: document.readyState,
       hash: location.hash,
       currentPage: typeof current === "undefined" ? "missing" : current,
       toast: document.getElementById("toast")?.innerText || "",
