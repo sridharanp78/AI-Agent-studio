@@ -220,6 +220,13 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   const agentAfterKnowledgeDelete = await request("/api/agents");
   assert.deepEqual((await json(agentAfterKnowledgeDelete)).agents[0].knowledgeIds, [], "deleting a document clears agent references");
 
+  const concurrentAgentNames = Array.from({ length: 12 }, (_, index) => "Concurrent Agent " + index);
+  const concurrentCreates = await Promise.all(concurrentAgentNames.map(name => request("/api/agents", {
+    method: "POST",
+    body: JSON.stringify({ name })
+  })));
+  assert.ok(concurrentCreates.every(response => response.status === 201), "concurrent agent creates all complete successfully");
+
   await stopServer();
   await startServer();
 
@@ -230,7 +237,9 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   assert.equal(savedList.workflows[0].id, workflowId);
 
   const agentAfterRestart = await request("/api/agents");
-  assert.equal((await json(agentAfterRestart)).agents[0].name, "Integration Test Agent", "agent state survives an application restart");
+  const persistedAgents = (await json(agentAfterRestart)).agents;
+  assert.ok(persistedAgents.some(item => item.id === agent.id && item.name === "Integration Test Agent"), "original agent state survives an application restart");
+  assert.deepEqual(persistedAgents.filter(item => concurrentAgentNames.includes(item.name)).map(item => item.name).sort(), [...concurrentAgentNames].sort(), "concurrent agent writes are all persisted across restart");
 
   const deleted = await request("/api/workflows/" + workflowId, { method: "DELETE" });
   assert.equal(deleted.status, 200);
