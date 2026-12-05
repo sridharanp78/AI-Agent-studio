@@ -68,7 +68,7 @@ test("Wait node delay rejects promptly when the workflow is cancelled", async ()
 
 
 test("incomplete data transformation and loop nodes fail closed instead of reporting success", () => {
-  assert.match(source, /"Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
+  assert.match(source, /"Split Out","Transform","Loop"\]\.includes\(type\)\)\s*\{status="blocked"/);
   assert.match(source, /\["Sort","Limit","Remove Duplicates"\]\.includes\(type\)/);
   assert.match(source, /type === "No Operation"\)\s*\{output=\{\.\.\.context,context\}/);
   assert.doesNotMatch(source, /type === "No Operation" \|\| type === "Sort"/);
@@ -179,7 +179,6 @@ test("workflow array nodes sort, limit, and deduplicate using bounded input arra
   assert.match(source, /type === "Sort"/);
   assert.match(source, /type === "Remove Duplicates"/);
   assert.match(source, /setWorkflowValueAtPath\(nextContext, itemsField, items\)/);
-  assert.match(source, /"Aggregate","Split Out","Transform","Loop"\]\.includes\(type\)/);
 });
 
 test("workflow array nodes reject prototype-polluting paths and invalid sort or limit settings", () => {
@@ -217,4 +216,32 @@ test("workflow array operations reject invalid paths, fields, and bounds", () =>
   assert.throws(() => runOperation("Sort", { payload: { items: [{ id: 1 }] } }, { sortBy: "missing" }), /sortBy field/);
   assert.throws(() => runOperation("Limit", { payload: { items: [1] } }, { limit: 1001 }), /between 0 and 1000/);
   assert.throws(() => runOperation("Remove Duplicates", { payload: { items: [{ id: 1 }, {}] } }, { dedupeBy: "id" }), /dedupeBy field/);
+});
+
+
+test("Aggregate node collects multiple incoming branches and can flatten a selected array field", () => {
+  assert.match(source, /function runWorkflowAggregateNode\(inputItems, context, parameters\)/);
+  assert.match(source, /const value = valueAtPath\(getContext\(inputItem\.data\), sourceField\)/);
+  assert.match(source, /items\.push\(\.\.\.value\)/);
+  assert.match(source, /type === "Aggregate"/);
+  const blockedStart = source.indexOf('} else if (["AWS Bedrock Chat Model"');
+  const blockedEnd = source.indexOf('].includes(type)', blockedStart);
+  assert.ok(blockedStart >= 0 && blockedEnd > blockedStart);
+  assert.doesNotMatch(source.slice(blockedStart, blockedEnd), /"Aggregate"/);
+});
+
+test("Aggregate node collects values at runtime without mutating the source context", () => {
+  const helperMatch = source.match(/function runWorkflowAggregateNode\([\s\S]*?\n\}/);
+  assert.ok(helperMatch, "Aggregate helper should exist");
+  const valueAtPath = (object, path) => String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const getContext = value => value && typeof value === "object" ? (value.context && typeof value.context === "object" ? value.context : value) : {};
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const aggregate = runInNewContext("(" + helperMatch[0] + ")", { valueAtPath, getContext, setWorkflowValueAtPath });
+  const inputs = [{ data: { context: { payload: { records: [{ id: 1 }, { id: 2 }] } } } }, { data: { context: { payload: { records: [{ id: 3 }] } } } }];
+  const original = { payload: { existing: true } };
+  const result = aggregate(inputs, original, { outputField: "payload.all", sourceField: "payload.records" });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.items)), [{ id: 1 }, { id: 2 }, { id: 3 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.context.payload.all)), JSON.parse(JSON.stringify(result.items)));
+  assert.equal(original.payload.all, undefined);
+  assert.throws(() => aggregate([{ data: { context: {} } }], {}, { sourceField: "payload.missing" }), /sourceField on every incoming item/);
 });
