@@ -319,6 +319,24 @@ function setWorkflowValueAtPath(target, path, value) {
   cursor[keys[keys.length - 1]] = value;
   return target;
 }
+function runWorkflowCryptoNode(context, operation, parameters) {
+  if (operation !== "Hash") throw new Error("Crypto supports Hash only; encryption and decryption require a separately managed key workflow.");
+  const valueField = typeof parameters.valueField === "string" && parameters.valueField.trim() ? parameters.valueField.trim().slice(0, 200) : "";
+  const value = valueField ? valueAtPath(context, valueField) : parameters.value;
+  if (value === undefined || value === null) throw new Error("Crypto Hash requires a value or a valid valueField.");
+  const input = typeof value === "string" ? value : JSON.stringify(value);
+  if (Buffer.byteLength(input, "utf8") > 1024 * 1024) throw new Error("Crypto Hash input exceeds the 1 MB limit.");
+  const algorithm = String(parameters.algorithm || "sha256").toLowerCase();
+  if (!["sha256", "sha384", "sha512"].includes(algorithm)) throw new Error("Crypto Hash algorithm must be sha256, sha384, or sha512.");
+  const encoding = String(parameters.encoding || "hex").toLowerCase();
+  if (!["hex", "base64", "base64url"].includes(encoding)) throw new Error("Crypto Hash encoding must be hex, base64, or base64url.");
+  const digest = createHash(algorithm).update(input, "utf8").digest(encoding);
+  const outputField = typeof parameters.outputField === "string" && parameters.outputField.trim() ? parameters.outputField.trim().slice(0, 200) : "payload.hash";
+  const nextContext = JSON.parse(JSON.stringify(context));
+  setWorkflowValueAtPath(nextContext, outputField, digest);
+  return { context: nextContext, result: digest, detail: "Created a " + algorithm.toUpperCase() + " digest and wrote it to " + outputField + "." };
+}
+
 function runWorkflowDateTimeNode(context, operation, parameters) {
   const readDate = (fieldName, literalName, fallbackNow = false) => {
     const field = typeof parameters[fieldName] === "string" ? parameters[fieldName].trim().slice(0, 200) : "";
@@ -923,6 +941,10 @@ async function executeWorkflow(body, state = db) {
       if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
       let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
       output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
+    } else if (type === "Crypto") {
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Crypto parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Crypto parameters must be a JSON object.");
+      const result=runWorkflowCryptoNode(context,node.appOperation||"Hash",parameters);output={...result.context,result:result.result,context:result.context};detail=result.detail;
     } else if (type === "Date & Time") {
       let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Date & Time parameters must be valid JSON.");}
       if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Date & Time parameters must be a JSON object.");
