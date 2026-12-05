@@ -399,7 +399,7 @@ test("Discord inspector exposes only implemented Send message and Get messages",
 
 
 test("workflow editor supports right-click node edit, duplicate and delete actions", () => {
-  assert.match(editorSource, /st\.addEventListener\("contextmenu"/);
+  assert.match(editorSource, /\$\("cv"\)\.addEventListener\("contextmenu"/);
   assert.match(editorSource, /data-wf-action="edit"/);
   assert.match(editorSource, /data-wf-action="duplicate"/);
   assert.match(editorSource, /data-wf-action="delete"/);
