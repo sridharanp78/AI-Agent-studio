@@ -285,6 +285,7 @@ test("Date & Time format operation writes deterministic ISO output without mutat
   assert.equal(result.result, "2026-01-02T03:04:05.000Z");
   assert.equal(result.context.payload.formatted, result.result);
   assert.equal(input.payload.formatted, undefined);
+  assert.throws(() => run({}, "Format date", { dateField: "payload.missing" }), /requires a valid payload.missing/);
 });
 
 test("Date & Time add operation validates amount and unit and supports negative offsets", () => {
