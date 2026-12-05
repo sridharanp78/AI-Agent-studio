@@ -306,3 +306,24 @@ test("workflow editor opens the searchable node library on empty-canvas right cl
   assert.match(editorSource, /e\.target===\$\("cv"\)\|\|e\.target===\$\("zs"\)\|\|e\.target===st\|\|e\.target===W/);
   assert.match(editorSource, /pend=null;hint\(\);addFrom=null;openNC\(\)/);
 });
+
+
+test("native workflow editor reports local-storage failures instead of silently swallowing them", () => {
+  const start = editorSource.indexOf("function setSaveStatus(");
+  const end = editorSource.indexOf("function uid()", start);
+  const helper = editorSource.slice(start, end);
+  assert.match(helper, /catch\(e\)\{console\.warn\("Native workflow local save failed",e\);setSaveStatus\("Browser storage full · save to server",true\);return false\}/);
+  assert.match(helper, /setSaveStatus\("Saved locally",false\);return true/);
+});
+
+test("native workflow editor prevents leaving with unsaved changes after a storage quota failure", () => {
+  const start = editorSource.indexOf("function goHome()");
+  const end = editorSource.indexOf("function createWf()", start);
+  const handler = editorSource.slice(start, end);
+  assert.match(handler, /if\(!localSaved&&!\(CUR&&CUR\.serverSavedAt>=CUR\.updated\)\)\{alert\([\s\S]*?return\}/);
+});
+
+test("successful server saves allow safe navigation when local browser storage is full", () => {
+  assert.match(editorSource, /CUR\.serverSavedAt=CUR\.updated;setSaveStatus\("Saved to server",false\)/);
+  assert.match(editorSource, /CUR&&CUR\.serverSavedAt>=CUR\.updated/);
+});
