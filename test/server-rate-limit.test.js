@@ -225,7 +225,10 @@ test("Aggregate node collects multiple incoming branches and can flatten a selec
   assert.match(source, /const value = valueAtPath\(getContext\(inputItem\.data\), sourceField\)/);
   assert.match(source, /items\.push\(\.\.\.value\)/);
   assert.match(source, /type === "Aggregate"/);
-  assert.doesNotMatch(source, /\["Aggregate","Split Out"/);
+  const blockedStart = source.indexOf('} else if (["AWS Bedrock Chat Model"');
+  const blockedEnd = source.indexOf('].includes(type)', blockedStart);
+  assert.ok(blockedStart >= 0 && blockedEnd > blockedStart);
+  assert.doesNotMatch(source.slice(blockedStart, blockedEnd), /"Aggregate"/);
 });
 
 test("Aggregate node collects values at runtime without mutating the source context", () => {
