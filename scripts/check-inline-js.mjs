@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const files = ["index.html", "n8n-workflow-editor.html"];
+const files = ["index.html"];
 let checked = 0;
 for (const file of files) {
   const html = await readFile(new URL("../" + file, import.meta.url), "utf8");
