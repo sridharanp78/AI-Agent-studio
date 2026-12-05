@@ -241,7 +241,7 @@ test("Aggregate node collects values at runtime without mutating the source cont
   const original = { payload: { existing: true } };
   const result = aggregate(inputs, original, { outputField: "payload.all", sourceField: "payload.records" });
   assert.deepEqual(JSON.parse(JSON.stringify(result.items)), [{ id: 1 }, { id: 2 }, { id: 3 }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.context.payload.all)), result.items);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.context.payload.all)), JSON.parse(JSON.stringify(result.items)));
   assert.equal(original.payload.all, undefined);
   assert.throws(() => aggregate([{ data: { context: {} } }], {}, { sourceField: "payload.missing" }), /sourceField on every incoming item/);
 });
