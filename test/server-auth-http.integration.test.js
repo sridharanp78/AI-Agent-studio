@@ -41,6 +41,7 @@ before(async () => {
   // This test must never connect to a configured or production database.
   delete env.DATABASE_URL;
   delete env.PGSSLMODE;
+  delete env.SLACK_WEBHOOK_URL;
   serverProcess = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
     env,
@@ -210,6 +211,21 @@ test("workflow HTTP execution converts JSON to a file and extracts it again", as
   const result = await response.json();
   assert.equal(result.stepRecords[0].output.binary.data.fileName, "customer.json");
   assert.deepEqual(result.stepRecords[1].output.result, { customer: "Asha", active: true });
+});
+
+test("Slack workflow node fails clearly when the backend webhook is not configured", async () => {
+  const token = Buffer.from("integration-user:pässword-🔐", "utf8").toString("base64");
+  const response = await fetch(`${baseUrl}/api/workflows/run`, {
+    method: "POST",
+    headers: { authorization: `Basic ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      nodes: [{ id: "slack", type: "Slack", appOperation: "Send message", appParameters: JSON.stringify({ message: "Test {{payload.customer}}" }) }],
+      links: [],
+      input: { customer: "Asha" }
+    })
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "SLACK_WEBHOOK_URL is not configured on the backend." });
 });
 
 test("workflow execution rejects more than 100 nodes instead of silently truncating", async () => {
