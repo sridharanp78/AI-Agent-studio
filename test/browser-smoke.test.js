@@ -1,0 +1,132 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const serverPath = fileURLToPath(new URL("../server.js", import.meta.url));
+
+async function unusedPort() {
+  const probe = createServer();
+  await new Promise((resolve, reject) => probe.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const { port } = probe.address();
+  await new Promise(resolve => probe.close(resolve));
+  return port;
+}
+
+test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Playground", async t => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-browser-"));
+  const port = await unusedPort();
+  const base = `http://127.0.0.1:${port}`;
+  const username = "browser-test-user";
+  const password = "browser-test-password";
+  let child;
+  let browser;
+
+  const stopServer = async () => {
+    if (!child || child.exitCode !== null) return;
+    const current = child;
+    current.kill("SIGTERM");
+    await Promise.race([
+      new Promise(resolve => current.once("exit", resolve)),
+      new Promise(resolve => setTimeout(resolve, 3000))
+    ]);
+    if (current.exitCode === null) current.kill("SIGKILL");
+    child = null;
+  };
+
+  t.after(async () => {
+    if (browser) await browser.close();
+    await stopServer();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  child = spawn(process.execPath, [serverPath], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      HOST: "127.0.0.1",
+      DATA_DIR: dataDir,
+      DATABASE_URL: "",
+      APP_ACCESS_USER: username,
+      APP_ACCESS_PASSWORD: password,
+      OPENAI_API_KEY: ""
+    },
+    stdio: ["ignore", "ignore", "pipe"]
+  });
+  let stderr = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", chunk => { stderr += chunk; });
+
+  let ready = false;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if (child.exitCode !== null) throw new Error("Browser test server exited during startup: " + stderr);
+    try {
+      const response = await fetch(base + "/api/health");
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 75));
+  }
+  assert.ok(ready, "test server should become ready");
+
+  try {
+    browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+  } catch (error) {
+    if (process.env.CI) throw error;
+    t.skip("Chromium is not installed locally; CI installs it for browser smoke tests.");
+    return;
+  }
+
+  const context = await browser.newContext({ httpCredentials: { username, password } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.locator("#view").waitFor({ state: "visible" });
+  await page.locator(".nav button[data-page='overview']").waitFor({ state: "visible" });
+  assert.equal(await page.locator("body").evaluate(element => element.classList.contains("daylight-catalog")), true);
+
+  await page.locator(".nav button[data-page='store']").click();
+  await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#storeCategoryGrid .store-category-card").first().click();
+  await page.locator("#storeIndustryStage").waitFor({ state: "visible" });
+  await page.locator("#storeIndustryStage [data-store-industry-select]:visible").first().click();
+  await page.locator("#storeAgentGrid [data-store-template]").first().waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await page.locator("#storeAgentGrid [data-store-template]:visible").count(), 6, "selected industry should show six generated agent blueprints");
+
+  await page.locator("#storeAgentGrid [data-store-view-blueprint]").first().click();
+  await page.locator(".template-detail-hero").waitFor({ state: "visible" });
+
+  await page.locator(".nav button[data-page='workflows']").click();
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
+  const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
+  const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
+  assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
+  const nodesBefore = await page.locator("#canvas .node").count();
+  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
+  assert.ok(await page.locator("#canvas .node").count() > nodesBefore, "node library should add a node to the canvas");
+
+  await page.locator(".nav button[data-page='playground']").click();
+  await page.locator(".playground-shell").waitFor({ state: "visible" });
+  await page.locator("#chatInput").waitFor({ state: "visible" });
+  assert.ok(await page.locator("#playAgent").count(), "Playground should expose agent selection");
+
+  await page.locator(".nav button[data-page='knowledge']").click();
+  await page.locator(".dropzone").waitFor({ state: "visible" });
+  await page.locator("#knowledgeFile").waitFor({ state: "attached" });
+
+  for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
+    await page.locator(`.nav button[data-page='${pageName}']`).click();
+    await page.locator("#view").waitFor({ state: "visible" });
+  }
+
+  assert.deepEqual(pageErrors, [], "Studio navigation should not produce uncaught browser errors");
+  await context.close();
+});
