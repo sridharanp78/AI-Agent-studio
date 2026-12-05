@@ -975,16 +975,61 @@ async function runWorkflowGitHubNode(node, context, executionSignal, dependencie
   return { result, context, detail: "Executed GitHub " + operation + " for " + repository + " using a host-scoped token and pinned HTTPS transport." };
 }
 
-async function runWorkflowSlackNode(node, context, inputItems, executionSignal) {
-  if (String(node.appOperation || "") !== "Send message") throw new Error("Slack workflow adapter currently supports Send message only.");
+async function runWorkflowSlackNode(node, context, inputItems, executionSignal, dependencies = {}) {
+  const operation = String(node.appOperation || "");
   let parameters = {};
   try { parameters = JSON.parse(String(node.appParameters || "{}")); }
   catch { throw new Error("Slack parameters must be valid JSON."); }
   if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) throw new Error("Slack parameters must be a JSON object.");
-  const message = typeof parameters.message === "string" ? parameters.message : typeof parameters.text === "string" ? parameters.text : "";
-  if (!message.trim()) throw new Error("Slack Send message requires a message field.");
-  const result = await runBuiltinTool({ toolName: "slack_webhook", toolInput: message }, context, inputItems, executionSignal);
-  return { ...result, detail: "Sent a message using the configured HTTPS Slack incoming webhook. The webhook's configured destination channel is used." };
+  if (operation === "Send message") {
+    const message = typeof parameters.message === "string" ? parameters.message : typeof parameters.text === "string" ? parameters.text : "";
+    if (!message.trim()) throw new Error("Slack Send message requires a message field.");
+    const result = await runBuiltinTool({ toolName: "slack_webhook", toolInput: message }, context, inputItems, executionSignal);
+    return { ...result, detail: "Sent a message using the configured HTTPS Slack incoming webhook. The webhook's configured destination channel is used." };
+  }
+  if (operation !== "Get channel history") throw new Error("Slack workflow adapter supports Send message and Get channel history only.");
+  const env = dependencies.env || process.env;
+  const resolveHost = dependencies.lookup || lookup;
+  const requestPinned = dependencies.request || requestPinnedWorkflowHttp;
+  const isPublic = dependencies.isPublicAddress || isPublicAddress;
+  const allowedHosts = new Set(String(env.HTTP_REQUEST_ALLOWED_HOSTS || "").split(",").map(host => host.trim().toLowerCase()).filter(Boolean));
+  if (!allowedHosts.has("slack.com")) throw new Error("Slack API host slack.com must be listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+  const token = env.HTTP_REQUEST_TOKEN_SLACK_COM;
+  if (!token || token.length > 4096 || /[\r\n]/.test(token)) throw new Error("HTTP_REQUEST_TOKEN_SLACK_COM is required for Get channel history. Use a Slack bot token with the channels:history or groups:history scope.");
+  const channel = String(parameters.channelId || node.appResourceId || "").trim();
+  if (!/^[CGD][A-Z0-9]{8,20}$/.test(channel)) throw new Error("Slack Get channel history requires a valid conversation ID.");
+  const limit = parameters.limit === undefined ? 50 : Number(parameters.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Slack history limit must be between 1 and 100.");
+  const endpoint = new URL("https://slack.com/api/conversations.history");
+  endpoint.searchParams.set("channel", channel);
+  endpoint.searchParams.set("limit", String(limit));
+  if (parameters.cursor !== undefined && parameters.cursor !== "") {
+    const cursor = String(interpolateMcpValue(parameters.cursor, context));
+    if (cursor.length > 2048 || /[\r\n]/.test(cursor)) throw new Error("Slack pagination cursor is invalid.");
+    endpoint.searchParams.set("cursor", cursor);
+  }
+  const addresses = await resolveHost(endpoint.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(address => !isPublic(address.address))) throw new Error("Slack API host resolved to a private or reserved address.");
+  executionSignal?.throwIfAborted();
+  const response = await requestPinned(endpoint, addresses, "GET", {
+    accept: "application/json",
+    "accept-encoding": "identity",
+    authorization: "Bearer " + token
+  }, null, executionSignal);
+  if (response.statusCode >= 300 && response.statusCode < 400) throw new Error("Slack API redirects are disabled.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new Error("Slack API returned HTTP " + response.statusCode + ".");
+  let payload;
+  try { payload = response.body ? JSON.parse(response.body) : null; }
+  catch { throw new Error("Slack API returned malformed JSON."); }
+  if (!payload || payload.ok !== true) throw new Error("Slack API rejected Get channel history" + (typeof payload?.error === "string" ? ": " + payload.error : "."));
+  const messages = Array.isArray(payload.messages) ? payload.messages.slice(0, limit).map(message => ({
+    ts: typeof message.ts === "string" ? message.ts : "",
+    user: typeof message.user === "string" ? message.user : null,
+    text: typeof message.text === "string" ? message.text.slice(0, 4000) : "",
+    ...(typeof message.thread_ts === "string" ? { thread_ts: message.thread_ts } : {}),
+    ...(Number.isInteger(message.reply_count) ? { reply_count: message.reply_count } : {})
+  })) : [];
+  return { result: { messages, nextCursor: typeof payload.response_metadata?.next_cursor === "string" ? payload.response_metadata.next_cursor : null }, context, detail: "Retrieved Slack channel history using a host-scoped bot token and pinned HTTPS transport." };
 }
 
 function runWorkflowExtractFileNode(context, operation, parameters) {
