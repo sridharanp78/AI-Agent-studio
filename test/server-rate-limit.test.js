@@ -158,6 +158,6 @@ test("pinned HTTP transport uses only the prevalidated DNS addresses", async () 
   assert.equal(captured.body, '{"query":"test"}');
   assert.equal(captured.options.method, "POST");
   const lookupResult = await new Promise((resolve, reject) => captured.options.lookup("api.example.com", { all: true }, (error, addresses) => error ? reject(error) : resolve(addresses)));
-  assert.deepEqual(lookupResult, [{ address: "93.184.216.34", family: 4 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(lookupResult)), [{ address: "93.184.216.34", family: 4 }]);
   await assert.rejects(new Promise((resolve, reject) => captured.options.lookup("evil.example", { all: true }, error => error ? reject(error) : resolve())), /hostname changed/);
 });
