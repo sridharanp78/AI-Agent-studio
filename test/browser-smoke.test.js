@@ -111,15 +111,24 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("[data-action='new-workflow']").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.locator(".workflow-settings-drawer").evaluate(element => { element.open = true; });
-  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+  await page.waitForTimeout(250);
   const nodesBefore = await page.locator("#canvas .node").count();
-  const newWorkflowState = await page.evaluate(() => ({
-    activeId: localStorage.getItem("ai-studio-active-workflow-id"),
-    itemIds: (window.__workflowItemsMemory || []).map(item => item.id),
-    savedItems: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => item.id); } catch { return []; } })(),
-    activeDataNodes: window.__activeWorkflowData?.nodes?.length || 0,
-    canvasNodes: document.querySelectorAll("#canvas .node").length
-  }));
+  const newWorkflowState = await page.evaluate(async () => {
+    const parse = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
+    const script = [...document.scripts].find(item => item.src.includes("app-main.js"));
+    const scriptText = script ? await (await fetch(script.src)).text() : "";
+    return {
+      activeId: localStorage.getItem("ai-studio-active-workflow-id"),
+      itemIds: (window.__workflowItemsMemory || []).map(item => item?.id),
+      savedItems: (parse("ai-studio-workflows-v1") || []).map(item => ({ id: item.id, nodes: item.data?.nodes?.length || 0 })),
+      storedDataNodes: parse("ai-studio-workflow-v1")?.nodes?.length || 0,
+      activeDataNodes: window.__activeWorkflowData?.nodes?.length || 0,
+      canvasNodes: document.querySelectorAll("#canvas .node").length,
+      renderStage: window.__workflowRenderStage,
+      scriptUrl: script?.src,
+      scriptHasImmediateRestore: scriptText.includes("window.__workflowItemsMemory=items;workflowLinks=Array.isArray(data.links)?data.links:[]")
+    };
+  });
   assert.equal(nodesBefore, 6, "new workflow should start from the six-node agent starter graph: " + JSON.stringify(newWorkflowState));
 
   const coreNodeGroup = page.locator("#n8nNodeLibrary details").filter({ hasText: "Core nodes" });
