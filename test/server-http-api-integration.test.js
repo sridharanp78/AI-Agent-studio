@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -21,6 +22,25 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-api-"));
   const port = await unusedPort();
   const base = `http://127.0.0.1:${port}`;
+  const providerPort = await unusedPort();
+  const providerBase = `http://127.0.0.1:${providerPort}`;
+  const providerRequests = [];
+  const provider = createHttpServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const body = raw ? JSON.parse(raw) : {};
+    providerRequests.push({ path: req.url, body });
+    res.writeHead(200, { "content-type": "application/json" });
+    if (req.url === "/embeddings") {
+      const inputs = Array.isArray(body.input) ? body.input : [body.input];
+      res.end(JSON.stringify({ data: inputs.map((_, index) => ({ index, embedding: [1, 0] })) }));
+    } else if (req.url === "/chat/completions") {
+      res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Mock provider response grounded in assigned knowledge." } }], usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 } }));
+    } else {
+      res.end(JSON.stringify({ error: { message: "Unsupported mock provider route" } }));
+    }
+  });
+  await new Promise((resolve, reject) => provider.once("error", reject).listen(providerPort, "127.0.0.1", resolve));
   const auth = "Basic " + Buffer.from("integration-user:integration-password").toString("base64");
   let child;
 
@@ -45,7 +65,9 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
         DATA_DIR: dataDir,
         APP_ACCESS_USER: "integration-user",
         APP_ACCESS_PASSWORD: "integration-password",
-        DATABASE_URL: ""
+        DATABASE_URL: "",
+        OPENAI_API_KEY: "integration-test-key",
+        OPENAI_BASE_URL: providerBase
       },
       stdio: ["ignore", "ignore", "pipe"]
     });
@@ -75,6 +97,7 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
 
   t.after(async () => {
     await stopServer();
+    await new Promise(resolve => provider.close(resolve));
     await rm(dataDir, { recursive: true, force: true });
   });
 
@@ -177,6 +200,18 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   });
   assert.equal(assignedAgent.status, 200);
   assert.deepEqual((await json(assignedAgent)).agent.knowledgeIds, [uploadedDocument.id], "agents can be assigned uploaded knowledge");
+
+  const chatResponse = await request("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ agentId: agent.id, message: "What is the onboarding checklist?", history: [] })
+  });
+  assert.equal(chatResponse.status, 200, "Playground chat reaches the configured OpenAI-compatible provider");
+  const chat = await json(chatResponse);
+  assert.match(chat.reply, /Mock provider response/);
+  assert.ok(chat.sources.some(source => source.document === "integration-notes.txt"), "chat response includes the retrieved knowledge source");
+  const completionRequest = providerRequests.findLast(entry => entry.path === "/chat/completions");
+  assert.ok(completionRequest, "the chat completion request reaches the provider");
+  assert.match(completionRequest.body.messages[0].content, /Customer onboarding checklist and escalation policy/, "retrieved document text is included in the agent's system context");
 
   const knowledgeDelete = await request("/api/knowledge/" + uploadedDocument.id, { method: "DELETE" });
   assert.equal(knowledgeDelete.status, 200);
