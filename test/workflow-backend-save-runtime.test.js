@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const start = source.indexOf("function queueWorkflowBackendSave");
+const end = source.indexOf("function persistWorkflow", start);
+assert.ok(start >= 0 && end > start, "workflow save function must exist");
+const saveFunction = source.slice(start, end);
+
+function harness(fetchImpl) {
+  const timers = [];
+  const status = { textContent: "" };
+  const context = {
+    activeWorkflowId: "workflow-runtime-test",
+    activeStoreTemplateKey: "",
+    document: { getElementById(id) { return id === "workflowSaveStatus" ? status : id === "workflowName" ? { value: "Runtime test" } : null; } },
+    localStorage: { getItem() { return null; } },
+    window: {},
+    fetch: fetchImpl,
+    console: { warn() {} },
+    setTimeout(callback, delay) {
+      if (delay === 650) timers.push(callback);
+      else queueMicrotask(callback);
+      return timers.length;
+    },
+    clearTimeout() {},
+    JSON, Object, String, Math, Promise, Date, encodeURIComponent, Error
+  };
+  vm.runInNewContext(saveFunction, context);
+  return { context, timers, status };
+}
+
+function response(status = 200) {
+  return { ok: status >= 200 && status < 300, status, async json() { return { error: "test failure" }; } };
+}
+
+test("workflow save retries a transient HTTP 503 and succeeds on the next attempt", async () => {
+  let calls = 0;
+  const h = harness(async () => (++calls === 1 ? response(503) : response(200)));
+  h.context.queueWorkflowBackendSave({ nodes: [{ id: "n1" }], links: [] }, { name: "Runtime test" });
+  assert.equal(h.timers.length, 1);
+  await h.timers.shift()();
+  assert.equal(calls, 2);
+  assert.match(h.status.textContent, /^Saved to backend/);
+});
+
+test("workflow save retries a temporary network exception", async () => {
+  let calls = 0;
+  const h = harness(async () => { calls++; if (calls === 1) throw new TypeError("network unavailable"); return response(200); });
+  h.context.queueWorkflowBackendSave({ nodes: [], links: [] }, { name: "Runtime test" });
+  await h.timers.shift()();
+  assert.equal(calls, 2);
+  assert.match(h.status.textContent, /^Saved to backend/);
+});
+
+test("workflow save does not retry a client-side 401 response", async () => {
+  let calls = 0;
+  const h = harness(async () => { calls++; return response(401); });
+  h.context.queueWorkflowBackendSave({ nodes: [], links: [] }, { name: "Runtime test" });
+  await h.timers.shift()();
+  assert.equal(calls, 1);
+  assert.match(h.status.textContent, /backend sync failed/);
+});
+
+test("workflow save stops after three failed server attempts and retains the recovery message", async () => {
+  let calls = 0;
+  const h = harness(async () => { calls++; return response(503); });
+  h.context.queueWorkflowBackendSave({ nodes: [], links: [] }, { name: "Runtime test" });
+  await h.timers.shift()();
+  assert.equal(calls, 3);
+  assert.match(h.status.textContent, /Local copy saved/);
+});
