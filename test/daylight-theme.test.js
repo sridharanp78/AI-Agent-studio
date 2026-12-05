@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("every rendered Studio page keeps the daylight theme enabled", () => {
+  assert.match(app, /document\.body\.classList\.add\('daylight-catalog'\)/);
+  assert.doesNotMatch(app, /classList\.toggle\('daylight-catalog',\s*\[/);
+});
+
+test("global daylight theme covers the application shell and common panels", () => {
+  assert.match(html, /<style id="global-daylight-workspace-theme">/);
+  assert.match(html, /body\.daylight-catalog\s*\{[\s\S]*?color-scheme:light/);
+  assert.match(html, /body\.daylight-catalog \.sidebar\{background:#fff/);
+  assert.match(html, /body\.daylight-catalog \.panel,[\s\S]*?background:#fff/);
+  assert.match(html, /body\.daylight-catalog \.topbar\{background:rgba\(255,255,255/);
+});
+
+test("workflow canvas, nodes, links and playground remain legible in light mode", () => {
+  assert.match(html, /body\.daylight-catalog \.canvas\{[\s\S]*?background-color:#fbfcff/);
+  assert.match(html, /body\.daylight-catalog \.canvas \.node\{[\s\S]*?background:#fff/);
+  assert.match(html, /body\.daylight-catalog \.canvas \.workflow-links path/);
+  assert.match(html, /body\.daylight-catalog \.bubble\.user\{background:#eeeaff/);
+  assert.match(html, /body\.daylight-catalog \.command-palette\{background:#fff/);
+});
+
+test("brand mark remains on a transparent or white background", () => {
+  const logo = html.match(/\.logo\{[^}]*\}/)?.[0] || "";
+  assert.match(logo, /background:transparent/);
+  assert.doesNotMatch(logo, /background:\s*(?:#(?:[0-9a-f]{3,8})|linear-gradient)/i);
+});
