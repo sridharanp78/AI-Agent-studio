@@ -308,3 +308,25 @@ test("Date & Time compare operation returns ordering and absolute difference", (
   assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { comparison: "later", differenceMs: 86400000, differenceSeconds: 86400 });
   assert.throws(() => run({}, "Compare dates", { dateA: "not-a-date", dateB: "2026-01-01" }), /invalid date value/);
 });
+
+
+test("Crypto Hash creates a SHA-256 digest and stores it in the workflow context", () => {
+  const helper = source.match(/function runWorkflowCryptoNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Crypto adapter should exist");
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, createHash, Object, JSON, Number, Math, String, Error });
+  const result = run({ payload: { text: "hello" } }, "Hash", { valueField: "payload.text", algorithm: "sha256", outputField: "payload.digest" });
+  assert.equal(result.result, "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824");
+  assert.equal(result.context.payload.digest, result.result);
+});
+
+test("Crypto Hash rejects unsafe algorithms, unsupported encryption, and oversized input", () => {
+  const helper = source.match(/function runWorkflowCryptoNode\([\s\S]*?\n\}/);
+  const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
+  const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
+  const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, createHash, Object, JSON, Number, Math, String, Error });
+  assert.throws(() => run({ value: "hello" }, "Hash", { algorithm: "md5" }), /algorithm must be sha256, sha384, or sha512/);
+  assert.throws(() => run({ value: "hello" }, "Encrypt", {}), /supports Hash only/);
+  assert.throws(() => run({ value: "x".repeat(1024 * 1024 + 1) }, "Hash", { valueField: "value" }), /exceeds the 1 MB limit/);
+});
