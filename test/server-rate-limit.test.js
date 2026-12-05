@@ -509,3 +509,27 @@ test("Airtable adapter is not intercepted by the fail-closed integration list", 
   assert.ok(start >= 0 && end > start);
   assert.equal(source.slice(start, end).includes('"Airtable"'), false);
 });
+
+
+test("Airtable adapter validates host, token, base/table IDs, and builds record writes", async () => {
+  const helper = source.match(/async function runWorkflowAirtableNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Airtable adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, Buffer, encodeURIComponent, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ records: [{ id: "rec123456789" }] }) }; } });
+  await assert.rejects(() => run({ appOperation: "List records", appResourceId: "app123456789/Table" }, {}, null, { env: {} }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  await assert.rejects(() => run({ appOperation: "List records", appResourceId: "app123456789/Table" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.airtable.com" } }), /HTTP_REQUEST_TOKEN_API_AIRTABLE_COM/);
+  const result = await run({ appOperation: "Create record", appResourceId: "app123456789/Table Name", appParameters: JSON.stringify({ fields: { Name: "Asha", Score: 42 } }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.airtable.com", HTTP_REQUEST_TOKEN_API_AIRTABLE_COM: "test-token" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { records: [{ id: "rec123456789" }] });
+  assert.equal(captured[0].hostname, "api.airtable.com");
+  assert.equal(captured[2], "POST");
+  assert.deepEqual(JSON.parse(captured[4]), { records: [{ fields: { Name: "Asha", Score: 42 } }] });
+  await assert.rejects(() => run({ appOperation: "Get record", appResourceId: "app123456789/Table", appParameters: JSON.stringify({ recordId: "../bad" }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "api.airtable.com", HTTP_REQUEST_TOKEN_API_AIRTABLE_COM: "test-token" } }), /valid record ID/);
+});
+
+
+test("Airtable adapter is not intercepted by the fail-closed integration list", () => {
+  const start = source.indexOf('else if (["Gmail"');
+  const end = source.indexOf('].includes(type)) {status="blocked"', start);
+  assert.ok(start >= 0 && end > start);
+  assert.equal(source.slice(start, end).includes('"Airtable"'), false);
+});
