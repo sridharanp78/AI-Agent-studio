@@ -389,10 +389,9 @@ test("Extract from File parses quoted CSV safely and rejects malformed or oversi
 
 
 test("implemented workflow adapters are excluded from the fail-closed unsupported integration list", () => {
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
-  assert.ok(start >= 0 && end > start, "blocked integration list should exist");
-  const blocked = source.slice(start, end);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  const blocked = blockedMatch[1];
   for (const type of ["HTTP Request", "Date & Time", "Crypto", "Convert to File", "Extract from File"]) assert.equal(blocked.includes('"' + type + '"'), false, type + " should dispatch to its implementation");
 });
 
@@ -401,10 +400,9 @@ test("Slack workflow node accepts only Send message and delegates to the pinned 
   assert.match(source, /async function runWorkflowSlackNode\(node, context, inputItems, executionSignal\)/);
   assert.match(source, /String\(node\.appOperation \|\| ""\) !== "Send message"/);
   assert.match(source, /runBuiltinTool\(\{ toolName: "slack_webhook", toolInput: message \}, context, inputItems, executionSignal\)/);
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(source.slice(start, end).includes('"Slack"'), false);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  assert.equal(blockedMatch[1].includes('"Slack"'), false);
 });
 
 
@@ -431,10 +429,9 @@ test("Discord workflow adapter validates the operation, message size, and pinned
   assert.match(source, /endpoint\.hostname !== "discord\.com"/);
   assert.match(source, /endpoint\.pathname\)/);
   assert.match(source, /requestPinned\(\{ url: endpoint\.toString\(\), hostname: endpoint\.hostname \}/);
-  const start = source.indexOf('else if (["Google Sheets"');
-  const end = source.indexOf('].includes(type)) {status="blocked"', start);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(source.slice(start, end).includes('"Discord"'), false);
+  const blockedMatch = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blockedMatch, "blocked integration list should exist");
+  assert.equal(blockedMatch[1].includes('"Discord"'), false);
 });
 
 
@@ -483,4 +480,21 @@ test("Notion adapter validates host, token, IDs, and operation-specific inputs",
   assert.equal(captured[2], "POST");
   assert.equal(captured[3]["notion-version"], "2022-06-28");
   assert.equal(JSON.parse(captured[4]).parent.database_id, "12345678-1234-1234-1234-123456789012");
+});
+
+
+test("Google Sheets adapter builds pinned append requests and validates IDs, ranges, and rows", async () => {
+  const helper = source.match(/async function runWorkflowGoogleSheetsNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Google Sheets adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", { process, URL, Set, String, Number, JSON, Error, Buffer, encodeURIComponent, interpolateMcpValue: value => value, lookup: async () => [{ address: "93.184.216.34", family: 4 }], isPublicAddress: () => true, requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ updates: { updatedRows: 1 } }) }; } });
+  await assert.rejects(() => run({ appOperation: "Get rows", appResourceId: "spreadsheet_123456789" }, {}, null, { env: {} }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  await assert.rejects(() => run({ appOperation: "Get rows", appResourceId: "spreadsheet_123456789" }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "sheets.googleapis.com" } }), /HTTP_REQUEST_TOKEN_SHEETS_GOOGLEAPIS_COM/);
+  await assert.rejects(() => run({ appOperation: "Get rows", appResourceId: "../bad", appParameters: JSON.stringify({ range: "Sheet1!A1:B2" }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "sheets.googleapis.com", HTTP_REQUEST_TOKEN_SHEETS_GOOGLEAPIS_COM: "test-token" } }), /valid spreadsheet ID/);
+  const result = await run({ appOperation: "Append row", appResourceId: "spreadsheet_123456789", appParameters: JSON.stringify({ range: "Sheet1!A:B", row: ["Asha", 42] }) }, {}, null, { env: { HTTP_REQUEST_ALLOWED_HOSTS: "sheets.googleapis.com", HTTP_REQUEST_TOKEN_SHEETS_GOOGLEAPIS_COM: "test-token" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { updates: { updatedRows: 1 } });
+  assert.equal(captured[0].hostname, "sheets.googleapis.com");
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[0].searchParams.get("valueInputOption"), "USER_ENTERED");
+  assert.deepEqual(JSON.parse(captured[4]), { values: [["Asha", 42]] });
 });
