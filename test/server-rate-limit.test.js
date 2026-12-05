@@ -327,7 +327,7 @@ test("Crypto Hash rejects unsafe algorithms, unsupported encryption, and oversiz
   const valueAtPath = (object, path) => String(path || "").split(".").filter(Boolean).reduce((value, key) => value == null ? undefined : value[key], object);
   const setWorkflowValueAtPath = (target, path, value) => { const keys=String(path||"").split(".").filter(Boolean);if(!keys.length||keys.some(key=>["__proto__","prototype","constructor"].includes(key)))throw new Error("invalid path");let cursor=target;for(const key of keys.slice(0,-1)){if(!cursor[key]||typeof cursor[key]!=="object")cursor[key]={};cursor=cursor[key]}cursor[keys[keys.length-1]]=value;return target; };
   const run = runInNewContext("(" + helper[0] + ")", { valueAtPath, setWorkflowValueAtPath, Buffer, createHash, Object, JSON, Number, Math, String, Error });
-  assert.throws(() => run({ value: "hello" }, "Hash", { algorithm: "md5" }), /algorithm must be sha256, sha384, or sha512/);
+  assert.throws(() => run({ value: "hello" }, "Hash", { valueField: "value", algorithm: "md5" }), /algorithm must be sha256, sha384, or sha512/);
   assert.throws(() => run({ value: "hello" }, "Encrypt", {}), /supports Hash only/);
   assert.throws(() => run({ value: "x".repeat(1024 * 1024 + 1) }, "Hash", { valueField: "value" }), /exceeds the 1 MB limit/);
 });
