@@ -375,3 +375,9 @@ test("Google Calendar inspector exposes only supported read-only event operation
   assert.match(source, /HTTP_REQUEST_TOKEN_CALENDAR_GOOGLEAPIS_COM with calendar\.events\.readonly scope/);
   assert.doesNotMatch(source, /'Google Calendar':\['List events','Create event'/);
 });
+
+
+test("Microsoft Teams inspector exposes only supported Send message", () => {
+  assert.match(source, /'Microsoft Teams':\['Send message'\]/);
+  assert.match(source, /HTTP_REQUEST_TOKEN_TEAMS_GRAPH_MICROSOFT_COM with the delegated ChannelMessage\.Send scope/);
+});
