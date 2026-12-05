@@ -528,3 +528,40 @@ test("Airtable adapter validates host, token, base/table IDs, and builds record 
 
 
 
+
+
+test("Gmail Send email validates recipients and sends through pinned Gmail API transport", async () => {
+  const helper = source.match(/async function runWorkflowGmailNode\([\s\S]*?\n\}/);
+  assert.ok(helper, "Gmail adapter should exist");
+  let captured = null;
+  const run = runInNewContext("(" + helper[0] + ")", {
+    URL, Buffer, String, JSON, Set, Error, encodeURIComponent,
+    interpolateMcpValue: (value, context) => typeof value === "string" ? value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => path.split(".").reduce((current, key) => current == null ? "" : current[key], context) ?? "") : value,
+    lookup: async () => [{ address: "93.184.216.34", family: 4 }],
+    isPublicAddress: () => true,
+    requestPinnedWorkflowHttp: async (...args) => { captured = args; return { statusCode: 200, body: JSON.stringify({ id: "sent-message-1", threadId: "thread-1", labelIds: ["SENT"] }) }; }
+  });
+  const env = { HTTP_REQUEST_ALLOWED_HOSTS: "gmail.googleapis.com", HTTP_REQUEST_TOKEN_GMAIL_GOOGLEAPIS_COM: "test-oauth-token" };
+  await assert.rejects(() => run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "bad-address", subject: "Hello", body: "Hi" }) }, {}, null, { env }), /invalid email address/);
+  await assert.rejects(() => run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "a@example.com", subject: "Hello", body: "Hi" }) }, {}, null, { env: { ...env, HTTP_REQUEST_ALLOWED_HOSTS: "" } }), /HTTP_REQUEST_ALLOWED_HOSTS/);
+  const result = await run({ appOperation: "Send email", appParameters: JSON.stringify({ to: "asha@example.com", cc: "team@example.com", subject: "Hello {{payload.name}}", body: "Welcome {{payload.name}}" }) }, { payload: { name: "Asha" } }, null, { env });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.result)), { id: "sent-message-1", threadId: "thread-1", labelIds: ["SENT"] });
+  assert.equal(captured[0].hostname, "gmail.googleapis.com");
+  assert.equal(captured[0].pathname, "/gmail/v1/users/me/messages/send");
+  assert.equal(captured[2], "POST");
+  assert.equal(captured[3].authorization, "Bearer test-oauth-token");
+  const request = JSON.parse(captured[4]);
+  const mime = Buffer.from(request.raw, "base64url").toString("utf8");
+  assert.match(mime, /To: asha@example.com/);
+  assert.match(mime, /Cc: team@example.com/);
+  assert.match(mime, /Subject: =\?UTF-8\?B\?/);
+  assert.match(mime, /V2VsY29tZSBBc2hh/);
+  assert.equal(mime.includes("test-oauth-token"), false);
+});
+
+test("Gmail workflow node dispatches to its real adapter and is not fail-closed", () => {
+  assert.match(source, /else if \(type === "Gmail"\) \{[\s\S]*?runWorkflowGmailNode/);
+  const blocked = source.match(/else if\s*\(\s*\[([\s\S]*?)\]\.includes\(type\)\)\s*\{\s*status="blocked"/);
+  assert.ok(blocked, "blocked integration list should exist");
+  assert.equal(blocked[1].includes('"Gmail"'), false);
+});
