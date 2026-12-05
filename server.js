@@ -584,6 +584,46 @@ function waitForWorkflowDelay(durationMs, signal) {
   });
 }
 
+async function requestPinnedWorkflowHttp(url, addresses, method, headers, body, executionSignal = null) {
+  const hostname = url.hostname.toLowerCase();
+  const pinned = addresses.map(item => ({ address: item.address, family: item.family || net.isIP(item.address) }));
+  if (!pinned.length) throw new Error("HTTP Request host did not resolve to an address.");
+  return new Promise((resolve, reject) => {
+    let request;
+    try {
+      request = https.request(url, {
+        method,
+        headers,
+        signal: executionSignal ? AbortSignal.any([executionSignal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
+        lookup(lookupHostname, options, callback) {
+          if (lookupHostname.toLowerCase() !== hostname) return callback(new Error("HTTP Request hostname changed during the request."));
+          if (options?.all) return callback(null, pinned);
+          callback(null, pinned[0].address, pinned[0].family);
+        }
+      }, response => {
+        const chunks = [];
+        let size = 0;
+        response.on("data", chunk => {
+          size += chunk.length;
+          if (size > 1024 * 1024) {
+            request.destroy(new Error("HTTP Request response exceeded the 1 MB limit."));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on("aborted", () => reject(new Error("HTTP Request response was interrupted.")));
+        response.on("error", reject);
+        response.on("end", () => {
+          if (!response.complete) return reject(new Error("HTTP Request response was incomplete."));
+          resolve({ statusCode: response.statusCode || 0, contentType: response.headers["content-type"] || "", body: Buffer.concat(chunks).toString("utf8") });
+        });
+      });
+    } catch (error) { reject(error); return; }
+    request.on("error", reject);
+    request.end(body);
+  });
+}
+
 async function runBuiltinTool(node, context, inputItems, executionSignal = null) {
   const tool = safeString(node.toolName, 40), value = safeString(node.toolInput, 10000);
   if (tool === "calculator") return { tool, result: safeCalculate(value), context };
@@ -703,6 +743,31 @@ async function executeWorkflow(body, state = db) {
     } else if (type === "Filter") {const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field),expected=node.conditionValue??"";const matched=testCondition(actual,safeString(node.conditionOperator,40)||"equals",expected);conditions.set(id,matched);output={field,actual:actual??null,matched,items:matched?inputItems.map(item=>item.data):[],context,__filteredOut:!matched};detail="Filter "+(matched?"kept":"rejected")+" the incoming items.";
     } else if (["HTTP Request","Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Date & Time","Crypto","XML","HTML","Convert to File","Extract from File","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "Wait") { let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("Wait node parameters must be valid JSON.");}if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("Wait node parameters must be a JSON object.");let durationMs;if(parameters.durationMs!==undefined)durationMs=Number(parameters.durationMs);else{const amount=parameters.amount===undefined?1:Number(parameters.amount),unit=String(parameters.unit||"seconds").toLowerCase(),factor={ms:1,millisecond:1,milliseconds:1,s:1000,second:1000,seconds:1000,m:60000,minute:60000,minutes:60000}[unit];if(!Number.isFinite(amount)||!factor)throw new Error("Wait node amount and unit must be valid.");durationMs=Math.round(amount*factor)}if(!Number.isInteger(durationMs)||durationMs<0||durationMs>30000)throw new Error("Wait duration must be between 0 and 30 seconds.");await waitForWorkflowDelay(durationMs,executionSignal);output={...context,context};detail="Paused for "+durationMs+" ms, then continued with the incoming context.";
+    } else if (type === "HTTP Request") {
+      const endpointText=safeString(node.appResourceId,2048),method=safeString(node.appOperation,10).toUpperCase();
+      if(!["GET","POST","PUT","PATCH","DELETE"].includes(method))throw new Error("HTTP Request method must be GET, POST, PUT, PATCH, or DELETE.");
+      let endpoint;try{endpoint=new URL(endpointText)}catch{throw new Error("HTTP Request URL must be an absolute HTTPS URL.");}
+      if(endpoint.protocol!=="https:"||(endpoint.port&&endpoint.port!=="443")||endpoint.username||endpoint.password||endpoint.hash)throw new Error("HTTP Request only permits HTTPS URLs on port 443 without embedded credentials or fragments.");
+      const allowedHosts=new Set((process.env.HTTP_REQUEST_ALLOWED_HOSTS||"").split(",").map(host=>host.trim().toLowerCase()).filter(Boolean));
+      if(!allowedHosts.has(endpoint.hostname.toLowerCase()))throw new Error("HTTP Request host is not listed in HTTP_REQUEST_ALLOWED_HOSTS.");
+      let parameters={};try{parameters=JSON.parse(String(node.appParameters||"{}"));}catch{throw new Error("HTTP Request parameters must be valid JSON.");}
+      if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))throw new Error("HTTP Request parameters must be a JSON object.");
+      const query=interpolateMcpValue(parameters.query||{},context);
+      if(!query||typeof query!=="object"||Array.isArray(query))throw new Error("HTTP Request query parameters must be a JSON object.");
+      for(const [key,value] of Object.entries(query)){if(value===undefined||value===null)continue;if(Array.isArray(value))value.forEach(item=>endpoint.searchParams.append(key,String(item)));else endpoint.searchParams.set(key,String(value));}
+      const suppliedHeaders=interpolateMcpValue(parameters.headers||{},context);
+      if(!suppliedHeaders||typeof suppliedHeaders!=="object"||Array.isArray(suppliedHeaders)||Object.keys(suppliedHeaders).length>30)throw new Error("HTTP Request headers must be an object with at most 30 entries.");
+      const headers={"accept":"application/json, text/plain;q=0.9","accept-encoding":"identity"};
+      for(const [name,value] of Object.entries(suppliedHeaders)){const key=name.toLowerCase();if(!/^[!#$%&'*+.^_`|~0-9a-z-]+$/i.test(name)||["host","connection","content-length","transfer-encoding","cookie","authorization","proxy-authorization","proxy-authenticate","upgrade","accept-encoding"].includes(key))throw new Error("HTTP Request header is not permitted: "+name+".");const textValue=String(value);if(textValue.length>4096||/[\r\n]/.test(textValue))throw new Error("HTTP Request header value is invalid.");headers[key]=textValue;}
+      let body;if(parameters.body!==undefined&&parameters.body!==null){if(method==="GET")throw new Error("GET requests cannot include a body.");const value=interpolateMcpValue(parameters.body,context);body=typeof value==="string"?value:JSON.stringify(value);if(Buffer.byteLength(body)>1024*1024)throw new Error("HTTP Request body exceeds the 1 MB limit.");if(!headers["content-type"])headers["content-type"]=typeof value==="string"?"text/plain; charset=utf-8":"application/json";}
+      const addresses=await lookup(endpoint.hostname,{all:true,verbatim:true});
+      if(!addresses.length||addresses.some(address=>!isPublicAddress(address.address)))throw new Error("HTTP Request host resolved to a private or reserved address.");
+      executionSignal.throwIfAborted();
+      const response=await requestPinnedWorkflowHttp(endpoint,addresses,method,headers,body,executionSignal);
+      if(response.statusCode>=300&&response.statusCode<400)throw new Error("HTTP Request redirects are disabled.");
+      if(response.statusCode<200||response.statusCode>=300)throw new Error("HTTP Request returned HTTP "+response.statusCode+".");
+      let responseBody=response.body;if(/(?:application\/json|\+json)/i.test(response.contentType)){try{responseBody=response.body?JSON.parse(response.body):null}catch{throw new Error("HTTP Request returned malformed JSON.");}}
+      output={statusCode:response.statusCode,contentType:response.contentType,body:responseBody,context};detail="Executed a pinned HTTPS request to an allowlisted public host. Redirects, embedded credentials, and secret-bearing headers are disabled.";
     } else if (["AWS Bedrock Chat Model","Conversation Memory","Get Weather","Get News","Firebase","Google Docs","Google Drive","Google Contacts","Microsoft Excel 365","Microsoft SQL","Monday.com","MongoDB","OneDrive","Oracle Business Object","Oracle Workflow","Pipedrive","SharePoint","Supabase","WooCommerce","Sort","Limit","Aggregate","Split Out","Remove Duplicates","Transform","Loop"].includes(type)) {status="blocked";detail=type+" does not yet have a complete execution adapter. This node was not run; connect a supported node or wait for its adapter.";recordStep({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
     } else if (type === "No Operation") {output={...context,context};detail="Passed the input context through unchanged.";
     } else { output = await runBuiltinTool(node, context, inputItems, executionSignal); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
