@@ -143,3 +143,13 @@ test("knowledge documents upload, list, assign, delete, and detach from agents",
   const remaining = (await agents.json()).agents.find(item => item.id === agent.id);
   assert.deepEqual(remaining.knowledgeIds, []);
 });
+
+test("repeated failed app authentication attempts are throttled", async () => {
+  const invalidAuthorization = "Basic " + Buffer.from(username + ":wrong-password").toString("base64");
+  const statuses = [];
+  for (let attempt = 0; attempt < 11; attempt++) {
+    const response = await fetch(baseUrl + "/api/agents", { headers: { authorization: invalidAuthorization } });
+    statuses.push(response.status);
+  }
+  assert.deepEqual(statuses, [...Array(10).fill(401), 429]);
+});
