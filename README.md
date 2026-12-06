@@ -44,7 +44,7 @@ Example chat body:
 The backend supports providers exposing an OpenAI-compatible `/chat/completions` endpoint. Set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Keep secrets in the server-side `.env`; never place them in frontend code or commit the real `.env` file.
 
 ## Workflow execution
-The workflow canvas offers two run modes: a local preview (simulation only) and backend execution. Backend execution sends the current nodes, directed links, and JSON test input to `POST /api/workflows/run`. Graphs are checked for cycles and processed in dependency order. Condition nodes support `contains`, `equals`, `not_equals`, `greater_than`, `less_than`, `exists`, `starts_with`, `ends_with`, `is_empty`, `is_true`, and `is_false`; outgoing Condition links use `branch: "true"` or `branch: "false"`. Agent nodes can select a saved workspace agent and optionally override its model. Run responses include per-step status, duration, inputs, outputs, and a run ID. Workflow execution records are stored in the local JSON database.
+The workflow canvas offers two run modes: a local preview (simulation only) and backend execution. Backend execution sends the current nodes, directed links, and JSON test input to `POST /api/workflows/run`. Graphs are checked for cycles and processed in dependency order. Condition nodes support `contains`, `equals`, `not_equals`, `greater_than`, `less_than`, `exists`, `starts_with`, `ends_with`, `is_empty`, `is_true`, and `is_false`; outgoing Condition links use `branch: "true"` or `branch: "false"`. Agent nodes can select a saved workspace agent and optionally override its model. Run responses include per-step status, duration, inputs, outputs, and a run ID. Execution records use the configured application persistence: PostgreSQL when `DATABASE_URL` is set, otherwise the local JSON database (which is suitable for development, not durable hosted storage).
 
 Example request body:
 ```json
@@ -127,8 +127,18 @@ The model can choose among only the tools assigned to that agent. The backend va
 ## PostgreSQL storage
 Set `DATABASE_URL` on the backend service to enable PostgreSQL persistence. On first startup, the app creates `app_state` and `knowledge_documents` tables and migrates existing `data/db.json` state and knowledge chunks if present. Agent, workflow, run and knowledge metadata is stored in PostgreSQL; knowledge chunks and embeddings are stored in a separate table. When `DATABASE_URL` is absent, the app falls back to local JSON files, which are ephemeral on hosted free services. Optional settings: `PGSSLMODE=require` for TLS-required database providers and `PG_POOL_MAX=5` to tune the connection pool.
 
+## Deploy on Railway
+The production app is hosted on Railway. Connect this repository to the existing app service and deploy the `main` branch. Configure `APP_ACCESS_USER` and `APP_ACCESS_PASSWORD` as private service variables; set `DATABASE_URL` to the PostgreSQL service's private connection URL. Add `OPENAI_API_KEY` (and optional `OPENAI_BASE_URL`) only when enabling live model calls. Configure optional integrations using their backend-only environment variables. Do not place secrets in source files, workflow JSON, or frontend code.
+
+The service listens on Railway's injected `PORT` (production target port 8080) and uses `/api/health` as its health-check path. The startup command runs `node --check server.js` and `node scripts/check-inline-js.mjs` before starting the server.
+
 ## Deployment verification and recovery
-For the production service, confirm that Render is tracking the `main` branch of this repository and that automatic deploys are enabled for commits. After each push, check the Render Events and Deploys pages and confirm the deployed commit SHA matches the latest commit on `main`; a successful build alone is not sufficient. The application startup checks run `node --check server.js` and `node scripts/check-inline-js.mjs` before `npm start`. After the deploy becomes live, verify `GET /api/health` and inspect the service logs for startup errors. If a commit does not produce a deploy event, check the Git provider connection and Render webhook delivery before retrying; do not create repeated manual deploys while automatic deploys are enabled.
+After each push to `main`, verify all three stages independently:
+1. GitHub Actions for the exact commit finishes successfully, including the Node test suite, Chromium browser smoke tests, and inline-script validation.
+2. Railway's latest production deployment reports the same commit SHA and a successful health check at `/api/health`.
+3. The Railway production environment reports the app and PostgreSQL services online with no active failures or pending deployment work.
+
+A successful build alone is not sufficient. If a commit does not deploy, confirm the Railway service is connected to this repository and the `main` branch, then inspect the build and deploy logs before retrying. Avoid repeated manual redeploys while an automatic deployment is already running.
 
 ## Oracle Fusion Agent Store collection
 
