@@ -14,19 +14,23 @@
   safeWorkflowStorageWrite(WORKFLOW_STORAGE_KEY,JSON.stringify(data));
   safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);
   const items=getWorkflowItems().filter(item=>String(item.id)!==activeWorkflowId);
-  items.unshift({id:activeWorkflowId,...(agent?{agentId:String(agent.id)}:{}),name:name||'Untitled workflow',data,createdAt:now,updatedAt:now});
+  const item={id:activeWorkflowId,...(agent?{agentId:String(agent.id)}:{}),name:name||'Untitled workflow',data,createdAt:now,updatedAt:now};
+  items.unshift(item);
+  window.__workflowItemsMemory=items;
   safeStore(WORKFLOW_COLLECTION_KEY,items);
   if(agent){saveAgentWorkflow(agent.id,data,activeWorkflowId);agent.workflowData=data}
+  return item;
  }
  function createAgentWorkflow(agent){
   if(!agent)return;
   const id='agent-wf-'+agentSlug(agent.id)+'-'+Date.now();
-  const data={nodes:[],links:[],groups:[]};
-  syncActiveWorkflow(data,id,(agent.name||'Agent')+' · New workflow',agent);
+  const data=defaultAgentWorkspaceWorkflowData();
+  const item=syncActiveWorkflow(data,id,(agent.name||'Agent')+' · New workflow',agent);
   selectedAgentId=String(agent.id);
   render('workflows');
   const name=document.getElementById('workflowName');if(name)name.value=(agent.name||'Agent')+' · New workflow';
-  toast('New agent workflow created in the Studio editor.');
+  queueWorkflowBackendSave(data,item);
+  toast('New agent workflow created with its starter nodes.');
  }
  function openAgentWorkflow(id,agent){
   const item=getWorkflowItems().find(x=>String(x.id)===String(id));
@@ -62,13 +66,14 @@
   toast('Workflow deleted. The agent was kept.');
  }
  function createStandaloneWorkflow(){
-  const now=new Date().toISOString(),id='wf-'+Date.now(),data={nodes:[],links:[],groups:[]};
-  syncActiveWorkflow(data,id,'Untitled workflow',null);
+  const now=new Date().toISOString(),id='wf-'+Date.now(),data=defaultAgentWorkspaceWorkflowData();
+  const item=syncActiveWorkflow(data,id,'Untitled workflow',null);
   render('workflows');
   const name=document.getElementById('workflowName');
   if(name)name.value='Untitled workflow';
   try{refreshWorkflowChoices()}catch(error){}
-  toast('New workflow created. Add nodes to begin.');
+  queueWorkflowBackendSave(data,item);
+  toast('New workflow created with its starter nodes.');
  }
  async function handleWorkflowDelete(){
   const id=String(activeWorkflowId||'');
