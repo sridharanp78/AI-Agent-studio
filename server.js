@@ -794,6 +794,13 @@ async function handle(req, res) {
   return staticFile(req, res, pathname);
 }
 const server = http.createServer((req, res) => {
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
+  res.setHeader("x-frame-options", "DENY");
+  res.setHeader("content-security-policy", "frame-ancestors 'none'");
+  res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("cross-origin-opener-policy", "same-origin");
+  if (process.env.NODE_ENV === "production") res.setHeader("strict-transport-security", "max-age=31536000; includeSubDomains");
   handle(req, res).catch(err => {
     if (!res.headersSent) json(res, 500, { error: err.message || "Internal server error" });
     else res.end();
