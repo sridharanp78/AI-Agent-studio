@@ -548,12 +548,7 @@ async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const pathname = url.pathname;
   if (req.method === "GET" && pathname === "/api/health") {
-    const providers = {
-      openai: Boolean(process.env.OPENAI_API_KEY),
-      googleGemini: Boolean(process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY),
-      anthropic: Boolean(process.env.ANTHROPIC_API_KEY)
-    };
-    return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: providers.openai, chatConfigured: providers.openai, agentProviders: providers, slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(db.knowledge) && db.knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: providers.openai, accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
+    return json(res, 200, { ok: true, service: "AI Agent Studio API" });
   }
   const accessUser = process.env.APP_ACCESS_USER;
   const accessPassword = process.env.APP_ACCESS_PASSWORD;
@@ -567,6 +562,14 @@ async function handle(req, res) {
     return res.end("Authentication required");
   }
   if (pathname.startsWith("/api/")) {
+    if (req.method === "GET" && pathname === "/api/health") {
+      const providers = {
+        openai: Boolean(process.env.OPENAI_API_KEY),
+        googleGemini: Boolean(process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY),
+        anthropic: Boolean(process.env.ANTHROPIC_API_KEY)
+      };
+      return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: providers.openai, chatConfigured: providers.openai, agentProviders: providers, slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(db.knowledge) && db.knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: providers.openai, accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
+    }
     if (rateLimited(req)) return json(res, 429, { error: "Too many requests. Please wait a minute and try again." });
     if (req.method === "GET" && pathname === "/api/mcp/servers") {
       let configured;
