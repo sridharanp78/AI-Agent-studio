@@ -86,6 +86,8 @@ test("application APIs reject requests without valid Basic authentication", asyn
   const response = await request("/api/agents", { auth: false });
   assert.equal(response.status, 401);
   assert.match(response.headers.get("www-authenticate") || "", /Basic/);
+  const invalid = await fetch(baseUrl + "/api/agents", { headers: { authorization: "Basic " + Buffer.from(username + ":wrong-password").toString("base64") } });
+  assert.equal(invalid.status, 401, "incorrect passwords are rejected");
 });
 
 test("agent and workflow create, update, and read operations persist across requests", async () => {
