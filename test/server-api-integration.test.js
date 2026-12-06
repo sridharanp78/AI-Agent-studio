@@ -77,7 +77,9 @@ test("health endpoint is public and reports the API as ready", async () => {
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.service, "AI Agent Studio API");
-  assert.equal(body.storage, "ephemeral-json");
+  assert.equal("storage" in body, false, "public health does not reveal deployment configuration");
+  assert.equal("agentProviders" in body, false, "public health does not reveal configured AI providers");
+  assert.equal("slackConfigured" in body, false, "public health does not reveal integration configuration");
 });
 
 test("application APIs reject requests without valid Basic authentication", async () => {
