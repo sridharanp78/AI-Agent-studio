@@ -313,6 +313,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(newWorkflowState.activeNodes, 6, "new workflow should update the active in-memory graph");
   assert.equal(newWorkflowState.savedLinks, 5, "new workflow should retain its five starter connections");
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
+  const newWorkflowBackend = await page.evaluate(async id => {
+    const response = await fetch("/api/workflows/" + encodeURIComponent(id));
+    return { status: response.status, body: await response.json() };
+  }, newWorkflowState.id);
+  assert.equal(newWorkflowBackend.status, 200, "new workflow should have a canonical backend record");
+  assert.equal(newWorkflowBackend.body.workflow.data.nodes.length, 6, "backend should persist all six starter nodes");
+  assert.equal(newWorkflowBackend.body.workflow.data.links.length, 5, "backend should persist all five starter connections");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 15000 });
+  assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 5, "starter connections should restore after a full page reload");
 
   await page.locator(".nav button[data-page='playground']").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
