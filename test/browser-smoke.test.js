@@ -214,8 +214,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   }));
   assert.equal(connectionState.visibleLinks, linksBefore + 1, "output-to-input interaction should add one visible workflow connection: " + JSON.stringify(connectionState));
 
-  await page.locator("#canvas .workflow-link-hit").first().focus();
-  await page.locator("#canvas .workflow-link-hit").first().press("Enter");
+  await page.locator("#canvas .workflow-link-hit").nth(linksBefore).focus();
+  await page.locator("#canvas .workflow-link-hit").nth(linksBefore).press("Enter");
   await page.locator("#removeWorkflowLink").click();
   await page.waitForFunction(expected => document.querySelectorAll("#canvas .workflow-link-visible").length === expected, linksBefore);
   assert.equal(await page.locator("#canvas .workflow-link-visible").count(), linksBefore, "selected workflow connections should be removable without disturbing template connections");
