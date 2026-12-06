@@ -63,7 +63,7 @@ Example request body:
 The dashboard, agent builder, node canvas, and playground are frontend foundations. Live chat and Agent workflow nodes use the configured OpenAI-compatible provider when the backend is deployed and configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
 
 ## Workflow persistence and integration availability
-The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. A Render Free service using local JSON storage can lose data when its ephemeral filesystem is replaced, so configure `DATABASE_URL` for persistent hosted use.
+The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. Railway's PostgreSQL service is the configured production persistence layer; do not rely on local JSON storage for hosted production data.
 
 The Integrations screen reads live backend health and labels capabilities according to actual configuration:
 - **MCP servers** — HTTPS allowlisted MCP discovery and tool invocation; configure `MCP_SERVERS_JSON` and `MCP_ALLOWED_HOSTS`.
@@ -79,10 +79,6 @@ The app has a deployment-level HTTP Basic Authentication gate controlled by `APP
 
 ## App access protection
 The app requires `APP_ACCESS_USER` and `APP_ACCESS_PASSWORD` before serving the UI or API. The browser will show a standard sign-in prompt. Set a long, unique password in your deployment provider's secret environment variables. Do not commit real credentials.
-
-## Deploy on Render
-A `render.yaml` Blueprint is included. In Render, create a new Blueprint and select this GitHub repository. Set the secret values for `APP_ACCESS_USER`, `APP_ACCESS_PASSWORD`, and (if you want live AI chat) `OPENAI_API_KEY`. The health endpoint is `/api/health`. The Render Free web-service filesystem is ephemeral. Configure `DATABASE_URL` to a PostgreSQL database to persist app state and knowledge chunks; set `PGSSLMODE=require` only when your provider requires TLS. `PG_POOL_MAX` defaults to 5. Render Free Postgres expires 30 days after creation and is not permanent storage, has no backups, and has a 1 GB limit. Use it only for a short test; use a database with retention/backups for lasting data. Free web services spin down after 15 minutes of inactivity.
-
 
 ## Built-in workflow tools
 Select a Tool call node to configure one of these server-side operations:
