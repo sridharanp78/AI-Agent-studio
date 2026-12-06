@@ -293,6 +293,27 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
   assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
 
+  await page.locator("[data-action='new-workflow']").click();
+  await page.locator("#canvas").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+  const newWorkflowState = await page.evaluate(() => {
+    const items = JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]");
+    const id = localStorage.getItem("ai-studio-active-workflow-id");
+    const item = items.find(entry => entry.id === id);
+    return {
+      id,
+      canvasNodes: document.querySelectorAll("#canvas .node").length,
+      savedNodes: item?.data?.nodes?.length || 0,
+      savedLinks: item?.data?.links?.length || 0,
+      activeNodes: window.__activeWorkflowData?.nodes?.length || 0
+    };
+  });
+  assert.equal(newWorkflowState.canvasNodes, 6, "new workflow should render its starter graph: " + JSON.stringify(newWorkflowState));
+  assert.equal(newWorkflowState.savedNodes, 6, "new workflow starter nodes should be cached in the workflow collection");
+  assert.equal(newWorkflowState.activeNodes, 6, "new workflow should update the active in-memory graph");
+  assert.equal(newWorkflowState.savedLinks, 5, "new workflow should retain its five starter connections");
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
+
   await page.locator(".nav button[data-page='playground']").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
   await page.locator("#chatInput").waitFor({ state: "visible" });
