@@ -292,7 +292,23 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas").waitFor({ state: "visible" });
   assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
   assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
-  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+  try {
+    await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      url: location.href,
+      activeId: localStorage.getItem("ai-studio-active-workflow-id"),
+      activeData: window.__activeWorkflowData,
+      workflowCache: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => ({ id: item.id, agentId: item.agentId, nodes: item.data?.nodes?.length, links: item.data?.links?.length })); } catch { return "invalid"; } })(),
+      agentMap: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-agent-workflows-v1") || "{}"); } catch { return "invalid"; } })(),
+      canvasNodes: document.querySelectorAll("#canvas .node").length,
+      renderStage: window.__workflowRenderStage,
+      saveStatus: document.getElementById("workflowSaveStatus")?.textContent,
+      toast: document.getElementById("toast")?.textContent,
+      visibleText: document.getElementById("view")?.innerText?.slice(0, 1600)
+    }));
+    throw new Error("Agent workflow starter graph did not render: " + JSON.stringify(diagnostics) + ". Cause: " + error.message);
+  }
   const agentWorkflowId = await page.evaluate(() => localStorage.getItem("ai-studio-active-workflow-id"));
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
   const agentWorkflowBackend = await page.evaluate(async id => {
