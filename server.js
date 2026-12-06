@@ -548,7 +548,12 @@ async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const pathname = url.pathname;
   if (req.method === "GET" && pathname === "/api/health") {
-    return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: Boolean(process.env.OPENAI_API_KEY), slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(db.knowledge) && db.knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: Boolean(process.env.OPENAI_API_KEY), accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
+    const providers = {
+      openai: Boolean(process.env.OPENAI_API_KEY),
+      googleGemini: Boolean(process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY),
+      anthropic: Boolean(process.env.ANTHROPIC_API_KEY)
+    };
+    return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: providers.openai, chatConfigured: providers.openai, agentProviders: providers, slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(db.knowledge) && db.knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: providers.openai, accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
   }
   const accessUser = process.env.APP_ACCESS_USER;
   const accessPassword = process.env.APP_ACCESS_PASSWORD;
