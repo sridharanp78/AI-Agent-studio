@@ -164,6 +164,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   const sourceNode = page.locator("#canvas .node").last();
   const dragHandle = sourceNode.locator("b");
+  await dragHandle.scrollIntoViewIfNeeded();
   const dragHandleBox = await dragHandle.boundingBox();
   const sourceBeforeDrag = await sourceNode.boundingBox();
   const dragMarkup = await sourceNode.evaluate(node => ({
