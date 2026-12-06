@@ -592,7 +592,7 @@ async function handle(req, res) {
       await saveDB();
       return json(res, 201, { server:{ id:server.id, name:server.name, url:server.url, tokenEnv:server.tokenEnv, allowedTools:server.allowedTools } });
     }
-    const mcpServerMatch = pathname.match(/^\/api\/mcp\/servers\/([\\w-]+)$/);
+    const mcpServerMatch = pathname.match(/^\/api\/mcp\/servers\/([\w-]+)$/);
     if (mcpServerMatch && req.method === "DELETE") {
       const index = db.mcpServers.findIndex(server => String(server.id) === mcpServerMatch[1]);
       if (index < 0) return json(res, 404, { error:"Workspace MCP server not found. Environment-configured servers cannot be removed here." });
