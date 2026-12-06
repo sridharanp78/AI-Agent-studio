@@ -11,12 +11,12 @@ The industry catalog contains 20 categories, 434 industry classifications, and s
 ## Requirements
 - Node.js 20 or newer
 - PostgreSQL (optional; recommended for persistent hosted data)
-- An API key from an OpenAI-compatible provider for live chat (optional for browsing the interface)
+- An OpenAI-compatible API key for live Playground chat; optional Google Gemini or Anthropic credentials for the corresponding Agent workflow execution paths (all optional for browsing the interface)
 
 ## Run locally
 1. Clone or download this repository.
 2. Copy `.env.example` to `.env`.
-3. Add your provider key to `OPENAI_API_KEY` in `.env` (leave blank to explore the UI without live AI).
+3. Add `OPENAI_API_KEY` for Playground chat and embeddings. For Agent workflow nodes, you may alternatively configure `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) or `ANTHROPIC_API_KEY` as supported by the selected provider. Leave keys blank to explore the UI without live AI.
 4. Run:
    ```bash
    npm start
@@ -32,7 +32,7 @@ Install dependencies with `npm install`. Without `DATABASE_URL`, agent/workflow 
 - `PATCH /api/agents/:id` — update an agent.
 - `DELETE /api/agents/:id` — delete an agent.
 - `GET /api/workflows` and `POST /api/workflows` — list/create workflows.
-- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Transform and one-pass Loop nodes are supported. Agent nodes call the configured OpenAI-compatible provider. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. They do not make external network calls.
+- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Transform and one-pass Loop nodes are supported. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. They do not make external network calls unless an explicitly configured Slack or MCP action is selected.
 - `POST /api/chat` — send a message to the configured OpenAI-compatible chat completions endpoint.
 
 Example chat body:
@@ -41,7 +41,7 @@ Example chat body:
 ```
 
 ## Provider configuration
-The backend supports providers exposing an OpenAI-compatible `/chat/completions` endpoint. Set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Keep secrets in the server-side `.env`; never place them in frontend code or commit the real `.env` file.
+Playground chat (`POST /api/chat`) currently uses an OpenAI-compatible `/chat/completions` endpoint: set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Agent workflow execution also has native provider paths: set `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) for Google Gemini, or `ANTHROPIC_API_KEY` for Anthropic; optional model overrides are `GOOGLE_GEMINI_MODEL` and `ANTHROPIC_MODEL`. These native Gemini/Anthropic paths apply to Agent workflow execution, not the Playground chat route. Keep all secrets in server-side environment variables; never place them in frontend code or commit the real `.env` file.
 
 ## Workflow execution
 The workflow canvas offers two run modes: a local preview (simulation only) and backend execution. Backend execution sends the current nodes, directed links, and JSON test input to `POST /api/workflows/run`. Graphs are checked for cycles and processed in dependency order. Condition nodes support `contains`, `equals`, `not_equals`, `greater_than`, `less_than`, `exists`, `starts_with`, `ends_with`, `is_empty`, `is_true`, and `is_false`; outgoing Condition links use `branch: "true"` or `branch: "false"`. Agent nodes can select a saved workspace agent and optionally override its model. Run responses include per-step status, duration, inputs, outputs, and a run ID. Execution records use the configured application persistence: PostgreSQL when `DATABASE_URL` is set, otherwise the local JSON database (which is suitable for development, not durable hosted storage).
@@ -60,7 +60,7 @@ Example request body:
 ```
 
 ## Current scope
-The dashboard, agent builder, node canvas, and playground are frontend foundations. Live chat and Agent workflow nodes use the configured OpenAI-compatible provider when the backend is deployed and configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
+The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
 
 ## Workflow persistence and integration availability
 The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. Railway's PostgreSQL service is the configured production persistence layer; do not rely on local JSON storage for hosted production data.
@@ -68,7 +68,7 @@ The shared workflow editor keeps a local browser recovery copy and synchronizes 
 The Integrations screen reads live backend health and labels capabilities according to actual configuration:
 - **MCP servers** — HTTPS allowlisted MCP discovery and tool invocation; configure `MCP_SERVERS_JSON` and `MCP_ALLOWED_HOSTS`.
 - **Slack** — outgoing incoming-webhook delivery from workflow Tool Call nodes; configure `SLACK_WEBHOOK_URL`.
-- **AI provider** — OpenAI-compatible chat and Agent workflow reasoning; configure `OPENAI_API_KEY` and optionally `OPENAI_BASE_URL`.
+- **AI provider** — OpenAI-compatible Playground chat plus OpenAI-compatible, Gemini, or Anthropic Agent workflow execution; configure the matching backend-only provider credentials.
 - **Knowledge retrieval** — indexed document retrieval for agents.
 - **Persistent database** — PostgreSQL when `DATABASE_URL` is configured.
 
