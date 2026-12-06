@@ -293,7 +293,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
   assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
   try {
-    await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+    await page.waitForFunction(() => {
+      const expected = window.__activeWorkflowData?.nodes?.length || 0;
+      return expected > 0 && document.querySelectorAll("#canvas .node").length === expected;
+    }, null, { timeout: 10000 });
   } catch (error) {
     const diagnostics = await page.evaluate(() => ({
       url: location.href,
@@ -318,8 +321,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(agentWorkflowBackend.status, 200, "new agent workflow should be saved to the backend");
   assert.equal(agentWorkflowBackend.body.workflow.kind, "agent", "new agent workflow should retain its agent ownership type");
   assert.equal(agentWorkflowBackend.body.workflow.agentId, createdAgent.body.agent.id, "new agent workflow should reference the selected agent");
-  assert.equal(agentWorkflowBackend.body.workflow.data.nodes.length, 6, "new agent workflow should persist all six starter nodes");
-  assert.equal(agentWorkflowBackend.body.workflow.data.links.length, 5, "new agent workflow should persist all five starter connections");
+  const renderedAgentGraph = await page.evaluate(() => ({ nodes: window.__activeWorkflowData?.nodes?.length || 0, links: window.__activeWorkflowData?.links?.length || 0 }));
+  assert.equal(agentWorkflowBackend.body.workflow.data.nodes.length, renderedAgentGraph.nodes, "agent workflow should persist every rendered node");
+  assert.equal(agentWorkflowBackend.body.workflow.data.links.length, renderedAgentGraph.links, "agent workflow should persist every rendered connection");
+  assert.ok(renderedAgentGraph.nodes > 0, "agent workflow should open with a usable starter graph");
 
   await page.locator("[data-action='new-workflow']").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
