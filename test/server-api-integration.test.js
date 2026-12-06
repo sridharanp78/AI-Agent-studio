@@ -153,3 +153,13 @@ test("repeated failed app authentication attempts are throttled", async () => {
   }
   assert.deepEqual(statuses, [...Array(10).fill(401), 429]);
 });
+
+test("HTTP responses include baseline browser security headers", async () => {
+  const response = await fetch(baseUrl + "/api/health");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+  assert.match(response.headers.get("permissions-policy") || "", /camera=\(\)/);
+  assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
+});
