@@ -301,9 +301,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const diagnostics = await page.evaluate(() => ({
       url: location.href,
       activeId: localStorage.getItem("ai-studio-active-workflow-id"),
-      activeData: window.__activeWorkflowData,
-      workflowCache: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => ({ id: item.id, agentId: item.agentId, nodes: item.data?.nodes?.length, links: item.data?.links?.length })); } catch { return "invalid"; } })(),
-      agentMap: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-agent-workflows-v1") || "{}"); } catch { return "invalid"; } })(),
+      activeDataCounts: { nodes: window.__activeWorkflowData?.nodes?.length || 0, links: window.__activeWorkflowData?.links?.length || 0 },
+      workflowCacheCounts: (() => { try { return JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]").map(item => ({ id: item.id, agentId: item.agentId, nodes: item.data?.nodes?.length || 0, links: item.data?.links?.length || 0 })); } catch { return "invalid"; } })(),
       canvasNodes: document.querySelectorAll("#canvas .node").length,
       renderStage: window.__workflowRenderStage,
       saveStatus: document.getElementById("workflowSaveStatus")?.textContent,
@@ -342,7 +341,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     };
   });
   assert.equal(newWorkflowState.canvasNodes, 6, "new workflow should render its starter graph: " + JSON.stringify(newWorkflowState));
-  assert.equal(newWorkflowState.savedNodes, 6, "new workflow starter nodes should be cached in the workflow collection: " + JSON.stringify(await page.evaluate(() => ({ raw: localStorage.getItem("ai-studio-workflows-v1"), memory: window.__workflowItemsMemory, active: window.__activeWorkflowData, storageBytes: Object.keys(localStorage).reduce((sum, key) => sum + key.length + (localStorage.getItem(key)?.length || 0), 0), toast: document.getElementById("toast")?.textContent, saveStatus: document.getElementById("workflowSaveStatus")?.textContent }))));
+  assert.equal(newWorkflowState.savedNodes, 6, "new workflow starter nodes should be cached in the workflow collection");
   assert.equal(newWorkflowState.activeNodes, 6, "new workflow should update the active in-memory graph");
   assert.equal(newWorkflowState.savedLinks, 5, "new workflow should retain its five starter connections");
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
