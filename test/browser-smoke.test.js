@@ -307,9 +307,25 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await assignedKnowledgeRow.waitFor({ state: "visible" });
   await assignedKnowledgeRow.getByText("Browser workflow QA agent", { exact: true }).waitFor({ state: "visible" });
 
+  await page.locator(".nav button[data-page='playground']").click();
+  await page.locator(".play-agent-item").filter({ hasText: "Browser workflow QA agent" }).click();
+  const knowledgePrompt = "What does the browser QA knowledge say about local recovery?";
+  await page.locator("#chatInput").fill(knowledgePrompt);
+  await page.locator("#sendChat").click();
+  await page.waitForFunction(() => document.querySelector("#messages .bubble.assistant:last-child")?.innerText.includes("Mock browser chat response."));
+  const retrievalRequest = providerRequests.filter(entry => entry.path === "/chat/completions").at(-1);
+  const retrievalSystemPrompt = retrievalRequest?.body.messages?.find(message => message.role === "system")?.content || "";
+  assert.ok(
+    retrievalSystemPrompt.includes("Browser QA knowledge: verify workflow saves, preserve local recovery, and retry transient backend failures."),
+    "assigned knowledge documents should be retrieved and injected into the selected agent's model context"
+  );
+
+  await page.locator(".nav button[data-page='knowledge']").click();
+  const assignedKnowledgeRowAfterRetrieval = page.locator(".knowledge-document-row").filter({ hasText: knowledgeName });
+  await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "visible" });
   page.once("dialog", dialog => dialog.accept());
-  await assignedKnowledgeRow.locator("[data-delete-knowledge]").click();
-  await assignedKnowledgeRow.waitFor({ state: "detached" });
+  await assignedKnowledgeRowAfterRetrieval.locator("[data-delete-knowledge]").click();
+  await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "detached" });
 
   for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
     await page.locator(`.nav button[data-page='${pageName}']`).click();
