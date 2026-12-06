@@ -26,7 +26,7 @@ The industry catalog contains 20 categories, 434 industry classifications, and s
 Install dependencies with `npm install`. Without `DATABASE_URL`, agent/workflow records are stored in `data/db.json` (local development only). With `DATABASE_URL`, the app stores agent/workflow/run state and knowledge chunks in PostgreSQL.
 
 ## API
-- `GET /api/health` — service and provider configuration status.
+- `GET /api/health` — unauthenticated probes receive only basic service readiness; authenticated requests can read detailed provider and integration readiness.
 - `GET /api/agents` — list saved agents.
 - `POST /api/agents` — create an agent.
 - `PATCH /api/agents/:id` — update an agent.
