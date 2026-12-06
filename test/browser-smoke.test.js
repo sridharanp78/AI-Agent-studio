@@ -76,7 +76,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       APP_ACCESS_USER: username,
       APP_ACCESS_PASSWORD: password,
       OPENAI_API_KEY: "browser-test-key",
-      OPENAI_BASE_URL: providerBase
+      OPENAI_BASE_URL: providerBase,
+      MCP_ALLOWED_HOSTS: "localhost"
     },
     stdio: ["ignore", "ignore", "pipe"]
   });
@@ -350,6 +351,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "detached" });
 
   await page.locator(".nav button[data-page='tools']").click();
+  await page.locator("#mcpServerName").fill("Browser QA MCP");
+  await page.locator("#mcpServerUrl").fill("https://localhost/mcp");
+  await page.locator("#mcpTokenEnv").fill("MCP_BROWSER_TEST_TOKEN");
+  await page.locator("#mcpAllowedTools").fill("search, lookup");
+  await page.locator("#saveMcpServer").click();
+  const mcpRow = page.locator("#mcpServerResults .resource-row").filter({ hasText: "Browser QA MCP" });
+  await mcpRow.waitFor({ state: "visible" });
+  assert.match(await mcpRow.innerText(), /private or reserved address/i, "private MCP hosts must be blocked before any network request");
+  const mcpConfig = await page.evaluate(async () => {
+    const response = await fetch("/api/mcp/servers");
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(mcpConfig.status, 200);
+  assert.equal(mcpConfig.body.configured, 1);
+  assert.ok(mcpConfig.body.servers[0].id, "workspace MCP server should have a persistent identifier");
+  assert.equal(mcpConfig.body.servers[0].connected, false, "loopback MCP host must remain unavailable");
+  assert.equal("tokenEnv" in mcpConfig.body.servers[0], false, "secret environment variable names must not be exposed by discovery responses");
+  await mcpRow.locator("[data-delete-mcp-server]").click();
+  await page.getByText("No MCP servers configured. Add an allowlisted HTTPS server above.", { exact: true }).waitFor();
+
+  await page.locator("#mcpServerName").fill("Rejected HTTP MCP");
+  await page.locator("#mcpServerUrl").fill("http://localhost/mcp");
+  await page.locator("#saveMcpServer").click();
+  await page.getByText(/must use HTTPS and a hostname listed in MCP_ALLOWED_HOSTS/i).waitFor();
+
   await page.locator(".model-card[data-model-provider='anthropic'] [data-action='configure-model']").click();
   await page.locator("#agentProvider").waitFor({ state: "visible" });
   assert.equal(await page.locator("#agentProvider").inputValue(), "anthropic", "model catalog should carry the selected provider into Agent Builder");
