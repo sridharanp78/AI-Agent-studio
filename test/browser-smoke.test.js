@@ -327,6 +327,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await assignedKnowledgeRowAfterRetrieval.locator("[data-delete-knowledge]").click();
   await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "detached" });
 
+  await page.locator(".nav button[data-page='tools']").click();
+  await page.locator(".model-card[data-model-provider='anthropic'] [data-action='configure-model']").click();
+  await page.locator("#agentProvider").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#agentProvider").inputValue(), "anthropic", "model catalog should carry the selected provider into Agent Builder");
+  assert.equal(await page.locator("#agentModel").inputValue(), "claude-sonnet", "model catalog should carry the selected model into Agent Builder");
+
   for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
     await page.locator(`.nav button[data-page='${pageName}']`).click();
     await page.locator("#view").waitFor({ state: "visible" });
