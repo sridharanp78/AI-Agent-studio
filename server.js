@@ -15,6 +15,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
+const authFailures = new Map();
 const MAX_RATE_LIMIT_IPS = 10_000;
 let rateRequestCount = 0;
 const staticResponseCache = new Map();
@@ -558,10 +559,24 @@ async function handle(req, res) {
   try { if (auth.startsWith("Basic ")) supplied = Buffer.from(auth.slice(6), "base64").toString("utf8"); } catch {}
   const suppliedBytes = Buffer.from(supplied, "utf8");
   const expectedBytes = Buffer.from(accessUser + ":" + accessPassword, "utf8");
+  const authIp = req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const recentFailures = (authFailures.get(authIp) || []).filter(timestamp => now - timestamp < 60_000);
+  if (recentFailures.length >= 10) {
+    res.writeHead(429, { "retry-after": "60", "cache-control": "no-store" });
+    return res.end("Too many failed authentication attempts. Try again in one minute.");
+  }
   if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+    recentFailures.push(now);
+    authFailures.set(authIp, recentFailures);
+    if (authFailures.size > MAX_RATE_LIMIT_IPS) {
+      const oldestIp = authFailures.keys().next().value;
+      if (oldestIp !== undefined) authFailures.delete(oldestIp);
+    }
     res.writeHead(401, { "www-authenticate": 'Basic realm="AI Agent Studio", charset="UTF-8"', "cache-control": "no-store" });
     return res.end("Authentication required");
   }
+  authFailures.delete(authIp);
   if (pathname.startsWith("/api/")) {
     if (req.method === "GET" && pathname === "/api/health") {
       const providers = {
