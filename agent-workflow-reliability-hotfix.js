@@ -45,6 +45,7 @@
   safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);
   render('workflows');
   const name=document.getElementById('workflowName');if(name)name.value=item.name||'Untitled workflow';
+  queueWorkflowBackendSave(data,item);
   toast('Agent workflow opened in the Studio editor.');
  }
  async function removeAgentWorkflow(id,agent){
