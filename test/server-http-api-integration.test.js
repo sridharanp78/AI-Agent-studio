@@ -67,7 +67,10 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
         APP_ACCESS_PASSWORD: "integration-password",
         DATABASE_URL: "",
         OPENAI_API_KEY: "integration-test-key",
-        OPENAI_BASE_URL: providerBase
+        OPENAI_BASE_URL: providerBase,
+        GOOGLE_GEMINI_API_KEY: "gemini-integration-test-key",
+        GEMINI_API_KEY: "",
+        ANTHROPIC_API_KEY: "anthropic-integration-test-key"
       },
       stdio: ["ignore", "ignore", "pipe"]
     });
@@ -105,6 +108,10 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
 
   const health = await fetch(base + "/api/health");
   assert.equal(health.status, 200, "health check remains available to the platform without credentials");
+  const healthStatus = await health.json();
+  assert.equal(healthStatus.chatConfigured, true, "health distinguishes configured Playground chat");
+  assert.deepEqual(healthStatus.agentProviders, { openai: true, googleGemini: true, anthropic: true }, "health reports supported Agent workflow providers without exposing credentials");
+  assert.equal(JSON.stringify(healthStatus).includes("integration-test-key"), false, "health never exposes provider secrets");
 
   const denied = await fetch(base + "/api/agents");
   assert.equal(denied.status, 401, "workspace API rejects requests without Basic authentication");
