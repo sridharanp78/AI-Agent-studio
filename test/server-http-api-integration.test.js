@@ -106,8 +106,14 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
 
   await startServer();
 
-  const health = await fetch(base + "/api/health");
-  assert.equal(health.status, 200, "health check remains available to the platform without credentials");
+  const publicHealth = await fetch(base + "/api/health");
+  assert.equal(publicHealth.status, 200, "minimal health check remains available to the platform without credentials");
+  const publicHealthStatus = await publicHealth.json();
+  assert.equal(publicHealthStatus.ok, true);
+  assert.equal("agentProviders" in publicHealthStatus, false, "public health does not reveal configured providers");
+  assert.equal("slackConfigured" in publicHealthStatus, false, "public health does not reveal integration configuration");
+  const health = await request("/api/health");
+  assert.equal(health.status, 200, "authenticated health exposes readiness details to the dashboard");
   const healthStatus = await health.json();
   assert.equal(healthStatus.chatConfigured, true, "health distinguishes configured Playground chat");
   assert.deepEqual(healthStatus.agentProviders, { openai: true, googleGemini: true, anthropic: true }, "health reports supported Agent workflow providers without exposing credentials");
