@@ -547,7 +547,7 @@ function studioWorkflowDataFromN8n(workflow) {
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
   const pathname = url.pathname;
-  if (req.method === "GET" && pathname === "/api/health") {
+  if (req.method === "GET" && pathname === "/api/health" && !req.headers.authorization) {
     return json(res, 200, { ok: true, service: "AI Agent Studio API" });
   }
   const accessUser = process.env.APP_ACCESS_USER;
