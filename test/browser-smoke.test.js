@@ -234,6 +234,28 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(backendWorkflow.body.workflow.nodes.length, nodesBefore + 1, "backend should persist the edited node list");
   assert.equal(backendWorkflow.body.workflow.links.length, linksBefore, "backend should persist the edited connection list");
 
+  const deterministicRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Chromium deterministic workflow run",
+        input: { message: "browser smoke test" },
+        nodes: [
+          { id: "qa-trigger", type: "Manual Trigger", title: "QA trigger" },
+          { id: "qa-set", type: "Set", title: "Set QA marker", appParameters: JSON.stringify({ qaVerified: true, qaSource: "chromium" }) }
+        ],
+        links: [{ from: "qa-trigger", to: "qa-set" }]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(deterministicRun.status, 200, "deterministic workflow should execute through the backend engine");
+  assert.equal(deterministicRun.body.status, "completed", "workflow execution should finish successfully");
+  assert.equal(deterministicRun.body.steps, 2, "both trigger and Set steps should complete");
+  assert.equal(deterministicRun.body.outputs["qa-set"].qaVerified, true, "Set node should apply configured fields to workflow context");
+  assert.equal(deterministicRun.body.outputs["qa-set"].qaSource, "chromium", "workflow output should preserve configured values");
+
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
   try {
