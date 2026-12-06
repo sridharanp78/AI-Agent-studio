@@ -59,6 +59,7 @@ async function loadDB() {
 }
 let db = await loadDB();
 if (!Array.isArray(db.knowledge)) db.knowledge = [];
+if (!Array.isArray(db.mcpServers)) db.mcpServers = [];
 let saveQueue = Promise.resolve();
 function saveDB(next = db) {
   db = next;
@@ -288,18 +289,52 @@ function isPublicAddress(address) {
   }
   return false;
 }
+function normalizeMcpServer(item, index, allowed, source = "workspace") {
+  const name = safeString(item?.name, 80) || "MCP server " + (index + 1);
+  let url;
+  try { url = new URL(item?.url); } catch { throw new Error("MCP server URL is invalid for " + name + "."); }
+  if (url.protocol !== "https:" || (url.port && url.port !== "443") || url.username || url.password || !allowed.has(url.hostname.toLowerCase())) {
+    throw new Error("MCP server " + name + " must use HTTPS and a hostname listed in MCP_ALLOWED_HOSTS.");
+  }
+  if (item?.tokenEnv && !/^[A-Z][A-Z0-9_]{2,80}$/.test(item.tokenEnv)) {
+    throw new Error("MCP token environment variable must be a valid uppercase variable name.");
+  }
+  const allowedTools = Array.isArray(item.allowedTools)
+    ? [...new Set(item.allowedTools.map(value => safeString(value, 100)).filter(Boolean))].slice(0, 50)
+    : [];
+  return {
+    ...(source === "workspace" && item.id ? { id: safeString(item.id, 80) } : {}),
+    name,
+    url: url.toString(),
+    hostname: url.hostname.toLowerCase(),
+    tokenEnv: item.tokenEnv || "",
+    allowedTools,
+    source
+  };
+}
 function getMcpConfig() {
-  let list = [];
-  try { list = JSON.parse(process.env.MCP_SERVERS_JSON || "[]"); } catch { throw new Error("MCP_SERVERS_JSON must contain valid JSON."); }
-  if (!Array.isArray(list) || list.length > 10) throw new Error("MCP_SERVERS_JSON must be an array of at most 10 servers.");
+  let environmentServers = [];
+  try { environmentServers = JSON.parse(process.env.MCP_SERVERS_JSON || "[]"); }
+  catch { throw new Error("MCP_SERVERS_JSON must contain valid JSON."); }
+  if (!Array.isArray(environmentServers) || environmentServers.length > 10) {
+    throw new Error("MCP_SERVERS_JSON must be an array of at most 10 servers.");
+  }
+  const workspaceServers = Array.isArray(db.mcpServers) ? db.mcpServers : [];
+  if (environmentServers.length + workspaceServers.length > 10) {
+    throw new Error("A maximum of 10 MCP servers can be configured across environment and workspace settings.");
+  }
   const allowed = new Set((process.env.MCP_ALLOWED_HOSTS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
-  return list.map((item, index) => {
-    const name = safeString(item?.name, 80) || "MCP server " + (index + 1);
-    let url; try { url = new URL(item?.url); } catch { throw new Error("MCP server URL is invalid for " + name + "."); }
-    if (url.protocol !== "https:" || (url.port && url.port !== "443") || url.username || url.password || !allowed.has(url.hostname.toLowerCase())) throw new Error("MCP server " + name + " must use HTTPS and a hostname listed in MCP_ALLOWED_HOSTS.");
-    const tokenEnv = /^[A-Z][A-Z0-9_]{2,80}$/.test(item?.tokenEnv || "") ? item.tokenEnv : "";
-    return { name, url: url.toString(), hostname: url.hostname.toLowerCase(), tokenEnv, allowedTools: Array.isArray(item.allowedTools) ? item.allowedTools.filter(x => typeof x === "string").slice(0,50) : [] };
-  });
+  const configured = [
+    ...environmentServers.map((item, index) => normalizeMcpServer(item, index, allowed, "environment")),
+    ...workspaceServers.map((item, index) => normalizeMcpServer(item, index, allowed, "workspace"))
+  ];
+  const names = new Set();
+  for (const server of configured) {
+    const key = server.name.toLowerCase();
+    if (names.has(key)) throw new Error("MCP server names must be unique.");
+    names.add(key);
+  }
+  return configured;
 }
 async function mcpRequest(server, message, sessionId = "") {
   const addresses = await lookup(server.hostname, { all: true, verbatim: true });
@@ -532,10 +567,38 @@ async function handle(req, res) {
       let configured;
       try { configured = getMcpConfig(); } catch (error) { return json(res, 400, { error:error.message }); }
       const results = await Promise.all(configured.map(async server => {
-        try { return await discoverMcpTools(server); }
-        catch (error) { return { name:server.name, connected:false, error:error.message, tools:[] }; }
+        try { return { ...await discoverMcpTools(server), id:server.id || null, source:server.source }; }
+        catch (error) { return { id:server.id || null, source:server.source, name:server.name, connected:false, error:error.message, tools:[] }; }
       }));
       return json(res, 200, { servers:results, configured:configured.length });
+    }
+    if (req.method === "POST" && pathname === "/api/mcp/servers") {
+      const body = await readBody(req);
+      let configured;
+      try { configured = getMcpConfig(); } catch (error) { return json(res, 400, { error:error.message }); }
+      if (configured.length >= 10) return json(res, 409, { error:"A maximum of 10 MCP servers can be configured." });
+      const allowed = new Set((process.env.MCP_ALLOWED_HOSTS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
+      let server;
+      try { server = normalizeMcpServer(body, configured.length + 1, allowed, "workspace"); }
+      catch (error) { return json(res, 400, { error:error.message }); }
+      if (!server.name || !body.url) return json(res, 400, { error:"A server name and HTTPS URL are required." });
+      if (configured.some(item => item.name.toLowerCase() === server.name.toLowerCase())) {
+        return json(res, 409, { error:"An MCP server with this name is already configured." });
+      }
+      server.id = randomUUID();
+      delete server.hostname;
+      delete server.source;
+      db.mcpServers.push(server);
+      await saveDB();
+      return json(res, 201, { server:{ id:server.id, name:server.name, url:server.url, tokenEnv:server.tokenEnv, allowedTools:server.allowedTools } });
+    }
+    const mcpServerMatch = pathname.match(/^\/api\/mcp\/servers\/([\\w-]+)$/);
+    if (mcpServerMatch && req.method === "DELETE") {
+      const index = db.mcpServers.findIndex(server => String(server.id) === mcpServerMatch[1]);
+      if (index < 0) return json(res, 404, { error:"Workspace MCP server not found. Environment-configured servers cannot be removed here." });
+      db.mcpServers.splice(index, 1);
+      await saveDB();
+      return json(res, 200, { deleted:true });
     }
 
     if (req.method === "GET" && pathname === "/api/knowledge") {
