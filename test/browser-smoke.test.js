@@ -292,6 +292,18 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas").waitFor({ state: "visible" });
   assert.match(page.url(), /#workflows$/, "agent workflow action should open the native Studio workflow page");
   assert.doesNotMatch(page.url(), /n8n-workflow-editor/i, "agent workflow action must not redirect to a separate legacy editor");
+  await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
+  const agentWorkflowId = await page.evaluate(() => localStorage.getItem("ai-studio-active-workflow-id"));
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
+  const agentWorkflowBackend = await page.evaluate(async id => {
+    const response = await fetch("/api/workflows/" + encodeURIComponent(id));
+    return { status: response.status, body: await response.json() };
+  }, agentWorkflowId);
+  assert.equal(agentWorkflowBackend.status, 200, "new agent workflow should be saved to the backend");
+  assert.equal(agentWorkflowBackend.body.workflow.kind, "agent", "new agent workflow should retain its agent ownership type");
+  assert.equal(agentWorkflowBackend.body.workflow.agentId, createdAgent.body.agent.id, "new agent workflow should reference the selected agent");
+  assert.equal(agentWorkflowBackend.body.workflow.data.nodes.length, 6, "new agent workflow should persist all six starter nodes");
+  assert.equal(agentWorkflowBackend.body.workflow.data.links.length, 5, "new agent workflow should persist all five starter connections");
 
   await page.locator("[data-action='new-workflow']").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
