@@ -162,8 +162,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
 
-  const sourceNode = page.locator("#canvas .node").last();
+  const sourceNodeId = await page.locator("#canvas .node").last().getAttribute("data-node-id");
+  const sourceNode = page.locator(`#canvas .node[data-node-id="${sourceNodeId}"]`);
   const dragHandle = sourceNode.locator("b");
+  await dragHandle.scrollIntoViewIfNeeded();
   const dragHandleBox = await dragHandle.boundingBox();
   const sourceBeforeDrag = await sourceNode.boundingBox();
   const dragMarkup = await sourceNode.evaluate(node => ({
@@ -212,8 +214,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   }));
   assert.equal(connectionState.visibleLinks, linksBefore + 1, "output-to-input interaction should add one visible workflow connection: " + JSON.stringify(connectionState));
 
-  await page.locator("#canvas .workflow-link-hit").first().focus();
-  await page.locator("#canvas .workflow-link-hit").first().press("Enter");
+  await page.locator("#canvas .workflow-link-hit").nth(linksBefore).focus();
+  await page.locator("#canvas .workflow-link-hit").nth(linksBefore).press("Enter");
   await page.locator("#removeWorkflowLink").click();
   await page.waitForFunction(expected => document.querySelectorAll("#canvas .workflow-link-visible").length === expected, linksBefore);
   assert.equal(await page.locator("#canvas .workflow-link-visible").count(), linksBefore, "selected workflow connections should be removable without disturbing template connections");
