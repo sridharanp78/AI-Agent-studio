@@ -102,7 +102,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     await assert.rejects(repository.get("not-a-uuid"), error => error.code === "INVALID_WORKSPACE_ID");
     await assert.rejects(repository.save(legacyWorkspaceId, []), error => error.code === "INVALID_WORKSPACE_STATE");
 
-    // Both migrations are intended to be safely repeatable.
+    // All three migrations are intended to be safely repeatable.
     await client.query(identity);
     await client.query(backfill);
     await client.query(versioning);
