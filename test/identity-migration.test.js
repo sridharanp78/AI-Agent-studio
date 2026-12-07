@@ -11,10 +11,12 @@ test("identity foundation migration is transactional and repeatable", () => {
   assert.match(migration, /ON CONFLICT \(version\) DO NOTHING/i);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS workspace_id/i);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS knowledge_documents/i);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS workspace_state/i);
+  assert.match(migration, /jsonb_typeof\(payload\) = 'object'/i);
 });
 
 test("identity foundation defines the required account and workspace records", () => {
-  for (const table of ["users", "workspaces", "workspace_memberships", "sessions", "workspace_invites", "audit_events"]) {
+  for (const table of ["users", "workspaces", "workspace_state", "workspace_memberships", "sessions", "workspace_invites", "audit_events"]) {
     assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\s*\\(", "i"), table);
   }
   assert.match(migration, /UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users \(lower\(email\)\)/i);
