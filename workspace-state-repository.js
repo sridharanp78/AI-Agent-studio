@@ -46,24 +46,26 @@ export function createWorkspaceStateRepository(pool) {
     throw new TypeError("A PostgreSQL-compatible query client is required");
   }
 
+  async function readVersioned(workspaceId) {
+    assertWorkspaceId(workspaceId);
+    const result = await pool.query(
+      `SELECT COALESCE(state.payload, '{}'::jsonb) AS payload,
+              COALESCE(state.version, 0)::bigint AS version
+       FROM workspaces AS workspace
+       LEFT JOIN workspace_state AS state
+         ON state.workspace_id = workspace.id
+       WHERE workspace.id = $1 AND workspace.status = 'active'`,
+      [workspaceId],
+    );
+    if (!result.rowCount) throw workspaceNotFound();
+    return { payload: result.rows[0].payload, version: Number(result.rows[0].version) };
+  }
+
   return Object.freeze({
-    async getVersioned(workspaceId) {
-      assertWorkspaceId(workspaceId);
-      const result = await pool.query(
-        `SELECT COALESCE(state.payload, '{}'::jsonb) AS payload,
-                COALESCE(state.version, 0)::bigint AS version
-         FROM workspaces AS workspace
-         LEFT JOIN workspace_state AS state
-           ON state.workspace_id = workspace.id
-         WHERE workspace.id = $1 AND workspace.status = 'active'`,
-        [workspaceId],
-      );
-      if (!result.rowCount) throw workspaceNotFound();
-      return { payload: result.rows[0].payload, version: Number(result.rows[0].version) };
-    },
+    getVersioned: readVersioned,
 
     async get(workspaceId) {
-      return (await this.getVersioned(workspaceId)).payload;
+      return (await readVersioned(workspaceId)).payload;
     },
 
     async saveVersioned(workspaceId, payload, expectedVersion) {
