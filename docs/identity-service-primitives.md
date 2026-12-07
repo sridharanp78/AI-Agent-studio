@@ -11,7 +11,7 @@ The module at `identity-service.js` adds database-backed primitives for a future
 
 ## Required integration work
 
-These primitives are not wired into HTTP routes. Before enabling account login, the application still needs secure cookie handling (HttpOnly, Secure, SameSite), CSRF/Origin protection, login rate limits, password reset and invitation flows, session rotation/revocation behavior, and server-side role checks on every route.
+These primitives are not wired into HTTP routes. The legacy-workspace claim must be invoked only after the caller authenticates through the existing deployment-wide Basic Auth gate; it refuses to proceed once any membership exists on that workspace. Before enabling account login, the application still needs secure cookie handling (HttpOnly, Secure, SameSite), CSRF/Origin protection, login rate limits, password reset and invitation flows, session rotation/revocation behavior, and server-side role checks on every route.
 
 The workspace ID passed to session creation must come from a trusted server-side authorization decision, not directly from browser input. A login flow must authenticate the password first, then select only a workspace where that user has an active membership.
 
