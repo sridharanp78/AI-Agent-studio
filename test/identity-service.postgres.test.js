@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 const { Client, Pool } = pg;
 import {
   authenticateSession,
+  claimLegacyWorkspace,
   createOwnerAccount,
   createSession,
   hashPassword,
@@ -37,6 +38,23 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
     await pool.query(backfillSql);
 
     const password = "Correct horse battery staple 2026!";
+    const legacyOwner = await claimLegacyWorkspace(pool, {
+      email: "legacy-owner@example.test",
+      password,
+    });
+    assert.equal(legacyOwner.workspaceId, "00000000-0000-4000-8000-000000000001");
+    assert.equal(legacyOwner.workspaceName, "Default workspace");
+    await assert.rejects(
+      claimLegacyWorkspace(pool, { email: "second-legacy-owner@example.test", password }),
+      error => error.code === "LEGACY_WORKSPACE_ALREADY_CLAIMED",
+    );
+    const legacySession = await createSession(pool, {
+      userId: legacyOwner.userId,
+      workspaceId: legacyOwner.workspaceId,
+    });
+    assert.equal((await authenticateSession(pool, legacySession.token)).role, "owner");
+    assert.equal(await revokeSession(pool, legacySession.token), true);
+
     const ownerA = await createOwnerAccount(pool, {
       email: "OwnerA@Example.test",
       password,
@@ -131,7 +149,7 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
     const totals = await pool.query(
       "SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM workspaces) AS workspaces, (SELECT count(*)::int FROM workspace_memberships) AS memberships",
     );
-    assert.deepEqual(totals.rows[0], { users: 2, workspaces: 3, memberships: 3 });
+    assert.deepEqual(totals.rows[0], { users: 3, workspaces: 3, memberships: 4 });
   } finally {
     await pool.end();
     const cleanup = new Client({ connectionString });

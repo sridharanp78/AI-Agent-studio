@@ -145,6 +145,72 @@ export async function createOwnerAccount(pool, { email, password, workspaceName 
 }
 
 /**
+ * One-time owner claim for the reserved legacy workspace. The caller must
+ * separately authenticate the operator (for example with the existing
+ * deployment Basic Auth gate) before invoking this function.
+ */
+export async function claimLegacyWorkspace(pool, {
+  email,
+  password,
+  workspaceId = "00000000-0000-4000-8000-000000000001",
+}) {
+  if (!pool || typeof pool.connect !== "function") throw new TypeError("A PostgreSQL pool is required");
+  const normalizedEmail = normalizeEmail(email);
+  validatePassword(password);
+  validateUuid(workspaceId, "INVALID_WORKSPACE_ID");
+  const passwordHash = await hashPassword(password);
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+    const workspace = await client.query(
+      "SELECT id, name FROM workspaces WHERE id = $1 AND status = 'active' FOR UPDATE",
+      [workspaceId],
+    );
+    if (!workspace.rowCount) throw codedError("Legacy workspace not found or inactive", "LEGACY_WORKSPACE_NOT_FOUND");
+
+    const existingMembership = await client.query(
+      "SELECT id FROM workspace_memberships WHERE workspace_id = $1 LIMIT 1",
+      [workspaceId],
+    );
+    if (existingMembership.rowCount) {
+      throw codedError("Legacy workspace has already been claimed", "LEGACY_WORKSPACE_ALREADY_CLAIMED");
+    }
+
+    const user = await client.query(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email",
+      [normalizedEmail, passwordHash],
+    );
+    await client.query(
+      "INSERT INTO workspace_memberships (workspace_id, user_id, role, status) VALUES ($1, $2, 'owner', 'active')",
+      [workspaceId, user.rows[0].id],
+    );
+    await client.query(
+      "INSERT INTO workspace_state (workspace_id, payload) VALUES ($1, '{}'::jsonb) ON CONFLICT (workspace_id) DO NOTHING",
+      [workspaceId],
+    );
+    await client.query(
+      "INSERT INTO audit_events (workspace_id, actor_user_id, action, resource_type, resource_id) VALUES ($1, $2, 'workspace.legacy_claimed', 'workspace', $3)",
+      [workspaceId, user.rows[0].id, workspaceId],
+    );
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return {
+      userId: user.rows[0].id,
+      email: user.rows[0].email,
+      workspaceId,
+      workspaceName: workspace.rows[0].name,
+    };
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * Issues an opaque bearer token. Only its SHA-256 hash is persisted.
  * workspaceId must be selected from a verified membership, not request input.
  */
