@@ -48,7 +48,7 @@ test("workspace knowledge repository isolates document reads, writes and deletes
     assert.equal((await repository.get(workspaceB, docB.id)).metadata.name, "B private file");
     assert.equal(await repository.delete(workspaceA, doc.id), false);
 
-    await assert.rejects(repository.put(workspaceA, { ...doc, id: "missing-workspace" }), error => error.code === "WORKSPACE_NOT_FOUND");
+    await assert.rejects(repository.put(randomUUID(), { ...doc, id: "missing-workspace" }), error => error.code === "WORKSPACE_NOT_FOUND");
     await assert.rejects(repository.list("not-a-uuid"), error => error.code === "INVALID_WORKSPACE_ID");
     await assert.rejects(repository.put(workspaceA, { ...doc, chunks: {} }), TypeError);
   } finally {
