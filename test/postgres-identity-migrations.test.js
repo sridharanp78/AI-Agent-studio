@@ -20,6 +20,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
 
     const identity = await readFile(new URL("../migrations/001_identity_foundation.sql", import.meta.url), "utf8");
     const backfill = await readFile(new URL("../migrations/002_legacy_workspace_backfill.sql", import.meta.url), "utf8");
+    const versioning = await readFile(new URL("../migrations/003_version_workspace_state.sql", import.meta.url), "utf8");
 
     await client.query(identity);
     await client.query("CREATE TABLE app_state (id integer PRIMARY KEY CHECK (id = 1), payload jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
@@ -33,6 +34,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     );
 
     await client.query(backfill);
+    await client.query(versioning);
 
     const workspace = await client.query(
       "SELECT id, name FROM workspaces WHERE id = $1",
@@ -63,6 +65,18 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     const legacyWorkspaceId = "00000000-0000-4000-8000-000000000001";
     const secondWorkspaceId = "00000000-0000-4000-8000-000000000002";
     assert.deepEqual((await repository.get(legacyWorkspaceId)).agents, [{ id: "agent-a", name: "Legacy Agent" }]);
+    const initialVersion = await repository.getVersioned(legacyWorkspaceId);
+    assert.equal(initialVersion.version, 1);
+    const versionedSave = await repository.saveVersioned(
+      legacyWorkspaceId,
+      { agents: [{ id: "agent-a", name: "Legacy Agent" }], marker: "versioned-save" },
+      initialVersion.version,
+    );
+    assert.equal(versionedSave.version, 2);
+    await assert.rejects(
+      repository.saveVersioned(legacyWorkspaceId, { marker: "stale-write" }, initialVersion.version),
+      error => error.code === "WORKSPACE_STATE_CONFLICT",
+    );
 
     await client.query(
       "INSERT INTO workspaces (id, name, status) VALUES ($1, 'Second workspace', 'active')",
@@ -84,12 +98,14 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     // Both migrations are intended to be safely repeatable.
     await client.query(identity);
     await client.query(backfill);
+    await client.query(versioning);
     const counts = await client.query(
       "SELECT (SELECT count(*)::int FROM workspaces) AS workspaces, (SELECT count(*)::int FROM workspace_state) AS states, (SELECT count(*)::int FROM knowledge_documents) AS documents",
     );
     assert.deepEqual(counts.rows[0], { workspaces: 2, states: 2, documents: 1 });
     const preserved = await repository.get(legacyWorkspaceId);
     assert.equal(preserved.marker, "workspace-write");
+    assert.equal((await repository.getVersioned(legacyWorkspaceId)).version, 3);
     const untouchedSource = await client.query("SELECT payload FROM app_state WHERE id = 1");
     assert.deepEqual(untouchedSource.rows[0].payload.agents, [{ id: "agent-a", name: "Legacy Agent" }]);
   } finally {
