@@ -18,7 +18,7 @@ test("every current workspace API route has an explicit permission action", () =
 test("unknown API methods and paths fail closed", () => {
   assert.equal(resolveWorkspaceRoutePolicy("GET", "/api/unknown"), null);
   assert.equal(resolveWorkspaceRoutePolicy("POST", "/api/agents/agent-1"), null);
-  assert.equal(resolveWorkspaceRoutePolicy("GET", "/api/workflows/run"), null);
+  assert.deepEqual(resolveWorkspaceRoutePolicy("GET", "/api/workflows/run"), { action: "read", public: false });
   assert.equal(resolveWorkspaceRoutePolicy("DELETE", "/api/health"), null);
 });
 
