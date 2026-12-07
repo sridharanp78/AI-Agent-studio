@@ -91,3 +91,18 @@ Use a modern password hash (Argon2id preferred; scrypt is an acceptable built-in
 ## Release gate
 
 Do not enable multi-user registration or call the product tenant-isolated until all required acceptance tests pass against PostgreSQL and a staging deployment. A login screen alone is not sufficient.
+
+## Identity schema foundation (migration 001)
+
+The first additive PostgreSQL migration is available at `migrations/001_identity_foundation.sql`. It creates the account, workspace, membership, session, invite, audit, and migration-ledger tables. It also creates `knowledge_documents` if needed and adds a nullable `workspace_id` column with an index.
+
+This migration intentionally:
+- does not alter the current HTTP Basic Auth gate;
+- does not create a user, workspace, or default owner automatically;
+- does not backfill or rewrite `app_state`, agents, workflows, runs, or knowledge content;
+- does not make registration or session login available;
+- leaves knowledge ownership nullable until a separately reviewed backfill.
+
+Before applying it, take a PostgreSQL backup and verify that the backup can be restored. Apply it manually with a PostgreSQL client using the migration file, then verify the `schema_migrations` row and all expected tables/columns. Do not run it against production until the backup/restore check is complete. The application does not execute migrations automatically.
+
+The schema foundation is not, by itself, a multi-tenant release. The next migration must establish the default owner/workspace and backfill existing records, followed by workspace-scoped repository access and cross-tenant negative tests. Existing shared Basic Auth remains the only production access gate until that complete path is implemented.
