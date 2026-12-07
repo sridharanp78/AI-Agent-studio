@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Client, Pool } from "pg";
+import pg from "pg";
+import { readFile } from "node:fs/promises";
+const { Client, Pool } = pg;
 import {
   authenticateSession,
   createOwnerAccount,
@@ -24,10 +26,10 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
 
   const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
   try {
-    const identitySql = await (await import("node:fs/promises")).readFile(
+    const identitySql = await readFile(
       new URL("../migrations/001_identity_foundation.sql", import.meta.url), "utf8",
     );
-    const backfillSql = await (await import("node:fs/promises")).readFile(
+    const backfillSql = await readFile(
       new URL("../migrations/002_legacy_workspace_backfill.sql", import.meta.url), "utf8",
     );
     await pool.query(identitySql);
