@@ -9,6 +9,7 @@ import {
   createOwnerAccount,
   createSession,
   hashPassword,
+  loginWithPassword,
   revokeSession,
   verifyPassword,
 } from "../identity-service.js";
@@ -73,6 +74,26 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
       createSession(pool, { userId: ownerA.userId, workspaceId: ownerB.workspaceId }),
       error => error.code === "WORKSPACE_MEMBERSHIP_REQUIRED",
     );
+    assert.equal(await loginWithPassword(pool, { email: ownerA.email, password: "incorrect password" }), null);
+    assert.equal(await loginWithPassword(pool, { email: "missing@example.test", password }), null);
+    assert.equal(await loginWithPassword(pool, { email: "not-an-email", password }), null);
+
+    await pool.query(
+      "INSERT INTO workspace_memberships (workspace_id, user_id, role, status) VALUES ($1, $2, 'member', 'active')",
+      [ownerB.workspaceId, ownerA.userId],
+    );
+    const workspaceChoice = await loginWithPassword(pool, { email: ownerA.email, password });
+    assert.equal(workspaceChoice.requiresWorkspaceSelection, true);
+    assert.equal(workspaceChoice.workspaces.length, 2);
+    const selectedWorkspace = await loginWithPassword(pool, {
+      email: ownerA.email,
+      password,
+      workspaceId: ownerB.workspaceId,
+    });
+    assert.equal(selectedWorkspace.requiresWorkspaceSelection, false);
+    assert.equal(selectedWorkspace.workspace.role, "member");
+    assert.equal((await authenticateSession(pool, selectedWorkspace.session.token)).workspace_id, ownerB.workspaceId);
+    assert.equal(await revokeSession(pool, selectedWorkspace.session.token), true);
 
     await assert.rejects(
       createOwnerAccount(pool, { email: "invalid", password, workspaceName: "Bad" }),
@@ -110,7 +131,7 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
     const totals = await pool.query(
       "SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM workspaces) AS workspaces, (SELECT count(*)::int FROM workspace_memberships) AS memberships",
     );
-    assert.deepEqual(totals.rows[0], { users: 2, workspaces: 3, memberships: 2 });
+    assert.deepEqual(totals.rows[0], { users: 2, workspaces: 3, memberships: 3 });
   } finally {
     await pool.end();
     const cleanup = new Client({ connectionString });

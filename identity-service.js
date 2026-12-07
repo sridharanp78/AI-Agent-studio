@@ -68,7 +68,7 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, encodedHash) {
-  if (typeof password !== "string" || typeof encodedHash !== "string") return false;
+  if (typeof password !== "string" || password.length > 1024 || typeof encodedHash !== "string") return false;
   const parts = encodedHash.split("$");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [algorithm, nText, rText, pText, saltText, hashText] = parts;
@@ -173,6 +173,82 @@ export async function createSession(pool, { userId, workspaceId, ttlSeconds = DE
   );
   if (!result.rowCount) throw codedError("Active workspace membership required", "WORKSPACE_MEMBERSHIP_REQUIRED");
   return { token, sessionId: result.rows[0].id, expiresAt: result.rows[0].expires_at };
+}
+
+/**
+ * Authenticates credentials and issues a session only for an active membership.
+ * When a user belongs to multiple workspaces, returns the permitted workspace
+ * choices after password verification instead of trusting an arbitrary ID.
+ */
+export async function loginWithPassword(pool, { email, password, workspaceId }) {
+  if (!pool || typeof pool.query !== "function") throw new TypeError("A PostgreSQL query client is required");
+  if (typeof password !== "string" || password.length > 1024) return null;
+
+  let normalizedEmail;
+  try {
+    normalizedEmail = normalizeEmail(email);
+  } catch {
+    await scrypt(password, Buffer.alloc(16, 0x5a), SCRYPT_KEY_LENGTH, {
+      N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM,
+    });
+    return null;
+  }
+
+  const userResult = await pool.query(
+    "SELECT id, email, password_hash FROM users WHERE lower(email) = $1 AND status = 'active' LIMIT 1",
+    [normalizedEmail],
+  );
+  const user = userResult.rows[0];
+  if (!user) {
+    await scrypt(password, Buffer.alloc(16, 0x5a), SCRYPT_KEY_LENGTH, {
+      N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, maxmem: SCRYPT_MAXMEM,
+    });
+    return null;
+  }
+  if (!await verifyPassword(password, user.password_hash)) return null;
+
+  const memberships = await pool.query(
+    `SELECT workspaces.id AS workspace_id, workspaces.name AS workspace_name,
+            workspace_memberships.role
+     FROM workspace_memberships
+     JOIN workspaces ON workspaces.id = workspace_memberships.workspace_id
+     WHERE workspace_memberships.user_id = $1
+       AND workspace_memberships.status = 'active'
+       AND workspaces.status = 'active'
+     ORDER BY workspaces.created_at ASC, workspaces.id ASC`,
+    [user.id],
+  );
+
+  if (workspaceId !== undefined) {
+    try { validateUuid(workspaceId, "INVALID_WORKSPACE_ID"); } catch { return null; }
+    const selected = memberships.rows.find(item => item.workspace_id === workspaceId);
+    if (!selected) return null;
+    const session = await createSession(pool, { userId: user.id, workspaceId: selected.workspace_id });
+    return {
+      requiresWorkspaceSelection: false,
+      user: { id: user.id, email: user.email },
+      workspace: selected,
+      session,
+    };
+  }
+
+  if (!memberships.rowCount) return null;
+  if (memberships.rowCount > 1) {
+    return {
+      requiresWorkspaceSelection: true,
+      user: { id: user.id, email: user.email },
+      workspaces: memberships.rows,
+    };
+  }
+
+  const selected = memberships.rows[0];
+  const session = await createSession(pool, { userId: user.id, workspaceId: selected.workspace_id });
+  return {
+    requiresWorkspaceSelection: false,
+    user: { id: user.id, email: user.email },
+    workspace: selected,
+    session,
+  };
 }
 
 /** Resolves a token to a server-side identity context, or null when invalid/revoked/expired. */
