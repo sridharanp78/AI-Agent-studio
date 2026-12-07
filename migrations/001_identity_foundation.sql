@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at timestamptz NOT NULL,
   last_seen_at timestamptz NOT NULL DEFAULT now(),
   revoked_at timestamptz,
-  CONSTRAINT sessions_workspace_membership_fk FOREIGN KEY (active_workspace_id, user_id) REFERENCES workspace_memberships(workspace_id, user_id) ON DELETE CASCADE,\n  CONSTRAINT sessions_token_hash_hex CHECK (token_hash ~ '^[a-f0-9]{64}
+  CONSTRAINT sessions_workspace_membership_fk FOREIGN KEY (active_workspace_id, user_id) REFERENCES workspace_memberships(workspace_id, user_id) ON DELETE CASCADE,
+  CONSTRAINT sessions_token_hash_hex CHECK (token_hash ~ '^[a-f0-9]{64}
   CONSTRAINT sessions_expiry_after_creation CHECK (expires_at > created_at),
   CONSTRAINT sessions_revocation_after_creation CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
