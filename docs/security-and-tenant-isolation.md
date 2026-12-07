@@ -106,3 +106,11 @@ This migration intentionally:
 Before applying it, take a PostgreSQL backup and verify that the backup can be restored. Apply it manually with a PostgreSQL client using the migration file, then verify the `schema_migrations` row and all expected tables/columns. Do not run it against production until the backup/restore check is complete. The application does not execute migrations automatically.
 
 The schema foundation is not, by itself, a multi-tenant release. The next migration must establish the default owner/workspace and backfill existing records, followed by workspace-scoped repository access and cross-tenant negative tests. Existing shared Basic Auth remains the only production access gate until that complete path is implemented.
+
+## Legacy data backfill (migration 002)
+
+The additive follow-up is available at `migrations/002_legacy_workspace_backfill.sql`. It creates a reserved default workspace, copies the existing `app_state` payload into `workspace_state`, and assigns existing knowledge documents to that workspace.
+
+This is deliberately a **copy-only** migration: it retains the original `app_state` row and does not switch application reads or writes. It does not create a login user or membership because the installation still uses a shared Basic Auth gate and no verified owner identity exists yet. The reserved workspace must be associated with a verified owner during the later account bootstrap.
+
+The migration requires migration 001 and is protected by a transaction and migration ledger. It is not yet applied to production. Before any production application, the PostgreSQL backup and restore prerequisite must be satisfied. Railway reports manual volume backups are unavailable on the current workspace plan, so use a separately verified logical PostgreSQL dump/restore process or upgrade the Railway plan before proceeding.
