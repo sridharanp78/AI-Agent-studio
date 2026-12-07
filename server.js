@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import { runWithRequestContext, getRequestDb, setRequestDb, getRequestWorkspaceId } from "./request-state-context.js";
+import { createWorkspaceStateRepository } from "./workspace-state-repository.js";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
+const DB_FILE = path.join(DATA_DIR, "getRequestDb().json");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY = 8 * 1024 * 1024;
@@ -28,17 +30,27 @@ const pgPool = process.env.DATABASE_URL ? new Pool({
   ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : undefined
 }) : null;
 if (pgPool) pgPool.on("error", error => console.error("[postgres pool]", error.message));
+const workspaceStateRepository = pgPool ? createWorkspaceStateRepository(pgPool) : null;
 
 async function readFileDB() {
   await mkdir(DATA_DIR, { recursive: true });
   try { return JSON.parse(await readFile(DB_FILE, "utf8")); }
   catch { return { agents: [], workflows: [], runs: [], knowledge: [] }; }
 }
-async function persistKnowledgeDocument(doc) {
+async function persistKnowledgeDocument(doc, workspaceId = null) {
   if (!pgPool) return;
+  const metadata = JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount});
+  const chunks = JSON.stringify(doc.chunks || []);
+  if (workspaceId) {
+    await pgPool.query(
+      "INSERT INTO knowledge_documents (id, metadata, chunks, workspace_id) VALUES ($1, $2::jsonb, $3::jsonb, $4) ON CONFLICT (id) DO UPDATE SET metadata = EXCLUDED.metadata, chunks = EXCLUDED.chunks, workspace_id = EXCLUDED.workspace_id",
+      [doc.id, metadata, chunks, workspaceId]
+    );
+    return;
+  }
   await pgPool.query(
     "INSERT INTO knowledge_documents (id, metadata, chunks) VALUES ($1, $2::jsonb, $3::jsonb) ON CONFLICT (id) DO UPDATE SET metadata = EXCLUDED.metadata, chunks = EXCLUDED.chunks",
-    [doc.id, JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount}), JSON.stringify(doc.chunks || [])]
+    [doc.id, metadata, chunks]
   );
 }
 async function loadDB() {
@@ -58,28 +70,38 @@ async function loadDB() {
   const documents = await pgPool.query("SELECT id, metadata, chunks FROM knowledge_documents ORDER BY created_at DESC");
   return {...state, knowledge: documents.rows.map(row => ({id:row.id,...row.metadata,chunks:row.chunks||[]}))};
 }
-let db = await loadDB();
-if (!Array.isArray(db.knowledge)) db.knowledge = [];
-if (!Array.isArray(db.mcpServers)) db.mcpServers = [];
+async function loadWorkspaceDB(workspaceId) {
+  if (!pgPool || !workspaceStateRepository) throw new Error("Workspace PostgreSQL storage is not available");
+  const state = await workspaceStateRepository.get(workspaceId);
+  const documents = await pgPool.query(
+    "SELECT id, metadata, chunks FROM knowledge_documents WHERE workspace_id = $1 ORDER BY created_at DESC",
+    [workspaceId],
+  );
+  return {...state, knowledge: documents.rows.map(row => ({id:row.id,...row.metadata,chunks:row.chunks||[]})), mcpServers: Array.isArray(state.mcpServers) ? state.mcpServers : []};
+}
+let defaultDb = await loadDB();
+if (!Array.isArray(defaultDb.knowledge)) defaultDb.knowledge = [];
+if (!Array.isArray(defaultDb.mcpServers)) defaultDb.mcpServers = [];
 let saveQueue = Promise.resolve();
-function saveDB(next = db) {
-  db = next;
+function saveDB(next = getRequestDb()) {
+  setRequestDb(next);
+  const workspaceId = getRequestWorkspaceId();
+  if (!workspaceId) defaultDb = next;
   // Capture the state at call time, then serialize writes so concurrent requests
-  // cannot overwrite a newer snapshot with an older, slower disk/database write.
-  let snapshot;
-  if (pgPool) {
-    const state = {...db};
-    delete state.knowledge;
-    snapshot = JSON.stringify(state);
-  } else {
-    snapshot = JSON.stringify(db, null, 2);
-  }
+  // cannot overwrite a newer snapshot with an older, slower database write.
+  const state = {...next};
+  delete state.knowledge;
+  const snapshot = JSON.stringify(state);
   const persist = async () => {
     if (pgPool) {
-      await pgPool.query("INSERT INTO app_state (id, payload, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()", [snapshot]);
+      if (workspaceId) {
+        await workspaceStateRepository.save(workspaceId, state);
+      } else {
+        await pgPool.query("INSERT INTO app_state (id, payload, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()", [snapshot]);
+      }
     } else {
       await mkdir(DATA_DIR, { recursive: true });
-      await writeFile(DB_FILE, snapshot, "utf8");
+      await writeFile(DB_FILE, JSON.stringify(next, null, 2), "utf8");
     }
   };
   const pending = saveQueue.then(persist, persist);
@@ -203,7 +225,7 @@ async function extractKnowledgeText(name,mimeType,buffer) {
 }
 async function retrieveKnowledge(agent,question) {
   const ids=Array.isArray(agent?.knowledgeIds)?agent.knowledgeIds:[];
-  const docs=db.knowledge.filter(d=>ids.includes(d.id));
+  const docs=getRequestDb().knowledge.filter(d=>ids.includes(d.id));
   const chunks=docs.flatMap(doc=>(doc.chunks||[]).map(chunk=>({doc,chunk})));
   if(!chunks.length)return [];
   let queryVector=null;
@@ -320,7 +342,7 @@ function getMcpConfig() {
   if (!Array.isArray(environmentServers) || environmentServers.length > 10) {
     throw new Error("MCP_SERVERS_JSON must be an array of at most 10 servers.");
   }
-  const workspaceServers = Array.isArray(db.mcpServers) ? db.mcpServers : [];
+  const workspaceServers = Array.isArray(getRequestDb().mcpServers) ? getRequestDb().mcpServers : [];
   if (environmentServers.length + workspaceServers.length > 10) {
     throw new Error("A maximum of 10 MCP servers can be configured across environment and workspace settings.");
   }
@@ -498,7 +520,7 @@ async function executeWorkflow(body) {
     }
     if (type === "Trigger") { output = { event: "workflow.started", payload: input, context: { event: "workflow.started", payload: input } }; detail = "Trigger accepted the supplied input."; }
     else if (type === "Agent") {
-      const agent = db.agents.find(a => a.id === node.agentId) || null;
+      const agent = getRequestDb().agents.find(a => a.id === node.agentId) || null;
       output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
       output.context = context; if (agent) { agent.runs = (agent.runs || 0) + 1; agent.updatedAt = new Date().toISOString(); }
       detail = "Executed through the configured AI provider." + (aiComponents.length ? " Connected AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + ". The connected OpenAI Chat Model can select the model; connected tools, memory, retrievers, parsers, and vector stores are not yet invoked by this execution adapter." : "");
@@ -584,7 +606,7 @@ async function handle(req, res) {
         googleGemini: Boolean(process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY),
         anthropic: Boolean(process.env.ANTHROPIC_API_KEY)
       };
-      return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: providers.openai, chatConfigured: providers.openai, agentProviders: providers, slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(db.knowledge) && db.knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: providers.openai, accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
+      return json(res, 200, { ok: true, service: "AI Agent Studio API", aiConfigured: providers.openai, chatConfigured: providers.openai, agentProviders: providers, slackConfigured: Boolean(process.env.SLACK_WEBHOOK_URL), mcpConfigured: Boolean(process.env.MCP_SERVERS_JSON && process.env.MCP_ALLOWED_HOSTS), knowledgeConfigured: Array.isArray(getRequestDb().knowledge) && getRequestDb().knowledge.length > 0, storage: pgPool ? "postgres" : "ephemeral-json", embeddingsConfigured: providers.openai, accessConfigured: Boolean(process.env.APP_ACCESS_USER && process.env.APP_ACCESS_PASSWORD), provider: process.env.AI_PROVIDER || "openai" });
     }
     if (rateLimited(req)) return json(res, 429, { error: "Too many requests. Please wait a minute and try again." });
     if (req.method === "GET" && pathname === "/api/mcp/servers") {
@@ -612,21 +634,21 @@ async function handle(req, res) {
       server.id = randomUUID();
       delete server.hostname;
       delete server.source;
-      db.mcpServers.push(server);
+      getRequestDb().mcpServers.push(server);
       await saveDB();
       return json(res, 201, { server:{ id:server.id, name:server.name, url:server.url, tokenEnv:server.tokenEnv, allowedTools:server.allowedTools } });
     }
     const mcpServerMatch = pathname.match(/^\/api\/mcp\/servers\/([\w-]+)$/);
     if (mcpServerMatch && req.method === "DELETE") {
-      const index = db.mcpServers.findIndex(server => String(server.id) === mcpServerMatch[1]);
+      const index = getRequestDb().mcpServers.findIndex(server => String(server.id) === mcpServerMatch[1]);
       if (index < 0) return json(res, 404, { error:"Workspace MCP server not found. Environment-configured servers cannot be removed here." });
-      db.mcpServers.splice(index, 1);
+      getRequestDb().mcpServers.splice(index, 1);
       await saveDB();
       return json(res, 200, { deleted:true });
     }
 
     if (req.method === "GET" && pathname === "/api/knowledge") {
-      return json(res,200,{documents:db.knowledge.map(({id,name,mimeType,size,createdAt,chunkCount})=>({id,name,mimeType,size,createdAt,chunkCount}))});
+      return json(res,200,{documents:getRequestDb().knowledge.map(({id,name,mimeType,size,createdAt,chunkCount})=>({id,name,mimeType,size,createdAt,chunkCount}))});
     }
     if (req.method === "POST" && pathname === "/api/knowledge") {
       const body=await readBody(req),name=safeString(body.name,180),mimeType=safeString(body.mimeType,120)||"application/octet-stream";
@@ -639,30 +661,30 @@ async function handle(req, res) {
       const pieces=splitKnowledgeText(extracted);if(!pieces.length)return json(res,422,{error:"No indexable text was found."});
       let vectors=null;try{vectors=await createEmbeddings(pieces)}catch(error){return json(res,502,{error:"Could not create document embeddings: "+error.message})}
       const doc={id:randomUUID(),name,mimeType,size:buffer.length,createdAt:new Date().toISOString(),chunkCount:pieces.length,chunks:pieces.map((text,index)=>({index,text,embedding:vectors?.[index]||null}))};
-      db.knowledge.unshift(doc);if(pgPool)await persistKnowledgeDocument(doc);await saveDB();
+      getRequestDb().knowledge.unshift(doc);if(pgPool)await persistKnowledgeDocument(doc);await saveDB();
       return json(res,201,{document:{id:doc.id,name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount},embeddingMode:vectors?"vector":"keyword"});
     }
     const knowledgeMatch=pathname.match(/^\/api\/knowledge\/([\w-]+)$/);
     if(knowledgeMatch&&req.method==="DELETE"){
-      const before=db.knowledge.length;db.knowledge=db.knowledge.filter(d=>d.id!==knowledgeMatch[1]);
-      if(before===db.knowledge.length)return json(res,404,{error:"Knowledge document not found."});
-      for(const agent of db.agents)agent.knowledgeIds=(agent.knowledgeIds||[]).filter(id=>id!==knowledgeMatch[1]);
+      const before=getRequestDb().knowledge.length;getRequestDb().knowledge=getRequestDb().knowledge.filter(d=>d.id!==knowledgeMatch[1]);
+      if(before===getRequestDb().knowledge.length)return json(res,404,{error:"Knowledge document not found."});
+      for(const agent of getRequestDb().agents)agent.knowledgeIds=(agent.knowledgeIds||[]).filter(id=>id!==knowledgeMatch[1]);
       if(pgPool)await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1",[knowledgeMatch[1]]);
       await saveDB();return json(res,200,{deleted:true});
     }
-    if (req.method === "GET" && pathname === "/api/agents") return json(res, 200, { agents: db.agents });
+    if (req.method === "GET" && pathname === "/api/agents") return json(res, 200, { agents: getRequestDb().agents });
     if (req.method === "POST" && pathname === "/api/agents") {
       const body = await readBody(req);
       const name = safeString(body.name, 100);
       if (!name) return json(res, 400, { error: "Agent name is required." });
       const workflowData = body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000 ? { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] } : null;
       const agent = { id: randomUUID(), name, role: safeString(body.role, 120) || "General", goal: safeString(body.goal, 1000), instructions: safeString(body.instructions, 12000), model: safeString(body.model, 100) || process.env.OPENAI_MODEL || "gpt-4o-mini", provider: safeString(body.provider, 40) || "openai", workflowBlueprint: safeString(body.workflowBlueprint, 200), workflowData, firstMessage: safeString(body.firstMessage, 2000), temperature: Number.isFinite(Number(body.temperature)) ? Math.min(2, Math.max(0, Number(body.temperature))) : 0.4, maxTokens: Number.isFinite(Number(body.maxTokens)) ? Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens)))) : 4096, visibility: safeString(body.visibility, 30) || "Private", enabledFeatures: Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [], industryId: safeString(body.industryId,100), industry: safeString(body.industry,120), industryPath: safeString(body.industryPath,200), industryGroup: safeString(body.industryGroup,120), mcpTools: Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [], knowledgeIds: Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string").slice(0,50) : [], status: "Draft", runs: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-      db.agents.unshift(agent); await saveDB();
+      getRequestDb().agents.unshift(agent); await saveDB();
       return json(res, 201, { agent });
     }
     const agentMatch = pathname.match(/^\/api\/agents\/([\w-]+)$/);
     if (agentMatch && req.method === "PATCH") {
-      const agent = db.agents.find(a => a.id === agentMatch[1]);
+      const agent = getRequestDb().agents.find(a => a.id === agentMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
       for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
@@ -670,7 +692,7 @@ async function handle(req, res) {
       if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) agent.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
       if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
       if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
-      if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&db.knowledge.some(d=>d.id===x)).slice(0,50) : [];
+      if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&getRequestDb().knowledge.some(d=>d.id===x)).slice(0,50) : [];
       if (body.workflowData === null) agent.workflowData = null;
       else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
       if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
@@ -678,37 +700,37 @@ async function handle(req, res) {
       return json(res, 200, { agent });
     }
     if (agentMatch && req.method === "DELETE") {
-      const before = db.agents.length; db.agents = db.agents.filter(a => a.id !== agentMatch[1]);
-      if (before === db.agents.length) return json(res, 404, { error: "Agent not found." });
+      const before = getRequestDb().agents.length; getRequestDb().agents = getRequestDb().agents.filter(a => a.id !== agentMatch[1]);
+      if (before === getRequestDb().agents.length) return json(res, 404, { error: "Agent not found." });
       await saveDB(); return json(res, 200, { ok: true });
     }
     if (req.method === "POST" && pathname === "/api/workflows/run") {
       const body = await readBody(req);
       try {
         const result = await executeWorkflow(body);
-        db.runs.unshift({ id: result.id, type: "workflow", workflowName: safeString(body.name, 100) || "Untitled workflow", status: result.status, steps: result.steps, duration: result.duration, createdAt: result.createdAt, stepRecords: result.stepRecords });
-        db.runs = db.runs.slice(0, 500);
+        getRequestDb().runs.unshift({ id: result.id, type: "workflow", workflowName: safeString(body.name, 100) || "Untitled workflow", status: result.status, steps: result.steps, duration: result.duration, createdAt: result.createdAt, stepRecords: result.stepRecords });
+        getRequestDb().runs = getRequestDb().runs.slice(0, 500);
         await saveDB();
         return json(res, result.status === "blocked" ? 207 : 200, result);
       } catch (error) {
         return json(res, 400, { error: error.message || "Workflow execution failed." });
       }
     }
-    if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: db.workflows });
+    if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: getRequestDb().workflows });
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
       const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
-      db.workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
+      getRequestDb().workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
     }
     const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
     if (workflowMatch && req.method === "GET") {
-      const workflow = db.workflows.find(w => String(w.id) === workflowMatch[1]);
+      const workflow = getRequestDb().workflows.find(w => String(w.id) === workflowMatch[1]);
       return workflow ? json(res, 200, { workflow }) : json(res, 404, { error: "Workflow not found." });
     }
     if (workflowMatch && (req.method === "PUT" || req.method === "PATCH")) {
       const body = await readBody(req), id = workflowMatch[1], now = new Date().toISOString();
-      let workflow = db.workflows.find(w => String(w.id) === id);
-      if (!workflow) { workflow = { id, createdAt: now }; db.workflows.unshift(workflow); }
+      let workflow = getRequestDb().workflows.find(w => String(w.id) === id);
+      if (!workflow) { workflow = { id, createdAt: now }; getRequestDb().workflows.unshift(workflow); }
       if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
       if (body.nodes !== undefined) workflow.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
       if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
@@ -731,19 +753,19 @@ async function handle(req, res) {
         workflow.data = studioWorkflowDataFromN8n(workflow.n8nWorkflow);
       }
       if (workflow.kind === "agent" && workflow.agentId && (workflow.n8nWorkflow || workflow.data)) {
-        const agent = db.agents.find(item => String(item.id) === String(workflow.agentId));
+        const agent = getRequestDb().agents.find(item => String(item.id) === String(workflow.agentId));
         if (agent) { agent.workflowData = workflow.data && Array.isArray(workflow.data.nodes) ? workflow.data : workflow.n8nWorkflow ? studioWorkflowDataFromN8n(workflow.n8nWorkflow) : null; agent.updatedAt = now; }
       }
       workflow.updatedAt = now; await saveDB(); return json(res, 200, { workflow });
     }
     if (workflowMatch && req.method === "DELETE") {
-      const removed = db.workflows.find(w => String(w.id) === workflowMatch[1]);
+      const removed = getRequestDb().workflows.find(w => String(w.id) === workflowMatch[1]);
       if (!removed) return json(res, 404, { error: "Workflow not found." });
-      db.workflows = db.workflows.filter(w => String(w.id) !== workflowMatch[1]);
+      getRequestDb().workflows = getRequestDb().workflows.filter(w => String(w.id) !== workflowMatch[1]);
       if (removed.kind === "agent" && removed.agentId) {
-        const agent = db.agents.find(item => String(item.id) === String(removed.agentId));
+        const agent = getRequestDb().agents.find(item => String(item.id) === String(removed.agentId));
         if (agent) {
-          const remaining = db.workflows.filter(item => item.kind === "agent" && String(item.agentId) === String(removed.agentId)).sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))[0];
+          const remaining = getRequestDb().workflows.filter(item => item.kind === "agent" && String(item.agentId) === String(removed.agentId)).sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))[0];
           agent.workflowData = remaining ? (remaining.data && Array.isArray(remaining.data.nodes) ? remaining.data : remaining.n8nWorkflow ? studioWorkflowDataFromN8n(remaining.n8nWorkflow) : null) : null;
           agent.updatedAt = new Date().toISOString();
         }
@@ -753,7 +775,7 @@ async function handle(req, res) {
     if (req.method === "POST" && pathname === "/api/chat") {
       const body=await readBody(req),message=safeString(body.message,12000);
       if(!message)return json(res,400,{error:"Message is required."});
-      const agent=db.agents.find(a=>a.id===body.agentId)||null,apiKey=process.env.OPENAI_API_KEY;
+      const agent=getRequestDb().agents.find(a=>a.id===body.agentId)||null,apiKey=process.env.OPENAI_API_KEY;
       if(!apiKey)return json(res,503,{error:"AI provider is not configured yet. Add OPENAI_API_KEY to your backend environment."});
       const base=(process.env.OPENAI_BASE_URL||"https://api.openai.com/v1").replace(/\/$/,""),model=safeString(body.model,100)||agent?.model||process.env.OPENAI_MODEL||"gpt-4o-mini";
       const history=Array.isArray(body.history)?body.history.slice(-20).filter(m=>["user","assistant"].includes(m.role)).map(m=>({role:m.role,content:safeString(m.content,12000)})):[];
@@ -786,7 +808,7 @@ async function handle(req, res) {
       }
       if(!reply)return json(res,502,{error:"Tool loop reached its limit. Ask a more focused question or reduce the number of connected tools."});
       if(agent){agent.runs=(agent.runs||0)+1;agent.updatedAt=new Date().toISOString();await saveDB()}
-      db.runs.unshift({id:randomUUID(),agentId:agent?.id||null,model,createdAt:new Date().toISOString(),status:"completed",tools:toolActivity});db.runs=db.runs.slice(0,500);await saveDB();
+      getRequestDb().runs.unshift({id:randomUUID(),agentId:agent?.id||null,model,createdAt:new Date().toISOString(),status:"completed",tools:toolActivity});getRequestDb().runs=getRequestDb().runs.slice(0,500);await saveDB();
       return json(res,200,{reply,model,usage,toolActivity,sources:knowledgeContext.map(x=>({document:x.document,score:x.score}))});
     }
     return json(res, 404, { error: "API route not found." });
@@ -794,6 +816,7 @@ async function handle(req, res) {
   return staticFile(req, res, pathname);
 }
 const server = http.createServer((req, res) => {
+  runWithRequestContext({ db: defaultDb }, () => {
   res.setHeader("x-content-type-options", "nosniff");
   res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
   res.setHeader("x-frame-options", "DENY");
@@ -805,6 +828,7 @@ const server = http.createServer((req, res) => {
     if (!res.headersSent) json(res, 500, { error: err.message || "Internal server error" });
     else res.end();
     console.error("[request]", err);
+  });
   });
 });
 server.listen(PORT, HOST, () => console.log(`AI Agent Studio running at http://localhost:${PORT}`));
