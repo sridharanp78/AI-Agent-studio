@@ -21,6 +21,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     const backfill = await readFile(new URL("../migrations/002_legacy_workspace_backfill.sql", import.meta.url), "utf8");
 
     await client.query(identity);
+    await client.query("CREATE TABLE app_state (id integer PRIMARY KEY CHECK (id = 1), payload jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
     await client.query(
       "INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb)",
       [JSON.stringify({ agents: [{ id: "agent-a", name: "Legacy Agent" }], workflows: [{ id: "flow-a" }], runs: [] })],
