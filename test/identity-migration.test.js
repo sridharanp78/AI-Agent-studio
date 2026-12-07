@@ -22,7 +22,7 @@ test("identity foundation defines the required account and workspace records", (
   }
   assert.match(migration, /UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users \(lower\(email\)\)/i);
   assert.match(migration, /token_hash char\(64\) NOT NULL UNIQUE/i);
-  assert.match(migration, /FOREIGN KEY \(active_workspace_id, user_id\) REFERENCES workspace_memberships\(workspace_id, user_id\) ON DELETE CASCADE/i);
+  assert.match(migration, /FOREIGN KEY \(active_workspace_id, user_id\)\s+REFERENCES workspace_memberships\(workspace_id, user_id\) ON DELETE CASCADE/i);
   assert.match(migration, /role IN \('owner', 'admin', 'member', 'viewer'\)/i);
 });
 
