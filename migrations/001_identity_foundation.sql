@@ -31,6 +31,17 @@ CREATE TABLE IF NOT EXISTS workspaces (
   CONSTRAINT workspaces_name_nonempty CHECK (length(trim(name)) > 0)
 );
 
+-- The application currently stores agents, workflows, runs, and MCP settings
+-- together in one global app_state JSON document. This table is the additive
+-- destination for the later per-workspace state backfill and repository switch.
+CREATE TABLE IF NOT EXISTS workspace_state (
+  workspace_id uuid PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT workspace_state_payload_object CHECK (jsonb_typeof(payload) = 'object')
+);
+
 CREATE TABLE IF NOT EXISTS workspace_memberships (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
