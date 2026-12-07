@@ -6,7 +6,7 @@ The application currently uses one deployment-wide HTTP Basic Authentication cre
 - `APP_ACCESS_USER`
 - `APP_ACCESS_PASSWORD`
 
-This is a shared access gate only. It is not an individual account system and does not provide tenant ownership, roles, per-user audit identity, or workspace isolation. The persistence layer currently stores application state in one global PostgreSQL `app_state` row (or one local JSON file), with knowledge documents stored separately. All authenticated users therefore share the same application data.
+This is a shared access gate only. It is not an individual account system and does not provide tenant ownership, roles, per-user audit identity, or workspace isolation. The persistence layer currently stores application state in one global PostgreSQL `app_state` row (or one local JSON file), with knowledge documents stored separately. All authenticated users therefore share the same application data. The safe transition requires moving the state payload into one `workspace_state` row per workspace before requests can select tenant-specific data.
 
 Do not advertise this deployment as a multi-user SaaS product until the isolation and authorization work below is implemented and independently tested.
 
@@ -94,12 +94,12 @@ Do not enable multi-user registration or call the product tenant-isolated until 
 
 ## Identity schema foundation (migration 001)
 
-The first additive PostgreSQL migration is available at `migrations/001_identity_foundation.sql`. It creates the account, workspace, membership, session, invite, audit, and migration-ledger tables. It also creates `knowledge_documents` if needed and adds a nullable `workspace_id` column with an index.
+The first additive PostgreSQL migration is available at `migrations/001_identity_foundation.sql`. It creates the account, workspace, membership, session, invite, audit, and migration-ledger tables. It also creates `workspace_state` for per-workspace JSON state, creates `knowledge_documents` if needed, and adds a nullable `workspace_id` column with an index.
 
 This migration intentionally:
 - does not alter the current HTTP Basic Auth gate;
 - does not create a user, workspace, or default owner automatically;
-- does not backfill or rewrite `app_state`, agents, workflows, runs, or knowledge content;
+- does not backfill or rewrite `app_state`, agents, workflows, runs, or knowledge content;\n- does not yet switch application reads/writes from the global `app_state` row to `workspace_state`;
 - does not make registration or session login available;
 - leaves knowledge ownership nullable until a separately reviewed backfill.
 
