@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const migration = await readFile(new URL("../migrations/001_identity_foundation.sql", import.meta.url), "utf8");
 
 test("identity foundation migration is transactional and repeatable", () => {
-  assert.match(migration, /BEGIN;/);
+  assert.doesNotMatch(migration, /\\\\n/);\n  assert.match(migration, /BEGIN;/);
   assert.match(migration.trim(), /COMMIT;$/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS schema_migrations/i);
   assert.match(migration, /ON CONFLICT \(version\) DO NOTHING/i);
