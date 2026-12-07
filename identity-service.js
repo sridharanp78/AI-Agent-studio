@@ -191,8 +191,8 @@ export async function claimLegacyWorkspace(pool, {
       [workspaceId],
     );
     await client.query(
-      "INSERT INTO audit_events (workspace_id, actor_user_id, action, resource_type, resource_id) VALUES ($1, $2, 'workspace.legacy_claimed', 'workspace', $1::text)",
-      [workspaceId, user.rows[0].id],
+      "INSERT INTO audit_events (workspace_id, actor_user_id, action, resource_type, resource_id) VALUES ($1, $2, 'workspace.legacy_claimed', 'workspace', $3)",
+      [workspaceId, user.rows[0].id, workspaceId],
     );
     await client.query("COMMIT");
     transactionStarted = false;
