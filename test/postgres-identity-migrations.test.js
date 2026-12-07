@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { createWorkspaceStateRepository } from "../workspace-state-repository.js";
 
 const { Client } = pg;
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -58,13 +59,39 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     assert.deepEqual(document.rows[0].metadata, { name: "Legacy document" });
     assert.deepEqual(document.rows[0].chunks, [{ text: "keep this chunk" }]);
 
+    const repository = createWorkspaceStateRepository(client);
+    const legacyWorkspaceId = "00000000-0000-4000-8000-000000000001";
+    const secondWorkspaceId = "00000000-0000-4000-8000-000000000002";
+    assert.deepEqual((await repository.get(legacyWorkspaceId)).agents, [{ id: "agent-a", name: "Legacy Agent" }]);
+
+    await client.query(
+      "INSERT INTO workspaces (id, name, status) VALUES ($1, 'Second workspace', 'active')",
+      [secondWorkspaceId],
+    );
+    await repository.save(secondWorkspaceId, { agents: [{ id: "agent-b" }], workflows: [] });
+    assert.deepEqual(await repository.get(secondWorkspaceId), { agents: [{ id: "agent-b" }], workflows: [] });
+    assert.deepEqual((await repository.get(legacyWorkspaceId)).agents, [{ id: "agent-a", name: "Legacy Agent" }]);
+
+    // Updating the legacy workspace must not be overwritten by a repeated
+    // copy-only backfill, and must not mutate the original app_state row.
+    await repository.save(legacyWorkspaceId, { agents: [{ id: "agent-a", name: "Legacy Agent" }], marker: "workspace-write" });
+    await client.query("UPDATE workspaces SET status = 'suspended' WHERE id = $1", [secondWorkspaceId]);
+    await assert.rejects(repository.get(secondWorkspaceId), error => error.code === "WORKSPACE_NOT_FOUND");
+    await assert.rejects(repository.save(secondWorkspaceId, { agents: [] }), error => error.code === "WORKSPACE_NOT_FOUND");
+    await assert.rejects(repository.get("not-a-uuid"), error => error.code === "INVALID_WORKSPACE_ID");
+    await assert.rejects(repository.save(legacyWorkspaceId, []), error => error.code === "INVALID_WORKSPACE_STATE");
+
     // Both migrations are intended to be safely repeatable.
     await client.query(identity);
     await client.query(backfill);
     const counts = await client.query(
       "SELECT (SELECT count(*)::int FROM workspaces) AS workspaces, (SELECT count(*)::int FROM workspace_state) AS states, (SELECT count(*)::int FROM knowledge_documents) AS documents",
     );
-    assert.deepEqual(counts.rows[0], { workspaces: 1, states: 1, documents: 1 });
+    assert.deepEqual(counts.rows[0], { workspaces: 2, states: 2, documents: 1 });
+    const preserved = await repository.get(legacyWorkspaceId);
+    assert.equal(preserved.marker, "workspace-write");
+    const untouchedSource = await client.query("SELECT payload FROM app_state WHERE id = 1");
+    assert.deepEqual(untouchedSource.rows[0].payload.agents, [{ id: "agent-a", name: "Legacy Agent" }]);
   } finally {
     await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
     await client.end();
