@@ -5,9 +5,11 @@ import {
   getRequestDb,
   getRequestIdentity,
   getRequestWorkspaceId,
+  getRequestWorkspaceStateVersion,
   runWithRequestContext,
   setRequestDb,
   setRequestIdentity,
+  setRequestWorkspaceStateVersion,
 } from "../request-state-context.js";
 
 test("request state and identity are unavailable outside a request context", () => {
@@ -51,4 +53,15 @@ test("request context validates its inputs", () => {
   assert.throws(() => runWithRequestContext(null, () => {}), TypeError);
   assert.throws(() => runWithRequestContext({}, null), TypeError);
   assert.throws(() => runWithRequestContext({}, () => setRequestDb([])), TypeError);
+});
+
+test("workspace state version is tracked per request and validates values", async () => {
+  await runWithRequestContext({ workspaceStateVersion: 0 }, async () => {
+    assert.equal(getRequestWorkspaceStateVersion(), 0);
+    assert.equal(setRequestWorkspaceStateVersion(3), 3);
+    assert.equal(getRequestWorkspaceStateVersion(), 3);
+    assert.throws(() => setRequestWorkspaceStateVersion(-1), TypeError);
+    assert.throws(() => setRequestWorkspaceStateVersion(1.5), TypeError);
+  });
+  assert.equal(getRequestWorkspaceStateVersion(), null);
 });
