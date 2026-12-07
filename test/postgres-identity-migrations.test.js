@@ -82,7 +82,14 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
       "INSERT INTO workspaces (id, name, status) VALUES ($1, 'Second workspace', 'active')",
       [secondWorkspaceId],
     );
-    await repository.save(secondWorkspaceId, { agents: [{ id: "agent-b" }], workflows: [] });
+    const secondWorkspaceInitial = await repository.getVersioned(secondWorkspaceId);
+    assert.equal(secondWorkspaceInitial.version, 0);
+    const secondWorkspaceSaved = await repository.saveVersioned(
+      secondWorkspaceId,
+      { agents: [{ id: "agent-b" }], workflows: [] },
+      secondWorkspaceInitial.version,
+    );
+    assert.equal(secondWorkspaceSaved.version, 1);
     assert.deepEqual(await repository.get(secondWorkspaceId), { agents: [{ id: "agent-b" }], workflows: [] });
     assert.deepEqual((await repository.get(legacyWorkspaceId)).agents, [{ id: "agent-a", name: "Legacy Agent" }]);
 
