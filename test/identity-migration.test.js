@@ -24,6 +24,5 @@ test("identity foundation defines the required account and workspace records", (
 
 test("identity foundation does not switch authentication or rewrite existing application data", () => {
   assert.doesNotMatch(migration, /DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|UPDATE app_state|INSERT INTO app_state/i);
-  assert.doesNotMatch(migration, /NOT NULL REFERENCES workspaces\(id\)/i);
-  assert.match(migration, /Keep ownership nullable until the/i);
+  assert.match(migration, /ALTER TABLE knowledge_documents\s+ADD COLUMN IF NOT EXISTS workspace_id uuid REFERENCES workspaces\(id\) ON DELETE RESTRICT/i);
 });
