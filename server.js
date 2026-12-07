@@ -77,7 +77,11 @@ async function loadWorkspaceDB(workspaceId) {
     "SELECT id, metadata, chunks FROM knowledge_documents WHERE workspace_id = $1 ORDER BY created_at DESC",
     [workspaceId],
   );
-  return {...state, knowledge: documents.rows.map(row => ({id:row.id,...row.metadata,chunks:row.chunks||[]})), mcpServers: Array.isArray(state.mcpServers) ? state.mcpServers : []};
+  const workspaceDb = {...state, knowledge: documents.rows.map(row => ({id:row.id,...row.metadata,chunks:row.chunks||[]}))};
+  for (const key of ["agents", "workflows", "runs", "mcpServers"]) {
+    if (!Array.isArray(workspaceDb[key])) workspaceDb[key] = [];
+  }
+  return workspaceDb;
 }
 let defaultDb = await loadDB();
 if (!Array.isArray(defaultDb.knowledge)) defaultDb.knowledge = [];
@@ -661,7 +665,7 @@ async function handle(req, res) {
       const pieces=splitKnowledgeText(extracted);if(!pieces.length)return json(res,422,{error:"No indexable text was found."});
       let vectors=null;try{vectors=await createEmbeddings(pieces)}catch(error){return json(res,502,{error:"Could not create document embeddings: "+error.message})}
       const doc={id:randomUUID(),name,mimeType,size:buffer.length,createdAt:new Date().toISOString(),chunkCount:pieces.length,chunks:pieces.map((text,index)=>({index,text,embedding:vectors?.[index]||null}))};
-      getRequestDb().knowledge.unshift(doc);if(pgPool)await persistKnowledgeDocument(doc);await saveDB();
+      getRequestDb().knowledge.unshift(doc);if(pgPool)await persistKnowledgeDocument(doc, getRequestWorkspaceId());await saveDB();
       return json(res,201,{document:{id:doc.id,name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount},embeddingMode:vectors?"vector":"keyword"});
     }
     const knowledgeMatch=pathname.match(/^\/api\/knowledge\/([\w-]+)$/);
@@ -669,7 +673,11 @@ async function handle(req, res) {
       const before=getRequestDb().knowledge.length;getRequestDb().knowledge=getRequestDb().knowledge.filter(d=>d.id!==knowledgeMatch[1]);
       if(before===getRequestDb().knowledge.length)return json(res,404,{error:"Knowledge document not found."});
       for(const agent of getRequestDb().agents)agent.knowledgeIds=(agent.knowledgeIds||[]).filter(id=>id!==knowledgeMatch[1]);
-      if(pgPool)await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1",[knowledgeMatch[1]]);
+      if(pgPool) {
+        const workspaceId = getRequestWorkspaceId();
+        if (workspaceId) await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1 AND workspace_id = $2", [knowledgeMatch[1], workspaceId]);
+        else await pgPool.query("DELETE FROM knowledge_documents WHERE id = $1", [knowledgeMatch[1]]);
+      }
       await saveDB();return json(res,200,{deleted:true});
     }
     if (req.method === "GET" && pathname === "/api/agents") return json(res, 200, { agents: getRequestDb().agents });
