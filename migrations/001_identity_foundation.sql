@@ -98,6 +98,15 @@ CREATE INDEX IF NOT EXISTS audit_events_workspace_created_idx
 CREATE INDEX IF NOT EXISTS audit_events_actor_created_idx
   ON audit_events (actor_user_id, created_at DESC);
 
+-- Match the table currently created by server.js so this migration also works
+-- on a fresh PostgreSQL database before the application has booted once.
+CREATE TABLE IF NOT EXISTS knowledge_documents (
+  id text PRIMARY KEY,
+  metadata jsonb NOT NULL,
+  chunks jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Knowledge documents are currently global. Keep ownership nullable until the
 -- explicit backfill is performed and verified in a later migration.
 ALTER TABLE knowledge_documents
