@@ -29,16 +29,23 @@ test("workspace knowledge repository isolates document reads, writes and deletes
     const repository = createWorkspaceKnowledgeRepository(pool);
     const doc = { id: "shared-looking-id", metadata: { name: "A private file" }, chunks: [{ index: 0, text: "secret A" }] };
     await repository.put(workspaceA, doc);
-    await repository.put(workspaceB, { ...doc, metadata: { name: "B private file" }, chunks: [{ index: 0, text: "secret B" }] });
+    await assert.rejects(
+      repository.put(workspaceB, { ...doc, metadata: { name: "B takeover attempt" }, chunks: [{ index: 0, text: "secret B" }] }),
+      error => error.code === "KNOWLEDGE_DOCUMENT_NOT_FOUND",
+    );
+    assert.equal(await repository.get(workspaceB, doc.id), null);
 
+    const docB = { id: "workspace-b-document", metadata: { name: "B private file" }, chunks: [{ index: 0, text: "secret B" }] };
+    await repository.put(workspaceB, docB);
     assert.equal((await repository.list(workspaceA)).length, 1);
     assert.equal((await repository.list(workspaceB)).length, 1);
     assert.equal((await repository.get(workspaceA, doc.id)).metadata.name, "A private file");
-    assert.equal((await repository.get(workspaceB, doc.id)).metadata.name, "B private file");
+    assert.equal((await repository.get(workspaceA, docB.id)), null);
+    assert.equal((await repository.get(workspaceB, docB.id)).metadata.name, "B private file");
 
     assert.equal(await repository.delete(workspaceA, doc.id), true);
     assert.equal(await repository.get(workspaceA, doc.id), null);
-    assert.equal((await repository.get(workspaceB, doc.id)).metadata.name, "B private file");
+    assert.equal((await repository.get(workspaceB, docB.id)).metadata.name, "B private file");
     assert.equal(await repository.delete(workspaceA, doc.id), false);
 
     await assert.rejects(repository.put(workspaceA, { ...doc, id: "missing-workspace" }), error => error.code === "WORKSPACE_NOT_FOUND");
