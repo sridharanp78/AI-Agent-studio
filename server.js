@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
-import { runWithRequestContext, getRequestDb, setRequestDb, getRequestWorkspaceId } from "./request-state-context.js";
+import { runWithRequestContext, getRequestDb, setRequestDb, getRequestWorkspaceId, getRequestWorkspaceStateVersion, setRequestWorkspaceStateVersion } from "./request-state-context.js";
 import { createWorkspaceStateRepository } from "./workspace-state-repository.js";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
@@ -72,7 +72,9 @@ async function loadDB() {
 }
 async function loadWorkspaceDB(workspaceId) {
   if (!pgPool || !workspaceStateRepository) throw new Error("Workspace PostgreSQL storage is not available");
-  const state = await workspaceStateRepository.get(workspaceId);
+  const versionedState = await workspaceStateRepository.getVersioned(workspaceId);
+  setRequestWorkspaceStateVersion(versionedState.version);
+  const state = versionedState.payload;
   const documents = await pgPool.query(
     "SELECT id, metadata, chunks FROM knowledge_documents WHERE workspace_id = $1 ORDER BY created_at DESC",
     [workspaceId],
@@ -99,7 +101,12 @@ function saveDB(next = getRequestDb()) {
   const persist = async () => {
     if (pgPool) {
       if (workspaceId) {
-        await workspaceStateRepository.save(workspaceId, state);
+        const saved = await workspaceStateRepository.saveVersioned(
+          workspaceId,
+          state,
+          getRequestWorkspaceStateVersion(),
+        );
+        setRequestWorkspaceStateVersion(saved.version);
       } else {
         await pgPool.query("INSERT INTO app_state (id, payload, updated_at) VALUES (1, $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()", [snapshot]);
       }
