@@ -29,6 +29,7 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
   let authenticated = false;
   let loginCalls = 0;
   let bootstrapCalled = false;
+  let bootstrapAvailable = true;
 
   const stopServer = async () => {
     if (!child || child.exitCode !== null) return;
@@ -94,7 +95,7 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
   await context.route("**/api/auth/bootstrap/status", route => route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ available: true }),
+    body: JSON.stringify({ available: bootstrapAvailable }),
   }));
   await context.route("**/api/auth/login", async route => {
     loginCalls++;
@@ -142,6 +143,7 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
     assert.equal(body.password, "a-strong-first-owner-password");
     assert.equal(body.bootstrapToken, "operator-bootstrap-token-0123456789abcdef");
     bootstrapCalled = true;
+    bootstrapAvailable = false;
     authenticated = true;
     return route.fulfill({
       status: 201,
@@ -186,5 +188,9 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
   assert.equal(bootstrapCalled, true);
   const localStorageText = await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))));
   assert.doesNotMatch(localStorageText, /operator-bootstrap-token|a-strong-first-owner-password|correct-owner-password/);
+
+  await page.locator("#workspaceAuthControls button").click();
+  await page.locator("#workspaceAuthOverlay").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#workspaceShowBootstrap").isVisible(), false, "first-owner setup link disappears after the reserved workspace is claimed");
   assert.deepEqual(errors, [], "workspace auth UI should not produce browser runtime errors");
 });
