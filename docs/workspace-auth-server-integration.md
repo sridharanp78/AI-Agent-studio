@@ -27,10 +27,15 @@ When enabled:
 ## Required configuration
 
 - `WORKSPACE_AUTH_ENABLED=true` to activate the new boundary.
-- `DATABASE_URL` pointing to PostgreSQL with migrations 001, 002, and 003
-  applied after a verified backup. When the flag is enabled, startup verifies
-  the migration ledger and required workspace columns before `loadDB()`
-  touches legacy global tables; incomplete schemas fail startup.
+- `DATABASE_URL` pointing to PostgreSQL. When workspace auth is enabled,
+  startup verifies the migration ledger and required workspace columns before
+  `loadDB()` touches legacy global tables; incomplete schemas fail startup.
+- To apply migrations through the controlled startup runner, set
+  `APP_AUTO_MIGRATE_IDENTITY=true` and
+  `APP_IDENTITY_MIGRATION_BACKUP_VERIFIED=true` only after a backup and
+  isolated restore have been verified. The runner can be used while
+  `WORKSPACE_AUTH_ENABLED` remains false, preserving the existing app until a
+  separate cutover.
 - `APP_ALLOWED_ORIGINS` set to the exact canonical HTTP(S) origin(s) of the
   Studio frontend. An empty list blocks bootstrap/login/logout mutations
   because there is no allowed Origin.
@@ -67,8 +72,10 @@ canonical IDs.
 
 ## Backup and production safety
 
-Do not enable this flag in production until a PostgreSQL backup has been
-created and its restore has been verified. Railway backup/PITR plan and cost
+Do not run migrations or enable this flag in production until a PostgreSQL
+backup has been created and its restore has been verified. The migration
+runner requires the explicit backup-verification environment confirmation but
+does not create or verify the backup itself. Railway backup/PITR plan and cost
 implications require explicit approval. No production database, environment
 variable, or deployment is changed by this code.
 
