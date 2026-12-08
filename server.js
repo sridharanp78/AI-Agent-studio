@@ -704,9 +704,12 @@ async function handleApi(req, res, url) {
           body.knowledgeIds === undefined ? [] : body.knowledgeIds,
           getRequestDb().knowledge,
         );
+        const configuredServers = Array.isArray(body.mcpTools) && body.mcpTools.length === 0
+          ? []
+          : getMcpConfig();
         requestedMcpTools = validateWorkspaceMcpTools(
           body.mcpTools === undefined ? [] : body.mcpTools,
-          getMcpConfig(),
+          configuredServers,
         );
       } catch (error) {
         return json(res, 400, { error: error.message || "Agent resource references are invalid." });
@@ -728,7 +731,10 @@ async function handleApi(req, res, url) {
           requestedKnowledgeIds = validateWorkspaceKnowledgeIds(body.knowledgeIds, getRequestDb().knowledge);
         }
         if (body.mcpTools !== undefined) {
-          requestedMcpTools = validateWorkspaceMcpTools(body.mcpTools, getMcpConfig());
+          const configuredServers = Array.isArray(body.mcpTools) && body.mcpTools.length === 0
+            ? []
+            : getMcpConfig();
+          requestedMcpTools = validateWorkspaceMcpTools(body.mcpTools, configuredServers);
         }
       } catch (error) {
         return json(res, 400, { error: error.message || "Agent resource references are invalid." });
