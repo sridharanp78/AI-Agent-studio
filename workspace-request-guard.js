@@ -61,10 +61,15 @@ export function clearSessionCookie({ secure = true } = {}) {
 
 function isAllowedOrigin(originHeader, allowedOrigins) {
   if (typeof originHeader !== "string" || originHeader === "null") return false;
-  let normalized;
-  try { normalized = new URL(originHeader).origin; } catch { return false; }
+  let parsed;
+  try { parsed = new URL(originHeader); } catch { return false; }
+  // Origin headers contain only a serialized origin, never a path, query, or credentials.
+  if (parsed.origin !== originHeader || parsed.username || parsed.password) return false;
   return Array.isArray(allowedOrigins) && allowedOrigins.some(value => {
-    try { return new URL(value).origin === normalized; } catch { return false; }
+    try {
+      const configured = new URL(value);
+      return !configured.username && !configured.password && configured.origin === originHeader;
+    } catch { return false; }
   });
 }
 
@@ -96,6 +101,9 @@ export async function authorizeWorkspaceRequest({
     }
   }
 
+  if (!pool || typeof pool.query !== "function") {
+    return { ok: false, status: 503, error: "Workspace authentication storage is unavailable." };
+  }
   const token = parseSessionCookie(cookieHeader);
   if (!token) return unauthorized();
   const identity = await authenticateSession(pool, token);
