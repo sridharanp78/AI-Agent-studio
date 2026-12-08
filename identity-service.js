@@ -149,10 +149,12 @@ export async function createOwnerAccount(pool, { email, password, workspaceName 
  * separately authenticate the operator (for example with the existing
  * deployment Basic Auth gate) before invoking this function.
  */
+export const LEGACY_WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
+
 export async function claimLegacyWorkspace(pool, {
   email,
   password,
-  workspaceId = "00000000-0000-4000-8000-000000000001",
+  workspaceId = LEGACY_WORKSPACE_ID,
 }) {
   if (!pool || typeof pool.connect !== "function") throw new TypeError("A PostgreSQL pool is required");
   const normalizedEmail = normalizeEmail(email);
