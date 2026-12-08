@@ -150,6 +150,8 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
     body: JSON.stringify({ name: "Invalid linked agent", kind: "agent", agentId: "not-in-this-workspace" })
   });
   assert.equal(invalidWorkflowUpdate.status, 400, "workflow updates reject an agent outside the current workspace");
+  const invalidWorkflowLookup = await request("/api/workflows/invalid-agent-link");
+  assert.equal(invalidWorkflowLookup.status, 404, "a rejected workflow update does not leave an unsaved workflow in request state");
 
   const workflowId = "agent-wf-" + agent.id;
   const workflowData = {
@@ -233,9 +235,11 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
 
   const invalidKnowledgeAssignment = await request("/api/agents/" + agent.id, {
     method: "PATCH",
-    body: JSON.stringify({ knowledgeIds: ["not-in-this-workspace"] })
+    body: JSON.stringify({ name: "Must not partially update", knowledgeIds: ["not-in-this-workspace"] })
   });
   assert.equal(invalidKnowledgeAssignment.status, 400, "agent updates reject knowledge IDs outside the current workspace");
+  const agentAfterRejectedPatch = await request("/api/agents");
+  assert.equal((await json(agentAfterRejectedPatch)).agents[0].name, "Integration Test Agent", "rejected agent updates do not partially mutate the agent");
 
   const assignedAgent = await request("/api/agents/" + agent.id, {
     method: "PATCH",
