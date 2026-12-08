@@ -153,7 +153,7 @@ if (process.env.APP_AUTO_MIGRATE_IDENTITY === "true") {
   if (process.env.APP_IDENTITY_MIGRATION_BACKUP_VERIFIED !== "true") {
     throw new Error("APP_AUTO_MIGRATE_IDENTITY requires APP_IDENTITY_MIGRATION_BACKUP_VERIFIED=true after a verified backup and restore");
   }
-  const migrationResult = await runIdentityMigrations(pgPool, { enabled: true });
+  const migrationResult = await runIdentityMigrations(pgPool, { enabled: true, backupVerified: true });
   if (migrationResult.applied.length) {
     console.info("Identity migrations applied:", migrationResult.applied.join(", "));
   }
