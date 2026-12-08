@@ -11,9 +11,7 @@ import { createWorkspaceKnowledgeRepository } from "./workspace-knowledge-reposi
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseAllowedOrigins } from "./allowed-origins.js";
-import { createSessionAuthController } from "./session-auth-controller.js";
-import { createSessionAuthHttpRouter } from "./session-auth-http-router.js";
-import { createWorkspaceApiRuntime } from "./workspace-api-runtime.js";
+import { createWorkspaceAuthServerBoundary } from "./workspace-auth-server-boundary.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
@@ -44,25 +42,13 @@ const workspaceKnowledgeRepository = pgPool ? createWorkspaceKnowledgeRepository
 // deployment-wide Basic Auth behavior until owner bootstrap, frontend login,
 // isolation acceptance, and verified backup/restore are complete.
 const workspaceAuthEnabled = process.env.WORKSPACE_AUTH_ENABLED === "true";
-if (workspaceAuthEnabled && !pgPool) {
-  throw new Error("WORKSPACE_AUTH_ENABLED requires DATABASE_URL and PostgreSQL");
-}
-const sessionAuthRouter = workspaceAuthEnabled
-  ? createSessionAuthHttpRouter({
-      controller: createSessionAuthController({
-        pool: pgPool,
-        allowedOrigins,
-        secureCookies: process.env.NODE_ENV === "production",
-      }),
-    })
-  : null;
-const workspaceApiRuntime = workspaceAuthEnabled
-  ? createWorkspaceApiRuntime({
-      pool: pgPool,
-      allowedOrigins,
-      loadWorkspaceDB,
-    })
-  : null;
+const workspaceAuthBoundary = createWorkspaceAuthServerBoundary({
+  enabled: workspaceAuthEnabled,
+  pool: pgPool,
+  allowedOrigins,
+  loadWorkspaceDB,
+  secureCookies: process.env.NODE_ENV === "production",
+});
 
 async function readFileDB() {
   await mkdir(DATA_DIR, { recursive: true });
@@ -892,16 +878,12 @@ async function handle(req, res) {
   authFailures.delete(authIp);
   if (pathname.startsWith("/api/")) {
     if (workspaceAuthEnabled) {
-      if (await sessionAuthRouter(req, res)) return;
-      const result = await workspaceApiRuntime({
+      const result = await workspaceAuthBoundary.dispatch({
         request: req,
+        response: res,
         handler: () => handleApi(req, res, url),
+        sendJson: (response, status, body) => json(response, status, body),
       });
-      if (!result.authorization?.ok) {
-        return json(res, result.authorization?.status || 503, {
-          error: result.authorization?.error || "Workspace authorization failed.",
-        });
-      }
       return result.value;
     }
     return handleApi(req, res, url);
