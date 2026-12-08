@@ -4,13 +4,13 @@
 
 ## Enforcement model
 
-- Each attempt consumes both a network-address bucket and a normalized-account bucket.
-- The stricter of the two limits determines whether the attempt is allowed.
-- Account addresses are normalized to lowercase; both identifiers are SHA-256 hashed before storage.
+- Every well-formed attempt consumes both a network-address bucket and a normalized-account bucket, even if one dimension already blocks it. This prevents address rotation from bypassing account limits and account rotation from bypassing network limits.
+- Account addresses are normalized to lowercase; both identifiers are SHA-256 hashed before retention.
 - Expired buckets are swept periodically and when capacity is reached.
-- The map never exceeds its configured capacity. When capacity is exhausted, new identifiers fail closed rather than evicting active counters.
+- Capacity for both buckets is reserved before either is created; the map never exceeds its configured hard capacity.
+- When capacity is exhausted, requests fail closed rather than evicting active counters.
 - Invalid identifiers fail closed.
-- Blocked attempts do not increase counters.
+- Blocked attempts still consume both active buckets.
 
 ## Integration requirements
 
@@ -20,7 +20,7 @@ This module is deliberately not wired into public HTTP routes in this change. Be
 2. Do not trust arbitrary `X-Forwarded-For` values. If a trusted proxy is configured, parse its forwarding headers only under an explicit trusted-proxy policy.
 3. Return a generic authentication failure for account/password/workspace errors. A rate-limit response may use 429 and the returned retry delay.
 4. Validate exact Origin and Fetch Metadata before credential work; never log passwords, request bodies, or raw session tokens.
-5. This in-memory implementation is per-process and resets on restart. It is suitable only as an interim single-process guard. Before running multiple app replicas, replace it with an atomic shared limiter (for example, a managed Redis-compatible store) or enforce equivalent rate limits at a trusted edge.
+5. This in-memory implementation is per-process and resets on restart. Before running multiple app replicas, replace it with an atomic shared limiter or enforce equivalent rate limits at a trusted edge.
 6. Keep deployment-wide Basic Auth enabled until session HTTP integration, cross-workspace isolation tests, abuse controls, and verified database restore tests pass.
 
 The module does not authenticate users, create sessions, or make registration safe by itself.
