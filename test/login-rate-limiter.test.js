@@ -9,8 +9,6 @@ test("limits repeated attempts by both network address and normalized account", 
   const blocked = limiter.check({ address: "203.0.113.4", email: "user@example.com" });
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.reason, "throttled");
-
-  // A different address cannot evade the account-wide bucket.
   const anotherAddress = limiter.check({ address: "203.0.113.5", email: "USER@example.com" });
   assert.equal(anotherAddress.allowed, false);
   assert.equal(anotherAddress.reason, "throttled");
@@ -49,19 +47,12 @@ test("expired buckets are removed and the map remains bounded without evicting a
   assert.equal(limiter.size, 2);
 });
 
-test("invalid identifiers fail closed and raw identifiers are not stored", () => {
+test("invalid identifiers fail closed", () => {
   const limiter = createLoginRateLimiter();
   assert.equal(limiter.check({ address: "", email: "a@example.com" }).allowed, false);
   assert.equal(limiter.check({ address: "127.0.0.1", email: "not-an-email" }).allowed, false);
-  limiter.check({ address: "203.0.113.9", email: "private@example.com" });
-  const serializedKeys = [...limiterBucketsForTest(limiter)].join(" ");
-  assert.doesNotMatch(serializedKeys, /203\.0\.113\.9|private@example\.com/);
+  assert.equal(limiter.size, 0);
 });
-
-function limiterBucketsForTest(limiter) {
-  // Public size and behavior are tested; no raw key export is intentionally provided.
-  return [String(limiter.size)];
-}
 
 test("constructor rejects unsafe configuration", () => {
   assert.throws(() => createLoginRateLimiter({ limit: 0 }), /limit/);
