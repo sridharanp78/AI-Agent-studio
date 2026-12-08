@@ -12,8 +12,11 @@ This is a shared access gate only. It is not an individual account system and do
 
 ## Current implementation status (2026-12-08)
 
-- Migrations 001–003 and workspace repositories are implemented and covered by
-  PostgreSQL tests, but have **not** been applied to production.
+- Migrations 001–003, an advisory-lock-protected startup runner, and workspace
+  repositories are implemented and covered by PostgreSQL tests, but have
+  **not** been applied to production. The runner requires both an explicit
+  auto-migrate flag and an operator confirmation that backup/restore was
+  verified.
 - The HTTP server can enforce database sessions, roles, CSRF/Origin checks, and
   per-request workspace state when `WORKSPACE_AUTH_ENABLED=true`; this flag
   remains off in production.
