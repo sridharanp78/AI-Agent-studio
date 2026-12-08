@@ -126,6 +126,7 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
       APP_ACCESS_PASSWORD: basicPassword,
       APP_ALLOWED_ORIGINS: baseUrl,
       WORKSPACE_AUTH_ENABLED: "true",
+      APP_OWNER_BOOTSTRAP_TOKEN: "postgres-owner-bootstrap-test-token-2026-unique",
       MCP_ALLOWED_HOSTS: "mcp-a.example.test,mcp-b.example.test",
     };
     delete env.OPENAI_API_KEY;
@@ -152,6 +153,10 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
     }
+
+    const bootstrapStatus = await request("/api/auth/bootstrap/status");
+    assert.equal(bootstrapStatus.status, 200);
+    assert.deepEqual(await bootstrapStatus.json(), { available: false }, "a claimed legacy workspace must not offer first-owner setup");
 
     const basicGate = await request("/api/auth/session", { token: sessionA.token, auth: false });
     assert.equal(basicGate.status, 401, "deployment Basic Auth remains outside the session router");
