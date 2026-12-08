@@ -97,18 +97,24 @@ test("agent and workflow create, update, and read operations persist across requ
   assert.ok(agent.id);
 
   const workflowData = { nodes: [{ id: "start", type: "START" }, { id: "reply", type: "LLM" }], links: [{ from: "start", to: "reply" }], groups: [] };
-  const saved = await request("/api/workflows/runtime-integration", {
+  const createdWorkflow = await request("/api/workflows", {
+    method: "POST",
+    body: JSON.stringify({ name: "Runtime integration workflow", kind: "agent", agentId: agent.id })
+  });
+  assert.equal(createdWorkflow.status, 201);
+  const workflowId = (await createdWorkflow.json()).workflow.id;
+  const saved = await request("/api/workflows/" + encodeURIComponent(workflowId), {
     method: "PUT",
     body: JSON.stringify({ name: "Runtime integration workflow", nodes: workflowData.nodes, links: workflowData.links, data: workflowData, kind: "agent", agentId: agent.id })
   });
   assert.equal(saved.status, 200);
-  assert.equal((await saved.json()).workflow.id, "runtime-integration");
+  assert.equal((await saved.json()).workflow.id, workflowId);
 
   const agentUpdate = await request("/api/agents/" + encodeURIComponent(agent.id), { method: "PATCH", body: JSON.stringify({ workflowData }) });
   assert.equal(agentUpdate.status, 200);
   assert.equal((await agentUpdate.json()).agent.workflowData.nodes.length, 2);
 
-  const readBack = await request("/api/workflows/runtime-integration");
+  const readBack = await request("/api/workflows/" + encodeURIComponent(workflowId));
   assert.equal(readBack.status, 200);
   const workflow = (await readBack.json()).workflow;
   assert.equal(workflow.nodes.length, 2);

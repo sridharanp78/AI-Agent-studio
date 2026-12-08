@@ -22,7 +22,7 @@ provides a fail-closed lookup for the future authenticated request middleware.
 | GET /api/workflows | read | viewer |
 | POST /api/workflows | create_workflow | member |
 | GET /api/workflows/:id | read | viewer |
-| PUT/PATCH /api/workflows/:id | update_workflow | member |
+| PUT/PATCH /api/workflows/:id (existing ID only; missing ID returns 404) | update_workflow | member |
 | DELETE /api/workflows/:id | delete_workflow | member |
 | POST /api/chat | chat | member |
 

@@ -48,8 +48,9 @@ operator-authenticated procedure before any user can sign in.
 The existing browser UI still uses the deployment-wide Basic Auth flow and
 does not yet provide the individual-account login/workspace-selection screens.
 Therefore keep `WORKSPACE_AUTH_ENABLED` unset/false in production until the
-owner bootstrap, login UI, workflow create/update compatibility, cross-workspace
-resource-reference checks, and full HTTP acceptance tests are complete.
+owner bootstrap, login UI, cross-workspace resource-reference checks, and full
+HTTP acceptance tests are complete. Workflow saves now use POST for creation,
+retain a legacy-ID lookup path, and use PUT only for existing canonical IDs.
 
 ## Backup and production safety
 
