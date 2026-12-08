@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:net";
 import pg from "pg";
 import { IDENTITY_MIGRATION_VERSIONS } from "../identity-migration-runner.js";
 
@@ -171,8 +172,8 @@ test("explicitly confirmed auto-migration runs before legacy app startup without
   const databaseUrl = new URL(testDatabaseUrl);
   databaseUrl.searchParams.set("options", `-c search_path=${schema}`);
   const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-auth-autorun-"));
+  const probe = createServer();
   const port = await new Promise((resolve, reject) => {
-    const probe = (await import("node:net")).createServer();
     probe.once("error", reject);
     probe.listen(0, "127.0.0.1", () => {
       const selected = probe.address().port;
