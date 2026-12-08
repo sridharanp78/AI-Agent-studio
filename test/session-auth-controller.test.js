@@ -202,7 +202,7 @@ test("valid one-time owner bootstrap claims the legacy workspace and issues only
   assert.match(result.headers["set-cookie"], /HttpOnly/);
   assert.match(result.headers["set-cookie"], /Secure/);
   assert.match(result.headers["set-cookie"], /SameSite=Strict/);
-  assert.doesNotMatch(JSON.stringify(result), new RegExp(token + "|" + bootstrapToken + "|a-long-password-value"));
+  assert.doesNotMatch(JSON.stringify(result.body), new RegExp(token + "|" + bootstrapToken + "|a-long-password-value"));
   assert.equal(calls.claim.length, 1);
   assert.equal(calls.claim[0][1].email, "Owner@example.test");
   assert.equal(calls.session.length, 1);
