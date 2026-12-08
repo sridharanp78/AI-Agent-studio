@@ -227,7 +227,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "selected workflow nodes should be deletable");
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
   const backendWorkflow = await page.evaluate(async () => {
-    const id = localStorage.getItem("ai-studio-active-workflow-id");
+    const localId = localStorage.getItem("ai-studio-active-workflow-id");
+    const items = JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]");
+    const id = items.find(item => String(item.id) === String(localId))?.backendId || localId;
     const response = await fetch("/api/workflows/" + encodeURIComponent(id));
     return { status: response.status, body: await response.json() };
   });
@@ -313,7 +315,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   }
   const agentWorkflowId = await page.evaluate(() => localStorage.getItem("ai-studio-active-workflow-id"));
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
-  const agentWorkflowBackend = await page.evaluate(async id => {
+  const agentWorkflowBackend = await page.evaluate(async localId => {
+    const items = JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]");
+    const id = items.find(item => String(item.id) === String(localId))?.backendId || localId;
     const response = await fetch("/api/workflows/" + encodeURIComponent(id));
     return { status: response.status, body: await response.json() };
   }, agentWorkflowId);
@@ -345,7 +349,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(newWorkflowState.activeNodes, 6, "new workflow should update the active in-memory graph");
   assert.equal(newWorkflowState.savedLinks, 5, "new workflow should retain its five starter connections");
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 15000 });
-  const newWorkflowBackend = await page.evaluate(async id => {
+  const newWorkflowBackend = await page.evaluate(async localId => {
+    const items = JSON.parse(localStorage.getItem("ai-studio-workflows-v1") || "[]");
+    const id = items.find(item => String(item.id) === String(localId))?.backendId || localId;
     const response = await fetch("/api/workflows/" + encodeURIComponent(id));
     return { status: response.status, body: await response.json() };
   }, newWorkflowState.id);
