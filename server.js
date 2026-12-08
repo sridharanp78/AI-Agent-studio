@@ -12,6 +12,7 @@ import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseAllowedOrigins } from "./allowed-origins.js";
 import { createWorkspaceAuthServerBoundary } from "./workspace-auth-server-boundary.js";
+import { runIdentityMigrations } from "./identity-migration-runner.js";
 import { validateWorkspaceAgentId, validateWorkspaceKnowledgeIds, validateWorkspaceMcpTools } from "./workspace-resource-validation.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -143,6 +144,18 @@ async function assertWorkspaceAuthSchema() {
   const missingColumns = requiredColumns.filter(column => !present.has(column));
   if (missingColumns.length) {
     throw new Error("WORKSPACE_AUTH_ENABLED requires complete identity migrations; missing required workspace columns");
+  }
+}
+
+// Applying migrations is a separate, explicit opt-in. Require an operator
+// confirmation that a backup and restore were verified before any DDL/backfill.
+if (process.env.APP_AUTO_MIGRATE_IDENTITY === "true") {
+  if (process.env.APP_IDENTITY_MIGRATION_BACKUP_VERIFIED !== "true") {
+    throw new Error("APP_AUTO_MIGRATE_IDENTITY requires APP_IDENTITY_MIGRATION_BACKUP_VERIFIED=true after a verified backup and restore");
+  }
+  const migrationResult = await runIdentityMigrations(pgPool, { enabled: true });
+  if (migrationResult.applied.length) {
+    console.info("Identity migrations applied:", migrationResult.applied.join(", "));
   }
 }
 
