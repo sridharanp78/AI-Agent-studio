@@ -21,7 +21,17 @@ test("network bucket limits attempts spread across many account identifiers", ()
   assert.equal(limiter.check({ address: "203.0.113.8", email: "three@example.com" }).allowed, false);
 });
 
-test("blocked attempts do not increase counters and retry delay is bounded by reset time", () => {
+test("blocked attempts still consume the independent account bucket", () => {
+  const limiter = createLoginRateLimiter({ limit: 1 });
+  assert.equal(limiter.check({ address: "192.0.2.1", email: "first@example.com" }).allowed, true);
+  assert.equal(limiter.check({ address: "192.0.2.1", email: "target@example.com" }).allowed, false);
+  // A different network cannot evade the account limit after the blocked attempt.
+  const rotatedAddress = limiter.check({ address: "192.0.2.2", email: "target@example.com" });
+  assert.equal(rotatedAddress.allowed, false);
+  assert.equal(rotatedAddress.reason, "throttled");
+});
+
+test("retry timing follows the active fixed window", () => {
   let clock = 10_000;
   const limiter = createLoginRateLimiter({ limit: 1, windowMs: 5_000, now: () => clock });
   assert.equal(limiter.check({ address: "192.0.2.1", email: "a@example.com" }).allowed, true);
@@ -44,6 +54,15 @@ test("expired buckets are removed and the map remains bounded without evicting a
   assert.equal(limiter.size, 4);
   clock += 1_001;
   assert.equal(limiter.check({ address: "198.51.100.3", email: "three@example.com" }).allowed, true);
+  assert.equal(limiter.size, 2);
+});
+
+test("capacity reservation does not leave a partial bucket pair", () => {
+  const limiter = createLoginRateLimiter({ maxEntries: 2 });
+  assert.equal(limiter.check({ address: "198.51.100.1", email: "one@example.com" }).allowed, true);
+  const blocked = limiter.check({ address: "198.51.100.2", email: "two@example.com" });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.reason, "capacity");
   assert.equal(limiter.size, 2);
 });
 
