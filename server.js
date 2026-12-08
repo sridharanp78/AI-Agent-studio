@@ -11,6 +11,9 @@ import { createWorkspaceKnowledgeRepository } from "./workspace-knowledge-reposi
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseAllowedOrigins } from "./allowed-origins.js";
+import { createSessionAuthController } from "./session-auth-controller.js";
+import { createSessionAuthHttpRouter } from "./session-auth-http-router.js";
+import { createWorkspaceApiRuntime } from "./workspace-api-runtime.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
@@ -18,7 +21,7 @@ const DB_FILE = path.join(DATA_DIR, "db.json");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 // Fail fast on malformed origin policy; an empty value intentionally allows no cross-origin session mutations.
-parseAllowedOrigins(process.env.APP_ALLOWED_ORIGINS || "");
+const allowedOrigins = parseAllowedOrigins(process.env.APP_ALLOWED_ORIGINS || "");
 const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
 const authFailures = new Map();
@@ -36,6 +39,30 @@ const pgPool = process.env.DATABASE_URL ? new Pool({
 if (pgPool) pgPool.on("error", error => console.error("[postgres pool]", error.message));
 const workspaceStateRepository = pgPool ? createWorkspaceStateRepository(pgPool) : null;
 const workspaceKnowledgeRepository = pgPool ? createWorkspaceKnowledgeRepository(pgPool) : null;
+
+// Individual workspace authentication is deliberately opt-in. Keep the existing
+// deployment-wide Basic Auth behavior until owner bootstrap, frontend login,
+// isolation acceptance, and verified backup/restore are complete.
+const workspaceAuthEnabled = process.env.WORKSPACE_AUTH_ENABLED === "true";
+if (workspaceAuthEnabled && !pgPool) {
+  throw new Error("WORKSPACE_AUTH_ENABLED requires DATABASE_URL and PostgreSQL");
+}
+const sessionAuthRouter = workspaceAuthEnabled
+  ? createSessionAuthHttpRouter({
+      controller: createSessionAuthController({
+        pool: pgPool,
+        allowedOrigins,
+        secureCookies: process.env.NODE_ENV === "production",
+      }),
+    })
+  : null;
+const workspaceApiRuntime = workspaceAuthEnabled
+  ? createWorkspaceApiRuntime({
+      pool: pgPool,
+      allowedOrigins,
+      loadWorkspaceDB,
+    })
+  : null;
 
 async function readFileDB() {
   await mkdir(DATA_DIR, { recursive: true });
@@ -586,38 +613,8 @@ function studioWorkflowDataFromN8n(workflow) {
   return { nodes, links, groups: [], n8nWorkflow: workflow };
 }
 
-async function handle(req, res) {
-  const url = new URL(req.url, "http://localhost");
+async function handleApi(req, res, url) {
   const pathname = url.pathname;
-  if (req.method === "GET" && pathname === "/api/health" && !req.headers.authorization) {
-    return json(res, 200, { ok: true, service: "AI Agent Studio API" });
-  }
-  const accessUser = process.env.APP_ACCESS_USER;
-  const accessPassword = process.env.APP_ACCESS_PASSWORD;
-  if (!accessUser || !accessPassword) return json(res, 503, { error: "App access is not configured. Set APP_ACCESS_USER and APP_ACCESS_PASSWORD before opening the app." });
-  const auth = req.headers.authorization || "";
-  let supplied = "";
-  try { if (auth.startsWith("Basic ")) supplied = Buffer.from(auth.slice(6), "base64").toString("utf8"); } catch {}
-  const suppliedBytes = Buffer.from(supplied, "utf8");
-  const expectedBytes = Buffer.from(accessUser + ":" + accessPassword, "utf8");
-  const authIp = req.socket.remoteAddress || "unknown";
-  const now = Date.now();
-  const recentFailures = (authFailures.get(authIp) || []).filter(timestamp => now - timestamp < 60_000);
-  if (recentFailures.length >= 10) {
-    res.writeHead(429, { "retry-after": "60", "cache-control": "no-store" });
-    return res.end("Too many failed authentication attempts. Try again in one minute.");
-  }
-  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
-    recentFailures.push(now);
-    authFailures.set(authIp, recentFailures);
-    if (authFailures.size > MAX_RATE_LIMIT_IPS) {
-      const oldestIp = authFailures.keys().next().value;
-      if (oldestIp !== undefined) authFailures.delete(oldestIp);
-    }
-    res.writeHead(401, { "www-authenticate": 'Basic realm="AI Agent Studio", charset="UTF-8"', "cache-control": "no-store" });
-    return res.end("Authentication required");
-  }
-  authFailures.delete(authIp);
   if (pathname.startsWith("/api/")) {
     if (req.method === "GET" && pathname === "/api/health") {
       const providers = {
@@ -859,6 +856,55 @@ async function handle(req, res) {
       return json(res,200,{reply,model,usage,toolActivity,sources:knowledgeContext.map(x=>({document:x.document,score:x.score}))});
     }
     return json(res, 404, { error: "API route not found." });
+  }
+}
+async function handle(req, res) {
+  const url = new URL(req.url, "http://localhost");
+  const pathname = url.pathname;
+  if (req.method === "GET" && pathname === "/api/health" && !req.headers.authorization) {
+    return json(res, 200, { ok: true, service: "AI Agent Studio API" });
+  }
+  const accessUser = process.env.APP_ACCESS_USER;
+  const accessPassword = process.env.APP_ACCESS_PASSWORD;
+  if (!accessUser || !accessPassword) return json(res, 503, { error: "App access is not configured. Set APP_ACCESS_USER and APP_ACCESS_PASSWORD before opening the app." });
+  const auth = req.headers.authorization || "";
+  let supplied = "";
+  try { if (auth.startsWith("Basic ")) supplied = Buffer.from(auth.slice(6), "base64").toString("utf8"); } catch {}
+  const suppliedBytes = Buffer.from(supplied, "utf8");
+  const expectedBytes = Buffer.from(accessUser + ":" + accessPassword, "utf8");
+  const authIp = req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const recentFailures = (authFailures.get(authIp) || []).filter(timestamp => now - timestamp < 60_000);
+  if (recentFailures.length >= 10) {
+    res.writeHead(429, { "retry-after": "60", "cache-control": "no-store" });
+    return res.end("Too many failed authentication attempts. Try again in one minute.");
+  }
+  if (suppliedBytes.length !== expectedBytes.length || !timingSafeEqual(suppliedBytes, expectedBytes)) {
+    recentFailures.push(now);
+    authFailures.set(authIp, recentFailures);
+    if (authFailures.size > MAX_RATE_LIMIT_IPS) {
+      const oldestIp = authFailures.keys().next().value;
+      if (oldestIp !== undefined) authFailures.delete(oldestIp);
+    }
+    res.writeHead(401, { "www-authenticate": 'Basic realm="AI Agent Studio", charset="UTF-8"', "cache-control": "no-store" });
+    return res.end("Authentication required");
+  }
+  authFailures.delete(authIp);
+  if (pathname.startsWith("/api/")) {
+    if (workspaceAuthEnabled) {
+      if (await sessionAuthRouter(req, res)) return;
+      const result = await workspaceApiRuntime({
+        request: req,
+        handler: () => handleApi(req, res, url),
+      });
+      if (!result.authorization?.ok) {
+        return json(res, result.authorization?.status || 503, {
+          error: result.authorization?.error || "Workspace authorization failed.",
+        });
+      }
+      return result.value;
+    }
+    return handleApi(req, res, url);
   }
   return staticFile(req, res, pathname);
 }
