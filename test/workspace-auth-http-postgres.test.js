@@ -289,6 +289,14 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
     const agentsAAfter = await request("/api/agents");
     assert.deepEqual((await agentsAAfter.json()).agents.map(agent => agent.id), ["agent-a"]);
 
+    assert.equal((await request("/api/workflows/workflow-a", { token: tokenB })).status, 404);
+    assert.equal((await request("/api/agents/agent-a", {
+      method: "PATCH",
+      token: tokenB,
+      body: { name: "Reverse takeover" },
+    })).status, 404);
+    assert.equal((await request("/api/knowledge/doc-a", { method: "DELETE", token: tokenB })).status, 404);
+
     const knowledgeB = await request("/api/knowledge", { token: tokenB });
     assert.deepEqual((await knowledgeB.json()).documents.map(document => document.id), ["doc-b"]);
     assert.equal((await request("/api/workflows/workflow-b", { token: tokenB })).status, 200);
