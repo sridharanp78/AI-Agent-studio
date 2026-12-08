@@ -96,8 +96,9 @@ test("applies Origin and Fetch Metadata checks before loading mutation state", a
   assert.equal(loads, 1);
 });
 
-test("public health bypasses session storage and unknown routes fail closed", async () => {
+test("detailed health requires a workspace session while unknown routes fail closed", async () => {
   let loads = 0;
+  let handled = false;
   const run = createWorkspaceApiRuntime({
     pool: poolFor(),
     allowedOrigins: [],
@@ -105,9 +106,10 @@ test("public health bypasses session storage and unknown routes fail closed", as
   });
   const health = await run({
     request: { method: "GET", url: "/api/health", headers: {} },
-    handler: ({ public: isPublic, db }) => ({ isPublic, db }),
+    handler: () => { handled = true; return "must-not-run"; },
   });
-  assert.deepEqual(health.value, { isPublic: true, db: null });
+  assert.equal(health.authorization.status, 401);
+  assert.equal(handled, false);
   const unknown = await run({
     request: { method: "GET", url: "/api/not-a-route", headers: {} },
     handler: () => "must-not-run",

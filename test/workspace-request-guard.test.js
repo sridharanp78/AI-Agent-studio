@@ -49,10 +49,15 @@ test("session cookies are HttpOnly, strict same-site, host-only, and clearable",
   assert.throws(() => buildSessionCookie(token, { maxAge: -1 }));
 });
 
-test("only the minimal health route is public; unknown routes fail closed", async () => {
-  const health = await authorizeWorkspaceRequest({ method: "GET", pathname: "/api/health" });
-  assert.equal(health.ok, true);
-  assert.equal(health.public, true);
+test("detailed health requires a session; unknown routes fail closed", async () => {
+  const healthUnavailable = await authorizeWorkspaceRequest({ method: "GET", pathname: "/api/health" });
+  assert.equal(healthUnavailable.status, 503);
+  const healthUnauthenticated = await authorizeWorkspaceRequest({
+    pool: poolFor(),
+    method: "GET",
+    pathname: "/api/health",
+  });
+  assert.equal(healthUnauthenticated.status, 401);
   const unknown = await authorizeWorkspaceRequest({ method: "GET", pathname: "/api/not-real" });
   assert.equal(unknown.status, 404);
 });

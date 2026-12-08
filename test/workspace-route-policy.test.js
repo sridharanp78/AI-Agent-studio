@@ -9,7 +9,7 @@ test("every current workspace API route has an explicit permission action", () =
   for (const policy of policies) {
     assert.ok(workspaceActionMinimumRole(policy.action), `Missing minimum role for ${policy.method} ${policy.pattern}`);
   }
-  assert.deepEqual(resolveWorkspaceRoutePolicy("GET", "/api/health"), { action: "read", public: true });
+  assert.deepEqual(resolveWorkspaceRoutePolicy("GET", "/api/health"), { action: "read", public: false });
   assert.deepEqual(resolveWorkspaceRoutePolicy("POST", "/api/agents"), { action: "create_agent", public: false });
   assert.deepEqual(resolveWorkspaceRoutePolicy("PATCH", "/api/agents/agent-123"), { action: "update_agent", public: false });
   assert.deepEqual(resolveWorkspaceRoutePolicy("DELETE", "/api/workflows/workflow-123"), { action: "delete_workflow", public: false });
