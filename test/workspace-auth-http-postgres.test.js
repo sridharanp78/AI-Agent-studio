@@ -56,8 +56,8 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
   let output = "";
   try {
     const migrationResults = await Promise.all([
-      runIdentityMigrations(pool, { enabled: true }),
-      runIdentityMigrations(pool, { enabled: true }),
+      runIdentityMigrations(pool, { enabled: true, backupVerified: true }),
+      runIdentityMigrations(pool, { enabled: true, backupVerified: true }),
     ]);
     assert.equal(migrationResults.reduce((total, result) => total + result.applied.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
     assert.equal(migrationResults.reduce((total, result) => total + result.skipped.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
