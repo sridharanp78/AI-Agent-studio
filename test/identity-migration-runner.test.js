@@ -28,3 +28,28 @@ test("identity migration versions are applied in dependency order", () => {
     "003_version_workspace_state",
   ]);
 });
+
+test("failed migration rolls back before releasing the advisory lock and pooled connection", async () => {
+  const calls = [];
+  let released = false;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (sql.includes("to_regclass('schema_migrations')")) return { rows: [{ ledger: null }], rowCount: 1 };
+          if (sql.includes("CREATE TABLE IF NOT EXISTS schema_migrations")) throw new Error("simulated migration failure");
+          return { rows: [], rowCount: 0 };
+        },
+        release() { released = true; },
+      };
+    },
+  };
+  await assert.rejects(
+    runIdentityMigrations(pool, { enabled: true }),
+    /simulated migration failure/,
+  );
+  assert.ok(calls.some(sql => sql === "ROLLBACK"));
+  assert.ok(calls.some(sql => sql.includes("pg_advisory_unlock")));
+  assert.equal(released, true);
+});
