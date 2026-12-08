@@ -37,11 +37,14 @@ It is deliberately disabled by default.
    `WORKSPACE_AUTH_ENABLED` unset/false. Deploy; the additive migrations run
    while the existing app continues to use Basic Auth and legacy state.
 3. Verify the copied legacy workspace state and knowledge-document ownership.
-4. Rehearse first-owner setup and sign-in in staging.
-5. Only after the complete acceptance checklist passes, enable
+4. Unset `APP_AUTO_MIGRATE_IDENTITY` and
+   `APP_IDENTITY_MIGRATION_BACKUP_VERIFIED` after the migration run succeeds;
+   leave `WORKSPACE_AUTH_ENABLED` false while verifying legacy app behavior.
+5. Rehearse first-owner setup and sign-in in staging.
+6. Only after the complete acceptance checklist passes, enable
    `WORKSPACE_AUTH_ENABLED=true` in staging. Startup verifies the migration
    ledger and required columns before loading legacy state.
-6. Repeat the backup/restore and acceptance process for production before
+7. Repeat the backup/restore and acceptance process for production before
    changing any production variables.
 
 The confirmation variable is an operator attestation, not a backup mechanism.
