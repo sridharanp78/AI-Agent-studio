@@ -4,6 +4,7 @@ import {
   createSessionAuthController,
 } from "../session-auth-controller.js";
 import { SESSION_COOKIE_NAME } from "../workspace-request-guard.js";
+import { LEGACY_WORKSPACE_ID } from "../identity-service.js";
 
 const ORIGIN = "https://studio.example.test";
 const token = "s".repeat(43);
@@ -151,6 +152,27 @@ test("bootstrap status reveals only availability and hides a claimed legacy work
   });
   const claimedResult = await claimed.auth.handleBootstrapStatus();
   assert.deepEqual(claimedResult.body, { available: false });
+});
+
+test("default bootstrap status checks only the reserved workspace claim state", async () => {
+  const queries = [];
+  const auth = createSessionAuthController({
+    pool: {
+      async query(sql, params) {
+        queries.push({ sql, params });
+        return { rows: [{ workspace_exists: true, claimed: false }], rowCount: 1 };
+      },
+    },
+    allowedOrigins: [ORIGIN],
+    bootstrapToken: "b".repeat(48),
+    limiter: { check: () => ({ allowed: true }) },
+  });
+  const result = await auth.handleBootstrapStatus();
+  assert.deepEqual(result.body, { available: true });
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /workspace_memberships/);
+  assert.deepEqual(queries[0].params, [LEGACY_WORKSPACE_ID]);
+  assert.doesNotMatch(queries[0].sql, /email|password_hash|token_hash/);
 });
 
 test("bootstrap status fails closed without exposing database errors", async () => {
