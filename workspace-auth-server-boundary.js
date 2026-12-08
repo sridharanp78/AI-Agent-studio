@@ -12,6 +12,7 @@ export function createWorkspaceAuthServerBoundary({
   allowedOrigins = [],
   loadWorkspaceDB,
   secureCookies = true,
+  bootstrapToken = "",
 } = {}) {
   if (!enabled) return null;
   if (!pool || typeof pool.query !== "function") {
@@ -23,6 +24,7 @@ export function createWorkspaceAuthServerBoundary({
       pool,
       allowedOrigins,
       secureCookies,
+      bootstrapToken,
     }),
   });
   const workspaceRuntime = createWorkspaceApiRuntime({
