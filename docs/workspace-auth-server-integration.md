@@ -28,7 +28,9 @@ When enabled:
 
 - `WORKSPACE_AUTH_ENABLED=true` to activate the new boundary.
 - `DATABASE_URL` pointing to PostgreSQL with migrations 001, 002, and 003
-  applied after a verified backup.
+  applied after a verified backup. When the flag is enabled, startup verifies
+  the migration ledger and required workspace columns before `loadDB()`
+  touches legacy global tables; incomplete schemas fail startup.
 - `APP_ALLOWED_ORIGINS` set to the exact canonical HTTP(S) origin(s) of the
   Studio frontend. An empty list blocks bootstrap/login/logout mutations
   because there is no allowed Origin.
