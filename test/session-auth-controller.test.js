@@ -21,7 +21,7 @@ const request = {
 };
 
 function controller(overrides = {}) {
-  const calls = { login: [], authenticate: [], revoke: [], limiter: [] };
+  const calls = { login: [], authenticate: [], revoke: [], limiter: [], bootstrapStatus: [] };
   const auth = createSessionAuthController({
     pool,
     allowedOrigins: [ORIGIN],
@@ -35,6 +35,7 @@ function controller(overrides = {}) {
     login: async (...args) => { calls.login.push(args); return null; },
     authenticate: async (...args) => { calls.authenticate.push(args); return identity; },
     revoke: async (...args) => { calls.revoke.push(args); return true; },
+    bootstrapStatus: async (...args) => { calls.bootstrapStatus.push(args); return { available: true }; },
     ...overrides,
   });
   return { auth, calls };
@@ -126,6 +127,44 @@ test("multi-workspace login returns verified choices without issuing a session",
   assert.equal(result.body.requiresWorkspaceSelection, true);
   assert.equal(result.body.workspaces.length, 1);
   assert.equal(result.headers["set-cookie"], undefined);
+});
+
+test("bootstrap status hides first-owner setup when the operator token is not configured", async () => {
+  const { auth, calls } = controller();
+  const result = await auth.handleBootstrapStatus();
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { available: false });
+  assert.equal(calls.bootstrapStatus.length, 0);
+});
+
+test("bootstrap status reveals only availability and hides a claimed legacy workspace", async () => {
+  const available = controller({
+    bootstrapToken: "b".repeat(48),
+    bootstrapStatus: async () => ({ available: true }),
+  });
+  const availableResult = await available.auth.handleBootstrapStatus();
+  assert.deepEqual(availableResult.body, { available: true });
+
+  const claimed = controller({
+    bootstrapToken: "b".repeat(48),
+    bootstrapStatus: async () => ({ available: false }),
+  });
+  const claimedResult = await claimed.auth.handleBootstrapStatus();
+  assert.deepEqual(claimedResult.body, { available: false });
+});
+
+test("bootstrap status fails closed without exposing database errors", async () => {
+  const { auth } = controller({
+    bootstrapToken: "b".repeat(48),
+    bootstrapStatus: async () => { throw new Error("private database schema detail"); },
+  });
+  const result = await auth.handleBootstrapStatus();
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.body, {
+    available: false,
+    error: "Owner setup status is temporarily unavailable.",
+  });
+  assert.doesNotMatch(JSON.stringify(result), /private database schema detail/);
 });
 
 test("owner bootstrap is unavailable unless a strong operator token is configured", async () => {
