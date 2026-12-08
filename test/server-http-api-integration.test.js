@@ -125,6 +125,12 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   const invalidAgent = await request("/api/agents", { method: "POST", body: JSON.stringify({ name: " " }) });
   assert.equal(invalidAgent.status, 400, "agent creation validates required names");
 
+  const invalidKnowledgeAgent = await request("/api/agents", {
+    method: "POST",
+    body: JSON.stringify({ name: "Invalid knowledge reference", knowledgeIds: ["not-in-this-workspace"] })
+  });
+  assert.equal(invalidKnowledgeAgent.status, 400, "agent creation rejects knowledge IDs outside the current workspace");
+
   const createdAgentResponse = await request("/api/agents", {
     method: "POST",
     body: JSON.stringify({ name: "Integration Test Agent", instructions: "Test-only agent" })
@@ -132,6 +138,18 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   assert.equal(createdAgentResponse.status, 201);
   const { agent } = await json(createdAgentResponse);
   assert.ok(agent.id);
+
+  const invalidWorkflowCreate = await request("/api/workflows", {
+    method: "POST",
+    body: JSON.stringify({ name: "Invalid linked agent", kind: "agent", agentId: "not-in-this-workspace" })
+  });
+  assert.equal(invalidWorkflowCreate.status, 400, "workflow creation rejects an agent outside the current workspace");
+
+  const invalidWorkflowUpdate = await request("/api/workflows/invalid-agent-link", {
+    method: "PUT",
+    body: JSON.stringify({ name: "Invalid linked agent", kind: "agent", agentId: "not-in-this-workspace" })
+  });
+  assert.equal(invalidWorkflowUpdate.status, 400, "workflow updates reject an agent outside the current workspace");
 
   const workflowId = "agent-wf-" + agent.id;
   const workflowData = {
@@ -176,6 +194,12 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   assert.equal(execution.status, "completed");
   assert.equal(execution.outputs.calculator.result, 14, "calculator node respects arithmetic precedence");
 
+  const foreignAgentRun = await request("/api/workflows/run", {
+    method: "POST",
+    body: JSON.stringify({ nodes: [{ id: "agent", type: "Agent", agentId: "not-in-this-workspace" }], links: [] })
+  });
+  assert.equal(foreignAgentRun.status, 400, "workflow execution rejects an agent outside the current workspace");
+
   const cyclicWorkflow = await request("/api/workflows/run", {
     method: "POST",
     body: JSON.stringify({
@@ -207,12 +231,24 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   const knowledgeList = await request("/api/knowledge");
   assert.equal((await json(knowledgeList)).documents.length, 1);
 
+  const invalidKnowledgeAssignment = await request("/api/agents/" + agent.id, {
+    method: "PATCH",
+    body: JSON.stringify({ knowledgeIds: ["not-in-this-workspace"] })
+  });
+  assert.equal(invalidKnowledgeAssignment.status, 400, "agent updates reject knowledge IDs outside the current workspace");
+
   const assignedAgent = await request("/api/agents/" + agent.id, {
     method: "PATCH",
     body: JSON.stringify({ knowledgeIds: [uploadedDocument.id] })
   });
   assert.equal(assignedAgent.status, 200);
   assert.deepEqual((await json(assignedAgent)).agent.knowledgeIds, [uploadedDocument.id], "agents can be assigned uploaded knowledge");
+
+  const invalidAgentChat = await request("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ agentId: "not-in-this-workspace", message: "Should not resolve another workspace agent" })
+  });
+  assert.equal(invalidAgentChat.status, 404, "chat rejects an agent ID outside the current workspace");
 
   const chatResponse = await request("/api/chat", {
     method: "POST",
