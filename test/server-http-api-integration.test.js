@@ -131,6 +131,18 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   });
   assert.equal(invalidKnowledgeAgent.status, 400, "agent creation rejects knowledge IDs outside the current workspace");
 
+  const malformedKnowledgeAgent = await request("/api/agents", {
+    method: "POST",
+    body: JSON.stringify({ name: "Malformed knowledge reference", knowledgeIds: [42] })
+  });
+  assert.equal(malformedKnowledgeAgent.status, 400, "agent creation rejects malformed knowledge IDs instead of silently dropping them");
+
+  const invalidMcpAgent = await request("/api/agents", {
+    method: "POST",
+    body: JSON.stringify({ name: "Foreign MCP reference", mcpTools: [{ server: "foreign-workspace-server", tool: "private-tool" }] })
+  });
+  assert.equal(invalidMcpAgent.status, 400, "agent creation rejects MCP tools not configured in this workspace");
+
   const createdAgentResponse = await request("/api/agents", {
     method: "POST",
     body: JSON.stringify({ name: "Integration Test Agent", instructions: "Test-only agent" })
@@ -138,6 +150,14 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   assert.equal(createdAgentResponse.status, 201);
   const { agent } = await json(createdAgentResponse);
   assert.ok(agent.id);
+
+  const invalidMcpAssignment = await request("/api/agents/" + agent.id, {
+    method: "PATCH",
+    body: JSON.stringify({ name: "Must not partially update", mcpTools: [{ server: "foreign-workspace-server", tool: "private-tool" }] })
+  });
+  assert.equal(invalidMcpAssignment.status, 400, "agent updates reject MCP tools outside the active workspace");
+  const agentAfterInvalidMcpAssignment = await request("/api/agents");
+  assert.equal((await json(agentAfterInvalidMcpAssignment)).agents[0].name, "Integration Test Agent", "rejected MCP assignments do not partially mutate the agent");
 
   const invalidWorkflowCreate = await request("/api/workflows", {
     method: "POST",
