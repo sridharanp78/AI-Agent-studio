@@ -1,5 +1,9 @@
 const ROUTES = [
   { method: "GET", pattern: /^\/api\/health$/, action: "read", public: true },
+  // These routes bypass workspace-session authorization only; deployment Basic Auth remains mandatory.
+  { method: "POST", pattern: /^\/api\/auth\/login$/, action: "read", public: true },
+  { method: "GET", pattern: /^\/api\/auth\/session$/, action: "read", public: true },
+  { method: "POST", pattern: /^\/api\/auth\/logout$/, action: "read", public: true },
   { method: "GET", pattern: /^\/api\/mcp\/servers$/, action: "manage_mcp_servers" },
   { method: "POST", pattern: /^\/api\/mcp\/servers$/, action: "manage_mcp_servers" },
   { method: "DELETE", pattern: /^\/api\/mcp\/servers\/[\w-]+$/, action: "manage_mcp_servers" },
