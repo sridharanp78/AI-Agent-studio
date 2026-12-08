@@ -39,6 +39,40 @@ function response(status = 200, body = { workflow: { id: "backend-workflow-id" }
   return { ok: status >= 200 && status < 300, status, async json() { return body; } };
 }
 
+test("workflow save updates an existing canonical backend ID with PUT", async () => {
+  let calls = 0;
+  const h = harness(async (url, options = {}) => {
+    calls++;
+    assert.match(url, /\/api\/workflows\/persisted-backend-id$/);
+    assert.equal(options.method, "PUT");
+    return response(200, { workflow: { id: "persisted-backend-id" } });
+  });
+  h.context.queueWorkflowBackendSave(
+    { nodes: [{ id: "existing" }], links: [] },
+    { id: "local-workflow-id", backendId: "persisted-backend-id", name: "Runtime test" },
+  );
+  await h.timers.shift()();
+  assert.equal(calls, 1);
+  assert.match(h.status.textContent, /^Saved to backend/);
+});
+
+test("workflow save adopts a legacy local ID when that backend workflow already exists", async () => {
+  const calls = [];
+  const h = harness(async (url, options = {}) => {
+    calls.push({ url, method: options.method });
+    if (options.method === "GET") return response(200, { workflow: { id: "legacy-local-id" } });
+    return response(200, { workflow: { id: "legacy-local-id" } });
+  });
+  h.context.queueWorkflowBackendSave(
+    { nodes: [], links: [] },
+    { id: "legacy-local-id", name: "Runtime test" },
+  );
+  await h.timers.shift()();
+  assert.deepEqual(calls.map(call => call.method), ["GET", "PUT"]);
+  assert.match(calls[1].url, /legacy-local-id$/);
+  assert.match(h.status.textContent, /^Saved to backend/);
+});
+
 test("workflow save retries a transient HTTP 503 and succeeds on the next attempt", async () => {
   let postCalls = 0, calls = 0;
   const h = harness(async (url, options = {}) => {
