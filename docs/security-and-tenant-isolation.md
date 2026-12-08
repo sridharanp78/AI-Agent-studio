@@ -25,8 +25,9 @@ This is a shared access gate only. It is not an individual account system and do
 - A real two-workspace HTTP integration test runs against PostgreSQL in CI and
   verifies cross-workspace agent, workflow, knowledge, MCP, chat, and execution
   requests fail closed.
-- Individual login/workspace-selection UI and a complete rollout procedure are
-  still outstanding.
+- Individual login/workspace-selection and first-owner setup UI are now
+  implemented in the repository with browser tests; staging rehearsal and a
+  complete rollout procedure are still outstanding.
 - Production remains on deployment-wide Basic Auth and the legacy global
   `app_state` path. A read-only Railway backup inspection currently reports
   zero database backups and zero backup schedules. No backup/PITR setting has
