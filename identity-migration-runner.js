@@ -47,7 +47,14 @@ export async function runIdentityMigrations(pool, { enabled = false, backupVerif
       }
 
       const sql = await readFile(new URL("./migrations/" + migration.file, import.meta.url), "utf8");
-      await client.query(sql);
+      try {
+        await client.query(sql);
+      } catch (error) {
+        // SQL files own their transaction; roll back an aborted file before
+        // releasing the advisory lock or returning the connection to the pool.
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      }
       applied.push(migration.version);
     }
 
@@ -63,9 +70,6 @@ export async function runIdentityMigrations(pool, { enabled = false, backupVerif
 
     return { applied, skipped };
   } finally {
-    // A failed SQL file may leave its explicit transaction aborted. Clear it
-    // before returning the pooled connection or releasing the session lock.
-    await client.query("ROLLBACK").catch(() => {});
     if (locked) {
       await client.query("SELECT pg_advisory_unlock(hashtext($1))", [LOCK_KEY]).catch(() => {});
     }
