@@ -20,3 +20,9 @@ behavior is unchanged.
 
 All responses are non-cacheable JSON. Controller-provided `Set-Cookie`
 headers are passed through unchanged.
+
+The workspace route policy also classifies these exact method/path pairs as
+public to the *workspace-session* guard: login (POST), session inspection
+(GET), and logout (POST). This classification is not public internet access:
+the current server must continue to enforce deployment Basic Auth before
+dispatch, and the API adapter must not be installed ahead of that gate.
