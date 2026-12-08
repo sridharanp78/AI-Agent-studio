@@ -787,9 +787,8 @@ async function handleApi(req, res, url) {
     }
     if (workflowMatch && (req.method === "PUT" || req.method === "PATCH")) {
       const body = await readBody(req), id = workflowMatch[1], now = new Date().toISOString();
-      let workflow = getRequestDb().workflows.find(w => String(w.id) === id);
-      const isNewWorkflow = !workflow;
-      if (!workflow) workflow = { id, createdAt: now };
+      const workflow = getRequestDb().workflows.find(w => String(w.id) === id);
+      if (!workflow) return json(res, 404, { error: "Workflow not found." });
       const nextAgentValue = body.agentId !== undefined ? body.agentId : workflow.agentId;
       let nextAgentId;
       try {
@@ -797,7 +796,6 @@ async function handleApi(req, res, url) {
       } catch (error) {
         return json(res, 400, { error: error.message || "The linked agent is not available in this workspace." });
       }
-      if (isNewWorkflow) getRequestDb().workflows.unshift(workflow);
       if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
       if (body.nodes !== undefined) workflow.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
       if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
