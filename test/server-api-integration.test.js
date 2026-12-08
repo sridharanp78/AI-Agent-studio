@@ -114,7 +114,7 @@ test("agent and workflow create, update, and read operations persist across requ
   assert.equal(agentUpdate.status, 200);
   assert.equal((await agentUpdate.json()).agent.workflowData.nodes.length, 2);
 
-  const readBack = await request("/api/workflows/runtime-integration");
+  const readBack = await request("/api/workflows/" + encodeURIComponent(workflowId));
   assert.equal(readBack.status, 200);
   const workflow = (await readBack.json()).workflow;
   assert.equal(workflow.nodes.length, 2);
