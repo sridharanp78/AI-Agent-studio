@@ -536,6 +536,7 @@ async function executeWorkflow(body) {
     if (type === "Trigger") { output = { event: "workflow.started", payload: input, context: { event: "workflow.started", payload: input } }; detail = "Trigger accepted the supplied input."; }
     else if (type === "Agent") {
       const agent = getRequestDb().agents.find(a => a.id === node.agentId) || null;
+      if (node.agentId && !agent) throw new Error("The workflow references an agent that is not available in this workspace.");
       output = await executeAgentNode(node, agent, { inputs: inputItems, context, aiComponents });
       output.context = context; if (agent) { agent.runs = (agent.runs || 0) + 1; agent.updatedAt = new Date().toISOString(); }
       detail = "Executed through the configured AI provider." + (aiComponents.length ? " Connected AI components: " + aiComponents.map(component => component.type + " (" + component.connectionType + ")").join(", ") + ". The connected OpenAI Chat Model can select the model; connected tools, memory, retrievers, parsers, and vector stores are not yet invoked by this execution adapter." : "");
@@ -696,8 +697,12 @@ async function handle(req, res) {
       const body = await readBody(req);
       const name = safeString(body.name, 100);
       if (!name) return json(res, 400, { error: "Agent name is required." });
+      const requestedKnowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x => typeof x === "string").slice(0, 50) : [];
+      if (requestedKnowledgeIds.some(id => !getRequestDb().knowledge.some(doc => doc.id === id))) {
+        return json(res, 400, { error: "An assigned knowledge document is not available in this workspace." });
+      }
       const workflowData = body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000 ? { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] } : null;
-      const agent = { id: randomUUID(), name, role: safeString(body.role, 120) || "General", goal: safeString(body.goal, 1000), instructions: safeString(body.instructions, 12000), model: safeString(body.model, 100) || process.env.OPENAI_MODEL || "gpt-4o-mini", provider: safeString(body.provider, 40) || "openai", workflowBlueprint: safeString(body.workflowBlueprint, 200), workflowData, firstMessage: safeString(body.firstMessage, 2000), temperature: Number.isFinite(Number(body.temperature)) ? Math.min(2, Math.max(0, Number(body.temperature))) : 0.4, maxTokens: Number.isFinite(Number(body.maxTokens)) ? Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens)))) : 4096, visibility: safeString(body.visibility, 30) || "Private", enabledFeatures: Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [], industryId: safeString(body.industryId,100), industry: safeString(body.industry,120), industryPath: safeString(body.industryPath,200), industryGroup: safeString(body.industryGroup,120), mcpTools: Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [], knowledgeIds: Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string").slice(0,50) : [], status: "Draft", runs: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      const agent = { id: randomUUID(), name, role: safeString(body.role, 120) || "General", goal: safeString(body.goal, 1000), instructions: safeString(body.instructions, 12000), model: safeString(body.model, 100) || process.env.OPENAI_MODEL || "gpt-4o-mini", provider: safeString(body.provider, 40) || "openai", workflowBlueprint: safeString(body.workflowBlueprint, 200), workflowData, firstMessage: safeString(body.firstMessage, 2000), temperature: Number.isFinite(Number(body.temperature)) ? Math.min(2, Math.max(0, Number(body.temperature))) : 0.4, maxTokens: Number.isFinite(Number(body.maxTokens)) ? Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens)))) : 4096, visibility: safeString(body.visibility, 30) || "Private", enabledFeatures: Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [], industryId: safeString(body.industryId,100), industry: safeString(body.industry,120), industryPath: safeString(body.industryPath,200), industryGroup: safeString(body.industryGroup,120), mcpTools: Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [], knowledgeIds: requestedKnowledgeIds, status: "Draft", runs: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       getRequestDb().agents.unshift(agent); await saveDB();
       return json(res, 201, { agent });
     }
@@ -711,7 +716,13 @@ async function handle(req, res) {
       if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) agent.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
       if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
       if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
-      if (body.knowledgeIds !== undefined) agent.knowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x=>typeof x==="string"&&getRequestDb().knowledge.some(d=>d.id===x)).slice(0,50) : [];
+      if (body.knowledgeIds !== undefined) {
+        const requestedKnowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x => typeof x === "string").slice(0, 50) : [];
+        if (requestedKnowledgeIds.some(id => !getRequestDb().knowledge.some(doc => doc.id === id))) {
+          return json(res, 400, { error: "An assigned knowledge document is not available in this workspace." });
+        }
+        agent.knowledgeIds = requestedKnowledgeIds;
+      }
       if (body.workflowData === null) agent.workflowData = null;
       else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
       if (body.workflowBlueprint !== undefined) agent.workflowBlueprint = safeString(body.workflowBlueprint, 200);
@@ -738,7 +749,11 @@ async function handle(req, res) {
     if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: getRequestDb().workflows });
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
-      const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId: safeString(body.agentId, 120), templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
+      const agentId = safeString(body.agentId, 120);
+      if (agentId && !getRequestDb().agents.some(agent => String(agent.id) === agentId)) {
+        return json(res, 400, { error: "The linked agent is not available in this workspace." });
+      }
+      const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId, templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
       getRequestDb().workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
     }
     const workflowMatch = pathname.match(/^\/api\/workflows\/([\w-]+)$/);
@@ -750,6 +765,11 @@ async function handle(req, res) {
       const body = await readBody(req), id = workflowMatch[1], now = new Date().toISOString();
       let workflow = getRequestDb().workflows.find(w => String(w.id) === id);
       if (!workflow) { workflow = { id, createdAt: now }; getRequestDb().workflows.unshift(workflow); }
+      const nextKind = body.kind !== undefined ? safeString(body.kind, 30) : workflow.kind;
+      const nextAgentId = body.agentId !== undefined ? safeString(body.agentId, 120) : workflow.agentId;
+      if (nextKind === "agent" && nextAgentId && !getRequestDb().agents.some(agent => String(agent.id) === nextAgentId)) {
+        return json(res, 400, { error: "The linked agent is not available in this workspace." });
+      }
       if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
       if (body.nodes !== undefined) workflow.nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [];
       if (body.links !== undefined) workflow.links = Array.isArray(body.links) ? body.links.slice(0, 2000) : [];
@@ -794,7 +814,10 @@ async function handle(req, res) {
     if (req.method === "POST" && pathname === "/api/chat") {
       const body=await readBody(req),message=safeString(body.message,12000);
       if(!message)return json(res,400,{error:"Message is required."});
-      const agent=getRequestDb().agents.find(a=>a.id===body.agentId)||null,apiKey=process.env.OPENAI_API_KEY;
+      const requestedAgentId = safeString(body.agentId, 120);
+      const agent = requestedAgentId ? getRequestDb().agents.find(a => a.id === requestedAgentId) || null : null;
+      if (requestedAgentId && !agent) return json(res, 404, { error: "Agent not found in this workspace." });
+      const apiKey=process.env.OPENAI_API_KEY;
       if(!apiKey)return json(res,503,{error:"AI provider is not configured yet. Add OPENAI_API_KEY to your backend environment."});
       const base=(process.env.OPENAI_BASE_URL||"https://api.openai.com/v1").replace(/\/$/,""),model=safeString(body.model,100)||agent?.model||process.env.OPENAI_MODEL||"gpt-4o-mini";
       const history=Array.isArray(body.history)?body.history.slice(-20).filter(m=>["user","assistant"].includes(m.role)).map(m=>({role:m.role,content:safeString(m.content,12000)})):[];
