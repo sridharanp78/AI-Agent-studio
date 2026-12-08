@@ -14,10 +14,13 @@ const LOCK_KEY = "ai-agent-studio-identity-migrations";
  * and the session-level advisory lock prevents concurrent app replicas from
  * racing the migration ledger. Each SQL file owns its transaction.
  */
-export async function runIdentityMigrations(pool, { enabled = false } = {}) {
+export async function runIdentityMigrations(pool, { enabled = false, backupVerified = false } = {}) {
   if (!enabled) return { applied: [], skipped: [] };
   if (!pool || typeof pool.connect !== "function") {
     throw new TypeError("Identity migrations require a PostgreSQL pool");
+  }
+  if (backupVerified !== true) {
+    throw new Error("Identity migrations require explicit confirmation that backup and restore were verified");
   }
 
   const client = await pool.connect();
