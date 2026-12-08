@@ -12,6 +12,7 @@ import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseAllowedOrigins } from "./allowed-origins.js";
 import { createWorkspaceAuthServerBoundary } from "./workspace-auth-server-boundary.js";
+import { validateWorkspaceAgentId, validateWorkspaceKnowledgeIds, validateWorkspaceMcpTools } from "./workspace-resource-validation.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
@@ -444,14 +445,27 @@ async function invokeMcpTool(node, context) {
   return {tool:"mcp_tool",server:serverName,name:toolName,result:called.payload.result||{},context};
 }
 async function getAgentMcpDefinitions(agent) {
-  const permissions=Array.isArray(agent?.mcpTools)?agent.mcpTools.slice(0,20):[];
-  if(!permissions.length)return [];
-  const servers=getMcpConfig(),output=[];
-  for(const permission of permissions){
-    const server=servers.find(x=>x.name===safeString(permission.server,80)),name=safeString(permission.tool,100);
-    if(!server||!name||!server.allowedTools.includes(name))continue;
-    const discovered=await discoverMcpTools(server),tool=discovered.tools.find(x=>x.name===name);
-    if(tool)output.push({server:server.name,toolName:name,definition:{type:"function",function:{name:"mcp_"+(output.length),description:(tool.description||"MCP tool")+" (server: "+server.name+", tool: "+name+")",parameters:tool.inputSchema?.type==="object"?tool.inputSchema:{type:"object",properties:{}}}}});
+  const permissions = agent?.mcpTools === undefined ? [] : agent.mcpTools;
+  const servers = getMcpConfig();
+  const validated = validateWorkspaceMcpTools(permissions, servers);
+  const output = [];
+  for (const permission of validated) {
+    const server = servers.find(item => item.name === permission.server);
+    const discovered = await discoverMcpTools(server);
+    const tool = discovered.tools.find(item => item.name === permission.tool);
+    if (!tool) throw new Error("An assigned MCP tool is not available in this workspace.");
+    output.push({
+      server: server.name,
+      toolName: permission.tool,
+      definition: {
+        type: "function",
+        function: {
+          name: "mcp_" + output.length,
+          description: (tool.description || "MCP tool") + " (server: " + server.name + ", tool: " + permission.tool + ")",
+          parameters: tool.inputSchema?.type === "object" ? tool.inputSchema : { type: "object", properties: {} },
+        },
+      },
+    });
   }
   return output;
 }
@@ -683,12 +697,21 @@ async function handleApi(req, res, url) {
       const body = await readBody(req);
       const name = safeString(body.name, 100);
       if (!name) return json(res, 400, { error: "Agent name is required." });
-      const requestedKnowledgeIds = Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x => typeof x === "string").slice(0, 50) : [];
-      if (requestedKnowledgeIds.some(id => !getRequestDb().knowledge.some(doc => doc.id === id))) {
-        return json(res, 400, { error: "An assigned knowledge document is not available in this workspace." });
+      let requestedKnowledgeIds, requestedMcpTools;
+      try {
+        requestedKnowledgeIds = validateWorkspaceKnowledgeIds(
+          body.knowledgeIds === undefined ? [] : body.knowledgeIds,
+          getRequestDb().knowledge,
+        );
+        requestedMcpTools = validateWorkspaceMcpTools(
+          body.mcpTools === undefined ? [] : body.mcpTools,
+          getMcpConfig(),
+        );
+      } catch (error) {
+        return json(res, 400, { error: error.message || "Agent resource references are invalid." });
       }
       const workflowData = body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000 ? { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] } : null;
-      const agent = { id: randomUUID(), name, role: safeString(body.role, 120) || "General", goal: safeString(body.goal, 1000), instructions: safeString(body.instructions, 12000), model: safeString(body.model, 100) || process.env.OPENAI_MODEL || "gpt-4o-mini", provider: safeString(body.provider, 40) || "openai", workflowBlueprint: safeString(body.workflowBlueprint, 200), workflowData, firstMessage: safeString(body.firstMessage, 2000), temperature: Number.isFinite(Number(body.temperature)) ? Math.min(2, Math.max(0, Number(body.temperature))) : 0.4, maxTokens: Number.isFinite(Number(body.maxTokens)) ? Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens)))) : 4096, visibility: safeString(body.visibility, 30) || "Private", enabledFeatures: Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [], industryId: safeString(body.industryId,100), industry: safeString(body.industry,120), industryPath: safeString(body.industryPath,200), industryGroup: safeString(body.industryGroup,120), mcpTools: Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [], knowledgeIds: requestedKnowledgeIds, status: "Draft", runs: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      const agent = { id: randomUUID(), name, role: safeString(body.role, 120) || "General", goal: safeString(body.goal, 1000), instructions: safeString(body.instructions, 12000), model: safeString(body.model, 100) || process.env.OPENAI_MODEL || "gpt-4o-mini", provider: safeString(body.provider, 40) || "openai", workflowBlueprint: safeString(body.workflowBlueprint, 200), workflowData, firstMessage: safeString(body.firstMessage, 2000), temperature: Number.isFinite(Number(body.temperature)) ? Math.min(2, Math.max(0, Number(body.temperature))) : 0.4, maxTokens: Number.isFinite(Number(body.maxTokens)) ? Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens)))) : 4096, visibility: safeString(body.visibility, 30) || "Private", enabledFeatures: Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [], industryId: safeString(body.industryId,100), industry: safeString(body.industry,120), industryPath: safeString(body.industryPath,200), industryGroup: safeString(body.industryGroup,120), mcpTools: requestedMcpTools, knowledgeIds: requestedKnowledgeIds, status: "Draft", runs: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       getRequestDb().agents.unshift(agent); await saveDB();
       return json(res, 201, { agent });
     }
@@ -697,17 +720,23 @@ async function handleApi(req, res, url) {
       const agent = getRequestDb().agents.find(a => a.id === agentMatch[1]);
       if (!agent) return json(res, 404, { error: "Agent not found." });
       const body = await readBody(req);
-      const requestedKnowledgeIds = body.knowledgeIds === undefined
-        ? agent.knowledgeIds || []
-        : Array.isArray(body.knowledgeIds) ? body.knowledgeIds.filter(x => typeof x === "string").slice(0, 50) : [];
-      if (requestedKnowledgeIds.some(id => !getRequestDb().knowledge.some(doc => doc.id === id))) {
-        return json(res, 400, { error: "An assigned knowledge document is not available in this workspace." });
+      let requestedKnowledgeIds = agent.knowledgeIds || [];
+      let requestedMcpTools = agent.mcpTools || [];
+      try {
+        if (body.knowledgeIds !== undefined) {
+          requestedKnowledgeIds = validateWorkspaceKnowledgeIds(body.knowledgeIds, getRequestDb().knowledge);
+        }
+        if (body.mcpTools !== undefined) {
+          requestedMcpTools = validateWorkspaceMcpTools(body.mcpTools, getMcpConfig());
+        }
+      } catch (error) {
+        return json(res, 400, { error: error.message || "Agent resource references are invalid." });
       }
       for (const key of ["name", "role", "goal", "instructions", "model", "provider", "status", "firstMessage", "visibility", "industryId", "industry", "industryPath", "industryGroup"]) if (body[key] !== undefined) agent[key] = safeString(body[key], key === "instructions" ? 12000 : key === "goal" ? 1000 : 500);
       if (body.temperature !== undefined && Number.isFinite(Number(body.temperature))) agent.temperature = Math.min(2, Math.max(0, Number(body.temperature)));
       if (body.maxTokens !== undefined && Number.isFinite(Number(body.maxTokens))) agent.maxTokens = Math.min(32000, Math.max(1, Math.round(Number(body.maxTokens))));
       if (body.enabledFeatures !== undefined) agent.enabledFeatures = Array.isArray(body.enabledFeatures) ? body.enabledFeatures.slice(0,30).map(x=>safeString(x,60)).filter(Boolean) : [];
-      if (body.mcpTools !== undefined) agent.mcpTools = Array.isArray(body.mcpTools) ? body.mcpTools.slice(0,20).map(x=>({server:safeString(x.server,80),tool:safeString(x.tool,100)})).filter(x=>x.server&&x.tool) : [];
+      if (body.mcpTools !== undefined) agent.mcpTools = requestedMcpTools;
       if (body.knowledgeIds !== undefined) agent.knowledgeIds = requestedKnowledgeIds;
       if (body.workflowData === null) agent.workflowData = null;
       else if (body.workflowData !== undefined && body.workflowData && typeof body.workflowData === "object" && !Array.isArray(body.workflowData) && Array.isArray(body.workflowData.nodes) && JSON.stringify(body.workflowData).length <= 1000000) agent.workflowData = { nodes: body.workflowData.nodes.slice(0,500), links: Array.isArray(body.workflowData.links) ? body.workflowData.links.slice(0,2000) : [], groups: Array.isArray(body.workflowData.groups) ? body.workflowData.groups.slice(0,100) : [] };
@@ -735,9 +764,11 @@ async function handleApi(req, res, url) {
     if (req.method === "GET" && pathname === "/api/workflows") return json(res, 200, { workflows: getRequestDb().workflows });
     if (req.method === "POST" && pathname === "/api/workflows") {
       const body = await readBody(req), now = new Date().toISOString();
-      const agentId = safeString(body.agentId, 120);
-      if (agentId && !getRequestDb().agents.some(agent => String(agent.id) === agentId)) {
-        return json(res, 400, { error: "The linked agent is not available in this workspace." });
+      let agentId;
+      try {
+        agentId = validateWorkspaceAgentId(body.agentId, getRequestDb().agents);
+      } catch (error) {
+        return json(res, 400, { error: error.message || "The linked agent is not available in this workspace." });
       }
       const workflow = { id: randomUUID(), name: safeString(body.name, 100) || "Untitled workflow", nodes: Array.isArray(body.nodes) ? body.nodes.slice(0, 500) : [], links: Array.isArray(body.links) ? body.links.slice(0, 2000) : [], connections: body.connections && typeof body.connections === "object" ? body.connections : {}, n8nWorkflow: body.n8nWorkflow && typeof body.n8nWorkflow === "object" ? body.n8nWorkflow : null, data: body.data && typeof body.data === "object" ? body.data : null, kind: safeString(body.kind, 30), agentId, templateKey: safeString(body.templateKey, 240), createdAt: now, updatedAt: now };
       getRequestDb().workflows.unshift(workflow); await saveDB(); return json(res, 201, { workflow });
@@ -752,10 +783,12 @@ async function handleApi(req, res, url) {
       let workflow = getRequestDb().workflows.find(w => String(w.id) === id);
       const isNewWorkflow = !workflow;
       if (!workflow) workflow = { id, createdAt: now };
-      const nextKind = body.kind !== undefined ? safeString(body.kind, 30) : workflow.kind;
-      const nextAgentId = body.agentId !== undefined ? safeString(body.agentId, 120) : workflow.agentId;
-      if (nextKind === "agent" && nextAgentId && !getRequestDb().agents.some(agent => String(agent.id) === nextAgentId)) {
-        return json(res, 400, { error: "The linked agent is not available in this workspace." });
+      const nextAgentValue = body.agentId !== undefined ? body.agentId : workflow.agentId;
+      let nextAgentId;
+      try {
+        nextAgentId = validateWorkspaceAgentId(nextAgentValue, getRequestDb().agents);
+      } catch (error) {
+        return json(res, 400, { error: error.message || "The linked agent is not available in this workspace." });
       }
       if (isNewWorkflow) getRequestDb().workflows.unshift(workflow);
       if (body.name !== undefined) workflow.name = safeString(body.name, 100) || "Untitled workflow";
