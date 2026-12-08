@@ -14,8 +14,8 @@ When enabled:
 1. The server requires `DATABASE_URL` and PostgreSQL at startup.
 2. Deployment-wide Basic Auth is still checked before any session route or
    private API route. Static assets remain behind Basic Auth.
-3. Exact session routes (`POST /api/auth/login`, `GET /api/auth/session`,
-   `POST /api/auth/logout`) are dispatched after Basic Auth.
+3. Exact session routes (`POST /api/auth/bootstrap`, `POST /api/auth/login`,
+   `GET /api/auth/session`, `POST /api/auth/logout`) are dispatched after Basic Auth.
 4. All other API requests pass through the workspace request guard. Unknown
    API routes and unsupported methods fail closed.
 5. The guard validates the database-backed session and role before the runtime
@@ -30,8 +30,11 @@ When enabled:
 - `DATABASE_URL` pointing to PostgreSQL with migrations 001, 002, and 003
   applied after a verified backup.
 - `APP_ALLOWED_ORIGINS` set to the exact canonical HTTP(S) origin(s) of the
-  Studio frontend. An empty list blocks login/logout mutations because there
-  is no allowed Origin.
+  Studio frontend. An empty list blocks bootstrap/login/logout mutations
+  because there is no allowed Origin.
+- `APP_OWNER_BOOTSTRAP_TOKEN` set to a high-entropy value of 32–512 characters
+  only for the initial legacy owner claim. Remove or rotate it immediately
+  after successful bootstrap.
 - Existing `APP_ACCESS_USER` and `APP_ACCESS_PASSWORD` remain mandatory.
 - Production cookies are Secure, HttpOnly, SameSite=Strict, and host-only.
 
@@ -40,17 +43,22 @@ secrets in the hosting provider's environment-variable settings.
 
 ## Bootstrap and rollout limitations
 
-This integration does not create an owner, expose registration, backfill data,
-run migrations, or automatically claim the legacy workspace. The one-time
-owner bootstrap/legacy claim must be completed through a separately reviewed,
-operator-authenticated procedure before any user can sign in.
+The one-time `POST /api/auth/bootstrap` route claims the reserved legacy
+workspace only when a high-entropy `APP_OWNER_BOOTSTRAP_TOKEN` is configured.
+It is protected by the existing Basic Auth gate, exact Origin/Fetch Metadata
+checks, and the bounded login limiter. The claim is transactional and refuses
+to run once the legacy workspace has an active membership. It is not public
+registration. Remove or rotate the bootstrap token immediately after the
+first owner is created. This route does not run migrations or backfill data.
 
 The existing browser UI still uses the deployment-wide Basic Auth flow and
 does not yet provide the individual-account login/workspace-selection screens.
 Therefore keep `WORKSPACE_AUTH_ENABLED` unset/false in production until the
-owner bootstrap, login UI, cross-workspace resource-reference checks, and full
-HTTP acceptance tests are complete. Workflow saves now use POST for creation,
-retain a legacy-ID lookup path, and use PUT only for existing canonical IDs.
+owner bootstrap has been exercised, the login/workspace-selection UI is
+complete, and backup/restore is verified. Workspace resource-reference checks
+and full two-workspace HTTP acceptance tests are now present in CI. Workflow
+saves use POST for creation, retain a legacy-ID lookup path, and use PUT only
+for existing canonical IDs.
 
 ## Backup and production safety
 
