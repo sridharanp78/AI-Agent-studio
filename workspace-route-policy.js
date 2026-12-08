@@ -1,6 +1,7 @@
 const ROUTES = [
   { method: "GET", pattern: /^\/api\/health$/, action: "read" },
   // These routes bypass workspace-session authorization only; deployment Basic Auth remains mandatory.
+  { method: "POST", pattern: /^\/api\/auth\/bootstrap$/, action: "read", public: true },
   { method: "POST", pattern: /^\/api\/auth\/login$/, action: "read", public: true },
   { method: "GET", pattern: /^\/api\/auth\/session$/, action: "read", public: true },
   { method: "POST", pattern: /^\/api\/auth\/logout$/, action: "read", public: true },

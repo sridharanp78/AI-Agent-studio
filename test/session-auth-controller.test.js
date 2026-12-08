@@ -128,6 +128,133 @@ test("multi-workspace login returns verified choices without issuing a session",
   assert.equal(result.headers["set-cookie"], undefined);
 });
 
+test("owner bootstrap is unavailable unless a strong operator token is configured", async () => {
+  const { auth, calls } = controller();
+  const result = await auth.handleBootstrap({
+    ...request,
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "b".repeat(48) },
+  });
+  assert.equal(result.status, 404);
+  assert.equal(calls.limiter.length, 0);
+  assert.throws(
+    () => createSessionAuthController({ pool, allowedOrigins: [ORIGIN], bootstrapToken: "short" }),
+    /APP_OWNER_BOOTSTRAP_TOKEN/,
+  );
+});
+
+test("owner bootstrap validates Origin and cross-site metadata before limiter or account creation", async () => {
+  let claims = 0;
+  const { auth, calls } = controller({
+    bootstrapToken: "b".repeat(48),
+    claimLegacy: async () => { claims++; return null; },
+  });
+  const blocked = await auth.handleBootstrap({
+    ...request,
+    origin: "https://attacker.example.test",
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "b".repeat(48) },
+  });
+  assert.equal(blocked.status, 403);
+  const crossSite = await auth.handleBootstrap({
+    ...request,
+    secFetchSite: "cross-site",
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "b".repeat(48) },
+  });
+  assert.equal(crossSite.status, 403);
+  assert.equal(calls.limiter.length, 0);
+  assert.equal(claims, 0);
+});
+
+test("valid one-time owner bootstrap claims the legacy workspace and issues only an HttpOnly session cookie", async () => {
+  const bootstrapToken = "strong-one-time-owner-token-value-2026";
+  const calls = { claim: [], session: [] };
+  const { auth, calls: shared } = controller({
+    bootstrapToken,
+    claimLegacy: async (...args) => {
+      calls.claim.push(args);
+      return {
+        userId: identity.user_id,
+        email: identity.email,
+        workspaceId: identity.workspace_id,
+        workspaceName: "Default workspace",
+      };
+    },
+    issueSession: async (...args) => {
+      calls.session.push(args);
+      return { token, expiresAt: "2030-01-01T00:00:00.000Z" };
+    },
+  });
+  const result = await auth.handleBootstrap({
+    ...request,
+    body: {
+      email: "Owner@example.test",
+      password: "a-long-password-value",
+      bootstrapToken,
+    },
+  });
+  assert.equal(result.status, 201);
+  assert.deepEqual(result.body, {
+    authenticated: true,
+    user: { id: identity.user_id, email: identity.email },
+    workspace: { id: identity.workspace_id, name: "Default workspace", role: "owner" },
+    expiresAt: "2030-01-01T00:00:00.000Z",
+  });
+  assert.match(result.headers["set-cookie"], new RegExp("^" + SESSION_COOKIE_NAME + "=" + token));
+  assert.match(result.headers["set-cookie"], /HttpOnly/);
+  assert.match(result.headers["set-cookie"], /Secure/);
+  assert.match(result.headers["set-cookie"], /SameSite=Strict/);
+  assert.doesNotMatch(JSON.stringify(result.body), new RegExp(token + "|" + bootstrapToken + "|a-long-password-value"));
+  assert.equal(calls.claim.length, 1);
+  assert.equal(calls.claim[0][1].email, "Owner@example.test");
+  assert.equal(calls.session.length, 1);
+  assert.equal(calls.session[0][1].workspaceId, identity.workspace_id);
+  assert.equal(shared.limiter.length, 1);
+});
+
+test("wrong owner bootstrap token is rejected before legacy workspace claim", async () => {
+  let claims = 0;
+  const { auth, calls } = controller({
+    bootstrapToken: "b".repeat(48),
+    claimLegacy: async () => { claims++; return null; },
+  });
+  const result = await auth.handleBootstrap({
+    ...request,
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "x".repeat(48) },
+  });
+  assert.equal(result.status, 401);
+  assert.equal(claims, 0);
+  assert.equal(calls.limiter.length, 1);
+  assert.doesNotMatch(JSON.stringify(result), /owner@example.test|xxxxxxxx/);
+});
+
+test("owner bootstrap rate limits before attempting the one-time claim", async () => {
+  let claims = 0;
+  const { auth } = controller({
+    bootstrapToken: "b".repeat(48),
+    limiter: { check: () => ({ allowed: false, reason: "throttled", retryAfterSeconds: 30 }) },
+    claimLegacy: async () => { claims++; return null; },
+  });
+  const result = await auth.handleBootstrap({
+    ...request,
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "b".repeat(48) },
+  });
+  assert.equal(result.status, 429);
+  assert.equal(result.headers["retry-after"], "30");
+  assert.equal(claims, 0);
+});
+
+test("owner bootstrap reports a completed claim without exposing database details", async () => {
+  const { auth } = controller({
+    bootstrapToken: "b".repeat(48),
+    claimLegacy: async () => { const error = new Error("already claimed"); error.code = "LEGACY_WORKSPACE_ALREADY_CLAIMED"; throw error; },
+  });
+  const result = await auth.handleBootstrap({
+    ...request,
+    body: { email: "owner@example.test", password: "a-long-password-value", bootstrapToken: "b".repeat(48) },
+  });
+  assert.equal(result.status, 409);
+  assert.deepEqual(result.body, { error: "Initial owner setup has already been completed." });
+});
+
 test("session endpoint resolves the cookie to a minimal database-backed identity", async () => {
   const { auth, calls } = controller();
   const result = await auth.handleSession({
