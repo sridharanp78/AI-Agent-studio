@@ -31,6 +31,10 @@ function makeController() {
         calls.push(["login", input]);
         return { status: 200, headers: { "set-cookie": "session=value; HttpOnly" }, body: { authenticated: true } };
       },
+      async handleBootstrap(input) {
+        calls.push(["bootstrap", input]);
+        return { status: 201, headers: { "set-cookie": "session=value; HttpOnly" }, body: { authenticated: true } };
+      },
       async handleSession(input) {
         calls.push(["session", input]);
         return { status: 200, headers: {}, body: { authenticated: Boolean(input.cookieHeader) } };
@@ -59,6 +63,32 @@ test("login dispatch passes parsed body, origin, fetch metadata, and socket peer
   assert.match(res.headers["set-cookie"], /HttpOnly/);
   assert.deepEqual(calls[0], ["login", {
     body: { email: "owner@example.test", password: "correct-password" },
+    origin: "https://studio.example.test",
+    secFetchSite: "same-origin",
+    address: "203.0.113.8",
+  }]);
+});
+
+test("owner bootstrap dispatch passes the bounded body, origin, fetch metadata, and socket peer address", async () => {
+  const { controller, calls } = makeController();
+  const dispatch = createSessionAuthHttpRouter({ controller });
+  const body = JSON.stringify({
+    email: "owner@example.test",
+    password: "a-long-password-value",
+    bootstrapToken: "b".repeat(48),
+  });
+  const req = makeRequest({
+    method: "POST",
+    url: "/api/auth/bootstrap",
+    headers: { origin: "https://studio.example.test", "sec-fetch-site": "same-origin" },
+    body,
+  });
+  const res = makeResponse();
+  assert.equal(await dispatch(req, res), true);
+  assert.equal(res.status, 201);
+  assert.match(res.headers["set-cookie"], /HttpOnly/);
+  assert.deepEqual(calls[0], ["bootstrap", {
+    body: JSON.parse(body),
     origin: "https://studio.example.test",
     secFetchSite: "same-origin",
     address: "203.0.113.8",
