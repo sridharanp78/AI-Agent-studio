@@ -8,7 +8,29 @@ The application currently uses one deployment-wide HTTP Basic Authentication cre
 
 This is a shared access gate only. It is not an individual account system and does not provide tenant ownership, roles, per-user audit identity, or workspace isolation. The persistence layer currently stores application state in one global PostgreSQL `app_state` row (or one local JSON file), with knowledge documents stored separately. All authenticated users therefore share the same application data. The safe transition requires moving the state payload into one `workspace_state` row per workspace before requests can select tenant-specific data.
 
-`APP_ALLOWED_ORIGINS` is parsed at server startup as a comma-separated list of canonical HTTP(S) origins. Invalid entries fail startup rather than being normalized or silently ignored. An empty value means no cross-origin session mutations are permitted. This configuration validation is preparatory only: until the session router and workspace request runtime are integrated, it does not enable individual login or change the Basic Auth boundary.
+`APP_ALLOWED_ORIGINS` is parsed at server startup as a comma-separated list of canonical HTTP(S) origins. Invalid entries fail startup rather than being normalized or silently ignored. An empty value means no cross-origin session mutations are permitted. The session router and workspace request runtime are now integrated behind the disabled-by-default `WORKSPACE_AUTH_ENABLED` flag. The existing deployment-wide Basic Auth gate remains first. When the flag is off, the legacy app path is unchanged.
+
+## Current implementation status (2026-12-08)
+
+- Migrations 001–003 and workspace repositories are implemented and covered by
+  PostgreSQL tests, but have **not** been applied to production.
+- The HTTP server can enforce database sessions, roles, CSRF/Origin checks, and
+  per-request workspace state when `WORKSPACE_AUTH_ENABLED=true`; this flag
+  remains off in production.
+- The one-time `POST /api/auth/bootstrap` handler is available only behind the
+  same Basic Auth gate and requires a high-entropy `APP_OWNER_BOOTSTRAP_TOKEN`
+  of 32–512 characters. It claims the reserved legacy workspace once; it is
+  not open registration. Remove or rotate the token after the initial owner is
+  created.
+- A real two-workspace HTTP integration test runs against PostgreSQL in CI and
+  verifies cross-workspace agent, workflow, knowledge, MCP, chat, and execution
+  requests fail closed.
+- Individual login/workspace-selection UI and a complete rollout procedure are
+  still outstanding.
+- Production remains on deployment-wide Basic Auth and the legacy global
+  `app_state` path. A read-only Railway backup inspection currently reports
+  zero database backups and zero backup schedules. No backup/PITR setting has
+  been changed; plan/cost changes require explicit approval.
 
 Do not advertise this deployment as a multi-user SaaS product until the isolation and authorization work below is implemented and independently tested.
 
@@ -107,7 +129,7 @@ This migration intentionally:
 
 Before applying it, take a PostgreSQL backup and verify that the backup can be restored. Apply it manually with a PostgreSQL client using the migration file, then verify the `schema_migrations` row and all expected tables/columns. Do not run it against production until the backup/restore check is complete. The application does not execute migrations automatically.
 
-The schema foundation is not, by itself, a multi-tenant release. The next migration must establish the default owner/workspace and backfill existing records, followed by workspace-scoped repository access and cross-tenant negative tests. Existing shared Basic Auth remains the only production access gate until that complete path is implemented.
+The schema foundation is not, by itself, a multi-tenant release. The reserved default workspace is created by migration 002, and the transactional one-time owner claim is implemented in the identity service and gated bootstrap handler. These steps are still not applied to production. Existing shared Basic Auth remains the only production access gate until the login UI, verified backup/restore, and full release acceptance are complete.
 
 ## Legacy data backfill (migration 002)
 
@@ -115,4 +137,4 @@ The additive follow-up is available at `migrations/002_legacy_workspace_backfill
 
 This is deliberately a **copy-only** migration: it retains the original `app_state` row and does not switch application reads or writes. It does not create a login user or membership because the installation still uses a shared Basic Auth gate and no verified owner identity exists yet. The reserved workspace must be associated with a verified owner during the later account bootstrap.
 
-The migration requires migration 001 and is protected by a transaction and migration ledger. It is not yet applied to production. Before any production application, the PostgreSQL backup and restore prerequisite must be satisfied. Railway reports manual volume backups are unavailable on the current workspace plan, so use a separately verified logical PostgreSQL dump/restore process or upgrade the Railway plan before proceeding.
+The migration requires migration 001 and is protected by a transaction and migration ledger. It is not yet applied to production. Before any production application, the PostgreSQL backup and restore prerequisite must be satisfied. The current Railway backup inspection returned no manual backups and no scheduled backups. Use a separately verified logical PostgreSQL dump/restore process, or obtain explicit approval before changing the Railway plan or enabling a paid backup/PITR feature.
