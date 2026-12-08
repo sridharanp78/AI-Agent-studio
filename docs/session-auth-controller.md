@@ -11,6 +11,7 @@ Create the controller with a PostgreSQL pool and the exact canonical browser
 origins allowed to submit authentication mutations. The returned methods accept
 already-parsed request data and return `{ status, headers, body }`:
 
+- `handleBootstrapStatus()`
 - `handleBootstrap({ body, origin, secFetchSite, address })`
 - `handleLogin({ body, origin, secFetchSite, address })`
 - `handleSession({ cookieHeader })`
@@ -28,6 +29,7 @@ The HTTP adapter must:
 
 ## One-time owner bootstrap
 
+- Bootstrap status returns only an availability boolean; it does not expose user or membership details.
 - Bootstrap is disabled unless `APP_OWNER_BOOTSTRAP_TOKEN` is configured with
   32–512 characters. Use a high-entropy value and keep it only in the hosting
   provider's secret settings.
