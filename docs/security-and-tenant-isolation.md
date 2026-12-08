@@ -8,6 +8,8 @@ The application currently uses one deployment-wide HTTP Basic Authentication cre
 
 This is a shared access gate only. It is not an individual account system and does not provide tenant ownership, roles, per-user audit identity, or workspace isolation. The persistence layer currently stores application state in one global PostgreSQL `app_state` row (or one local JSON file), with knowledge documents stored separately. All authenticated users therefore share the same application data. The safe transition requires moving the state payload into one `workspace_state` row per workspace before requests can select tenant-specific data.
 
+`APP_ALLOWED_ORIGINS` is parsed at server startup as a comma-separated list of canonical HTTP(S) origins. Invalid entries fail startup rather than being normalized or silently ignored. An empty value means no cross-origin session mutations are permitted. This configuration validation is preparatory only: until the session router and workspace request runtime are integrated, it does not enable individual login or change the Basic Auth boundary.
+
 Do not advertise this deployment as a multi-user SaaS product until the isolation and authorization work below is implemented and independently tested.
 
 ## Data that must be tenant-scoped
