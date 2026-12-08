@@ -49,6 +49,7 @@ const workspaceAuthBoundary = createWorkspaceAuthServerBoundary({
   allowedOrigins,
   loadWorkspaceDB,
   secureCookies: process.env.NODE_ENV === "production",
+  bootstrapToken: process.env.APP_OWNER_BOOTSTRAP_TOKEN || "",
 });
 
 async function readFileDB() {
