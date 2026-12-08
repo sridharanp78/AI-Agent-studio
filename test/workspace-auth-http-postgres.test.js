@@ -158,7 +158,8 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
       });
     }
     function tokenFrom(response) {
-      const cookie = response.headers.get("set-cookie") || "";
+      const cookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+      const cookie = cookies[0] || response.headers.get("set-cookie") || "";
       const match = cookie.match(/ai_agent_studio_session=([^;]+)/);
       assert.ok(match, "successful authentication must issue an HttpOnly session cookie");
       return match[1];
