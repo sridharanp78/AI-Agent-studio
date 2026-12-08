@@ -14,7 +14,7 @@ When enabled:
 1. The server requires `DATABASE_URL` and PostgreSQL at startup.
 2. Deployment-wide Basic Auth is still checked before any session route or
    private API route. Static assets remain behind Basic Auth.
-3. Exact session routes (`POST /api/auth/bootstrap`, `POST /api/auth/login`,
+3. Exact session routes (`GET /api/auth/bootstrap/status`, `POST /api/auth/bootstrap`, `POST /api/auth/login`,
    `GET /api/auth/session`, `POST /api/auth/logout`) are dispatched after Basic Auth.
 4. All other API requests pass through the workspace request guard. Unknown
    API routes and unsupported methods fail closed.
