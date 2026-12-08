@@ -29,7 +29,9 @@ function requestPathname(request) {
  * workspace request runtime. The caller still owns the HTTP response:
  * inspect result.authorization before sending result.value.
  *
- * This adapter does not register routes or alter the current server.
+ * server.js composes this adapter through createWorkspaceAuthServerBoundary
+ * when WORKSPACE_AUTH_ENABLED=true; the boundary owns route dispatch while
+ * this adapter keeps request authorization and workspace loading isolated.
  */
 export function createWorkspaceApiRuntime({
   pool,

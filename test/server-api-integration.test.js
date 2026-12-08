@@ -82,10 +82,12 @@ test("health endpoint is public and reports the API as ready", async () => {
   assert.equal("slackConfigured" in body, false, "public health does not reveal integration configuration");
 });
 
-test("application APIs reject requests without valid Basic authentication", async () => {
-  const response = await request("/api/agents", { auth: false });
-  assert.equal(response.status, 401);
-  assert.match(response.headers.get("www-authenticate") || "", /Basic/);
+test("Basic authentication is checked before session routes, private APIs, and static assets", async () => {
+  for (const route of ["/api/auth/login", "/api/auth/session", "/api/auth/logout", "/api/agents", "/"]) {
+    const response = await fetch(baseUrl + route, { method: route.endsWith("/login") || route.endsWith("/logout") ? "POST" : "GET" });
+    assert.equal(response.status, 401, route + " must remain behind the deployment-wide Basic Auth gate");
+    assert.match(response.headers.get("www-authenticate") || "", /Basic/);
+  }
   const invalid = await fetch(baseUrl + "/api/agents", { headers: { authorization: "Basic " + Buffer.from(username + ":wrong-password").toString("base64") } });
   assert.equal(invalid.status, 401, "incorrect passwords are rejected");
 });
