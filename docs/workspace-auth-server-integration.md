@@ -51,14 +51,17 @@ to run once the legacy workspace has an active membership. It is not public
 registration. Remove or rotate the bootstrap token immediately after the
 first owner is created. This route does not run migrations or backfill data.
 
-The existing browser UI still uses the deployment-wide Basic Auth flow and
-does not yet provide the individual-account login/workspace-selection screens.
-Therefore keep `WORKSPACE_AUTH_ENABLED` unset/false in production until the
-owner bootstrap has been exercised, the login/workspace-selection UI is
-complete, and backup/restore is verified. Workspace resource-reference checks
-and full two-workspace HTTP acceptance tests are now present in CI. Workflow
-saves use POST for creation, retain a legacy-ID lookup path, and use PUT only
-for existing canonical IDs.
+The browser now has an individual sign-in/workspace-selection overlay and a
+first-owner setup form in `workspace-auth-ui.js`. It probes the exact session
+endpoint before revealing the app: a 404 means the feature flag is off and
+preserves the legacy UI; a 401 displays sign-in; a verified session reveals the
+workspace. The UI does not persist passwords or bootstrap tokens. Keep
+`WORKSPACE_AUTH_ENABLED` unset/false in production until the UI is exercised
+against staging, the owner bootstrap procedure is rehearsed, and
+backup/restore is verified. Workspace resource-reference checks and full
+two-workspace HTTP acceptance tests are present in CI. Workflow saves use POST
+for creation, retain a legacy-ID lookup path, and use PUT only for existing
+canonical IDs.
 
 ## Backup and production safety
 
