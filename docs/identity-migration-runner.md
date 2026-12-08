@@ -47,6 +47,16 @@ It is deliberately disabled by default.
 7. Repeat the backup/restore and acceptance process for production before
    changing any production variables.
 
+## Dashboard-based operation
+
+When the backup/restore gate is cleared, use the hosting dashboard's app
+service Variables settings to set the two migration flags for a single
+deployment. Keep `WORKSPACE_AUTH_ENABLED` false for this migration-only
+deployment. Confirm the deployment logs list the three migration versions and
+the app returns to healthy status. Then remove both one-time migration flags.
+The existing Basic Auth app remains active until the separate workspace-auth
+cutover.
+
 The confirmation variable is an operator attestation, not a backup mechanism.
 The runner does not create backups, verify restore points, or alter Railway
 backup/PITR settings.
