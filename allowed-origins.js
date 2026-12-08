@@ -29,6 +29,7 @@ export function parseAllowedOrigins(value = "") {
     if (
       !["http:", "https:"].includes(parsed.protocol) ||
       parsed.origin !== candidate ||
+      candidate.includes("*") ||
       parsed.hostname.includes("*") ||
       parsed.username ||
       parsed.password ||
