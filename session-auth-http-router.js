@@ -57,6 +57,7 @@ export function createSessionAuthHttpRouter({ controller } = {}) {
       typeof controller.handleLogin !== "function" ||
       typeof controller.handleSession !== "function" ||
       typeof controller.handleLogout !== "function" ||
+      typeof controller.handleBootstrapStatus !== "function" ||
       typeof controller.handleBootstrap !== "function") {
     throw new TypeError("A session authentication controller is required");
   }
@@ -87,6 +88,12 @@ export function createSessionAuthHttpRouter({ controller } = {}) {
         secFetchSite: req.headers?.["sec-fetch-site"],
         address: req.socket?.remoteAddress,
       });
+      responseJson(res, result);
+      return true;
+    }
+
+    if (req.method === "GET" && pathname === "/api/auth/bootstrap/status") {
+      const result = await controller.handleBootstrapStatus();
       responseJson(res, result);
       return true;
     }
