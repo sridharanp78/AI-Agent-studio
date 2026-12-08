@@ -22,6 +22,8 @@ The server creates the session only after verifying that selection.
 
 ## First owner setup
 
+The sign-in screen queries `GET /api/auth/bootstrap/status` and shows the first-owner setup link only while the reserved workspace is unclaimed and the operator token is configured. The status response exposes only an availability boolean, not user or membership details.
+
 The sign-in screen includes a first-owner setup form. It submits email,
 password, and the one-time setup token to `POST /api/auth/bootstrap`. The
 server requires `APP_OWNER_BOOTSTRAP_TOKEN`, exact Origin/Fetch Metadata,
