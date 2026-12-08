@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
@@ -14,6 +14,7 @@ import {
 } from "../identity-service.js";
 import { createWorkspaceStateRepository } from "../workspace-state-repository.js";
 import { createWorkspaceKnowledgeRepository } from "../workspace-knowledge-repository.js";
+import { runIdentityMigrations, IDENTITY_MIGRATION_VERSIONS } from "../identity-migration-runner.js";
 
 const { Client, Pool } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
