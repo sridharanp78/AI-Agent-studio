@@ -1,9 +1,9 @@
 /**
  * Small orchestration boundary for authenticated workspace API requests.
  *
- * This helper is intentionally not wired into server.js yet. It ensures the
- * workspace snapshot is loaded only after the request guard returns a verified
- * identity, and that loading happens inside the AsyncLocalStorage request scope.
+ * The HTTP server uses this helper when WORKSPACE_AUTH_ENABLED=true. It ensures
+ * the workspace snapshot is loaded only after the request guard returns a
+ * verified identity, and that loading happens inside the AsyncLocalStorage scope.
  */
 export function createWorkspaceRequestRuntime({
   authorize,
