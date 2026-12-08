@@ -31,6 +31,10 @@ function makeController() {
         calls.push(["login", input]);
         return { status: 200, headers: { "set-cookie": "session=value; HttpOnly" }, body: { authenticated: true } };
       },
+      async handleBootstrapStatus() {
+        calls.push(["bootstrap-status", {}]);
+        return { status: 200, headers: {}, body: { available: true } };
+      },
       async handleBootstrap(input) {
         calls.push(["bootstrap", input]);
         return { status: 201, headers: { "set-cookie": "session=value; HttpOnly" }, body: { authenticated: true } };
@@ -67,6 +71,16 @@ test("login dispatch passes parsed body, origin, fetch metadata, and socket peer
     secFetchSite: "same-origin",
     address: "203.0.113.8",
   }]);
+});
+
+test("bootstrap status dispatch returns only the availability boolean", async () => {
+  const { controller, calls } = makeController();
+  const dispatch = createSessionAuthHttpRouter({ controller });
+  const res = makeResponse();
+  assert.equal(await dispatch(makeRequest({ method: "GET", url: "/api/auth/bootstrap/status" }), res), true);
+  assert.equal(res.status, 200);
+  assert.deepEqual(JSON.parse(res.body), { available: true });
+  assert.deepEqual(calls[0], ["bootstrap-status", {}]);
 });
 
 test("owner bootstrap dispatch passes the bounded body, origin, fetch metadata, and socket peer address", async () => {

@@ -3,6 +3,7 @@
 `session-auth-http-router.js` maps the session controller methods to Node HTTP
 requests:
 
+- `GET /api/auth/bootstrap/status` — returns only whether first-owner setup is currently available
 - `POST /api/auth/bootstrap` — one-time, operator-token-gated legacy owner claim
 - `POST /api/auth/login`
 - `GET /api/auth/session`

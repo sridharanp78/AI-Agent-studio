@@ -4,6 +4,7 @@
   const SESSION_URL = "/api/auth/session";
   const LOGIN_URL = "/api/auth/login";
   const BOOTSTRAP_URL = "/api/auth/bootstrap";
+  const BOOTSTRAP_STATUS_URL = "/api/auth/bootstrap/status";
   const LOGOUT_URL = "/api/auth/logout";
   const html = document.documentElement;
   html.classList.add("workspace-auth-checking");
@@ -241,6 +242,22 @@
     topActions.appendChild(controls);
   }
 
+  async function updateBootstrapAvailability() {
+    const link = overlay.querySelector("#workspaceShowBootstrap");
+    try {
+      const response = await fetch(BOOTSTRAP_STATUS_URL, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json" },
+      });
+      const result = await readJson(response);
+      link.hidden = !response.ok || result.available !== true;
+    } catch {
+      link.hidden = true;
+    }
+  }
+
   async function checkSession() {
     makeOverlay();
     showPanel("service");
@@ -267,6 +284,7 @@
       }
       if (response.status === 401) {
         showPanel("login");
+        await updateBootstrapAvailability();
         html.classList.remove("workspace-auth-checking");
         return;
       }

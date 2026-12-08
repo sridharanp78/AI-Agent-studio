@@ -5,6 +5,7 @@ import {
   revokeSession,
   claimLegacyWorkspace,
   createSession,
+  LEGACY_WORKSPACE_ID,
 } from "./identity-service.js";
 import {
   SESSION_COOKIE_NAME,
@@ -68,6 +69,15 @@ export function createSessionAuthController({
   bootstrapToken = "",
   claimLegacy = claimLegacyWorkspace,
   issueSession = createSession,
+  bootstrapStatus = async queryPool => {
+    const result = await queryPool.query(
+      "SELECT EXISTS (SELECT 1 FROM workspaces WHERE id = $1 AND status = 'active') AS workspace_exists, EXISTS (SELECT 1 FROM workspace_memberships WHERE workspace_id = $1) AS claimed",
+      [LEGACY_WORKSPACE_ID],
+    );
+    return {
+      available: Boolean(result.rows[0]?.workspace_exists) && !Boolean(result.rows[0]?.claimed),
+    };
+  },
 } = {}) {
   if (!pool || typeof pool.query !== "function") throw new TypeError("A PostgreSQL query pool is required");
   if (!Array.isArray(allowedOrigins) || allowedOrigins.some(value => typeof value !== "string" || !originAllowed(value, [value]))) {
@@ -75,7 +85,7 @@ export function createSessionAuthController({
   }
   if (!limiter || typeof limiter.check !== "function") throw new TypeError("A login rate limiter is required");
   if (typeof login !== "function" || typeof authenticate !== "function" || typeof revoke !== "function" ||
-      typeof claimLegacy !== "function" || typeof issueSession !== "function") {
+      typeof claimLegacy !== "function" || typeof issueSession !== "function" || typeof bootstrapStatus !== "function") {
     throw new TypeError("Session authentication dependencies must be functions");
   }
   if (typeof bootstrapToken !== "string" || (bootstrapToken && (bootstrapToken.length < 32 || bootstrapToken.length > 512))) {
@@ -138,6 +148,16 @@ export function createSessionAuthController({
       workspace: result.workspace,
       expiresAt: result.session.expiresAt,
     }, { "set-cookie": cookie });
+  }
+
+  async function handleBootstrapStatus() {
+    if (!bootstrapToken) return json(200, { available: false });
+    try {
+      const status = await bootstrapStatus(pool);
+      return json(200, { available: Boolean(status?.available) });
+    } catch {
+      return json(503, { available: false, error: "Owner setup status is temporarily unavailable." });
+    }
   }
 
   async function handleBootstrap({ body, origin, secFetchSite, address } = {}) {
@@ -232,5 +252,5 @@ export function createSessionAuthController({
     });
   }
 
-  return Object.freeze({ handleLogin, handleBootstrap, handleSession, handleLogout });
+  return Object.freeze({ handleLogin, handleBootstrapStatus, handleBootstrap, handleSession, handleLogout });
 }

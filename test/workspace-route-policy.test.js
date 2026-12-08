@@ -32,10 +32,12 @@ test("read routes are read-only while mutations require the correct named action
 });
 
 test("session endpoints bypass workspace sessions but remain explicitly classified", () => {
+  assert.deepEqual(resolveWorkspaceRoutePolicy("GET", "/api/auth/bootstrap/status"), { action: "read", public: true });
   assert.deepEqual(resolveWorkspaceRoutePolicy("POST", "/api/auth/bootstrap"), { action: "read", public: true });
   assert.deepEqual(resolveWorkspaceRoutePolicy("POST", "/api/auth/login"), { action: "read", public: true });
   assert.deepEqual(resolveWorkspaceRoutePolicy("GET", "/api/auth/session"), { action: "read", public: true });
   assert.deepEqual(resolveWorkspaceRoutePolicy("POST", "/api/auth/logout"), { action: "read", public: true });
+  assert.equal(resolveWorkspaceRoutePolicy("POST", "/api/auth/bootstrap/status"), null);
   assert.equal(resolveWorkspaceRoutePolicy("GET", "/api/auth/bootstrap"), null);
   assert.equal(resolveWorkspaceRoutePolicy("GET", "/api/auth/login"), null);
   assert.equal(resolveWorkspaceRoutePolicy("DELETE", "/api/auth/logout"), null);
