@@ -55,7 +55,12 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
   let dataDir;
   let output = "";
   try {
-    await runIdentityMigrations(pool, { enabled: true });
+    const migrationResults = await Promise.all([
+      runIdentityMigrations(pool, { enabled: true }),
+      runIdentityMigrations(pool, { enabled: true }),
+    ]);
+    assert.equal(migrationResults.reduce((total, result) => total + result.applied.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
+    assert.equal(migrationResults.reduce((total, result) => total + result.skipped.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
 
     const password = "Two workspace test password 2026!";
     const ownerA = await claimLegacyWorkspace(pool, {
