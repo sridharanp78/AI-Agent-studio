@@ -13,4 +13,4 @@ The module `workspace-knowledge-repository.js` provides tenant-bound list, read,
 
 ## Integration requirement
 
-The current HTTP routes still use the legacy global state path. This repository is a tested persistence primitive, not proof that the application is tenant-isolated. Wire it only after the request has resolved an active session and membership from the database, and derive the workspace ID exclusively from that server-side identity. The route migration must also scope agent knowledge assignments and retrieval queries before multi-user login is enabled.
+The server's workspace-aware knowledge persistence helper now delegates to this repository, preventing an existing document ID from being reassigned to another workspace. This does not make the application tenant-isolated: the HTTP server still uses the legacy global request state until authenticated workspace sessions are wired into every route. Resolve an active session and membership before any workspace operation, derive the workspace ID exclusively from that server-side identity, and scope agent knowledge assignments and retrieval queries before multi-user login is enabled.
