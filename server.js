@@ -107,6 +107,47 @@ async function loadWorkspaceDB(workspaceId) {
   }
   return workspaceDb;
 }
+async function assertWorkspaceAuthSchema() {
+  if (!workspaceAuthEnabled) return;
+  const requiredMigrations = [
+    "001_identity_foundation",
+    "002_legacy_workspace_backfill",
+    "003_version_workspace_state",
+  ];
+  let applied;
+  try {
+    applied = await pgPool.query(
+      "SELECT version FROM schema_migrations WHERE version = ANY($1::text[])",
+      [requiredMigrations],
+    );
+  } catch {
+    throw new Error("WORKSPACE_AUTH_ENABLED requires identity migrations 001, 002, and 003 before startup");
+  }
+  const appliedVersions = new Set(applied.rows.map(row => row.version));
+  const missingMigrations = requiredMigrations.filter(version => !appliedVersions.has(version));
+  if (missingMigrations.length) {
+    throw new Error("WORKSPACE_AUTH_ENABLED requires identity migrations 001, 002, and 003 before startup");
+  }
+
+  const columns = await pgPool.query(
+    "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ANY($1::text[])",
+    [["workspace_state", "knowledge_documents", "sessions", "workspace_memberships"]],
+  );
+  const present = new Set(columns.rows.map(row => row.table_name + "." + row.column_name));
+  const requiredColumns = [
+    "workspace_state.version",
+    "knowledge_documents.workspace_id",
+    "sessions.token_hash",
+    "workspace_memberships.role",
+  ];
+  const missingColumns = requiredColumns.filter(column => !present.has(column));
+  if (missingColumns.length) {
+    throw new Error("WORKSPACE_AUTH_ENABLED requires complete identity migrations; missing required workspace columns");
+  }
+}
+
+// Check schema readiness before loadDB() can create or touch legacy global tables.
+await assertWorkspaceAuthSchema();
 let defaultDb = await loadDB();
 if (!Array.isArray(defaultDb.knowledge)) defaultDb.knowledge = [];
 if (!Array.isArray(defaultDb.mcpServers)) defaultDb.mcpServers = [];
