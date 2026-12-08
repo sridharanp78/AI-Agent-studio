@@ -78,6 +78,7 @@ test("request contexts remain isolated across overlapping asynchronous workspace
   const requestA = runWithRequestContext({
     db: { agents: ["workspace-a"] },
     identity: { user_id: "user-a", workspace_id: workspaceA, role: "owner" },
+    workspaceId: workspaceA,
     workspaceStateVersion: 3,
   }, async () => {
     await gateA;
@@ -92,6 +93,7 @@ test("request contexts remain isolated across overlapping asynchronous workspace
   const requestB = runWithRequestContext({
     db: { agents: ["workspace-b"] },
     identity: { user_id: "user-b", workspace_id: workspaceB, role: "member" },
+    workspaceId: workspaceB,
     workspaceStateVersion: 8,
   }, async () => {
     await gateB;
