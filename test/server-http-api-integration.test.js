@@ -185,6 +185,8 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   const invalidWorkflowLookup = await request("/api/workflows/" + seedWorkflow.id);
   assert.equal(invalidWorkflowLookup.status, 200, "a rejected workflow update preserves the existing workflow");
   assert.equal((await json(invalidWorkflowLookup)).workflow.name, "Workspace-owned workflow", "rejected workflow updates do not partially mutate state");
+  const deleteSeedWorkflow = await request("/api/workflows/" + seedWorkflow.id, { method: "DELETE" });
+  assert.equal(deleteSeedWorkflow.status, 200, "temporary workflow fixture is removed after its update-only assertions");
 
   const workflowData = {
     nodes: [
