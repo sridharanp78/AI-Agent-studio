@@ -16,7 +16,7 @@ test("identity migration runner is inert unless explicitly enabled", async () =>
 
 test("enabled identity migrations require a PostgreSQL pool", async () => {
   await assert.rejects(
-    runIdentityMigrations(null, { enabled: true }),
+    runIdentityMigrations(null, { enabled: true, backupVerified: true }),
     /require a PostgreSQL pool/,
   );
 });
@@ -46,7 +46,7 @@ test("failed migration rolls back before releasing the advisory lock and pooled 
     },
   };
   await assert.rejects(
-    runIdentityMigrations(pool, { enabled: true }),
+    runIdentityMigrations(pool, { enabled: true, backupVerified: true }),
     /simulated migration failure/,
   );
   assert.ok(calls.some(sql => sql === "ROLLBACK"));
