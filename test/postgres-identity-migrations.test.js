@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { runIdentityMigrations, IDENTITY_MIGRATION_VERSIONS } from "../identity-migration-runner.js";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { createWorkspaceStateRepository } from "../workspace-state-repository.js";
@@ -18,12 +18,11 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     await client.query(`CREATE SCHEMA "${schema}"`);
     await client.query(`SET search_path TO "${schema}"`);
 
-    const identity = await readFile(new URL("../migrations/001_identity_foundation.sql", import.meta.url), "utf8");
-    const backfill = await readFile(new URL("../migrations/002_legacy_workspace_backfill.sql", import.meta.url), "utf8");
-    const versioning = await readFile(new URL("../migrations/003_version_workspace_state.sql", import.meta.url), "utf8");
-
-    await client.query(identity);
+    // Seed the legacy tables before the runner, matching a live single-tenant
+    // installation. Migration 001 adds the workspace column; migration 002
+    // copies the state and assigns the existing knowledge records.
     await client.query("CREATE TABLE app_state (id integer PRIMARY KEY CHECK (id = 1), payload jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
+    await client.query("CREATE TABLE knowledge_documents (id text PRIMARY KEY, metadata jsonb NOT NULL, chunks jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())");
     await client.query(
       "INSERT INTO app_state (id, payload) VALUES (1, $1::jsonb)",
       [JSON.stringify({ agents: [{ id: "agent-a", name: "Legacy Agent" }], workflows: [{ id: "flow-a" }], runs: [] })],
@@ -33,8 +32,14 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
       ["doc-a", JSON.stringify({ name: "Legacy document" }), JSON.stringify([{ text: "keep this chunk" }])],
     );
 
-    await client.query(backfill);
-    await client.query(versioning);
+    const migrationPool = {
+      async connect() {
+        return { query: client.query.bind(client), release() {} };
+      },
+    };
+    const migrationResult = await runIdentityMigrations(migrationPool, { enabled: true, backupVerified: true });
+    assert.deepEqual(migrationResult.applied, [...IDENTITY_MIGRATION_VERSIONS]);
+    assert.deepEqual(migrationResult.skipped, []);
 
     const workspace = await client.query(
       "SELECT id, name FROM workspaces WHERE id = $1",
@@ -102,10 +107,10 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     await assert.rejects(repository.get("not-a-uuid"), error => error.code === "INVALID_WORKSPACE_ID");
     await assert.rejects(repository.save(legacyWorkspaceId, []), error => error.code === "INVALID_WORKSPACE_STATE");
 
-    // All three migrations are intended to be safely repeatable.
-    await client.query(identity);
-    await client.query(backfill);
-    await client.query(versioning);
+    // A repeated runner invocation skips the completed ledger entries.
+    const repeatedMigrations = await runIdentityMigrations(migrationPool, { enabled: true, backupVerified: true });
+    assert.deepEqual(repeatedMigrations.applied, []);
+    assert.deepEqual(repeatedMigrations.skipped, [...IDENTITY_MIGRATION_VERSIONS]);
     const counts = await client.query(
       "SELECT (SELECT count(*)::int FROM workspaces) AS workspaces, (SELECT count(*)::int FROM workspace_state) AS states, (SELECT count(*)::int FROM knowledge_documents) AS documents",
     );

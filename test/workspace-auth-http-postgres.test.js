@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
@@ -11,10 +11,10 @@ import pg from "pg";
 import {
   claimLegacyWorkspace,
   createOwnerAccount,
-  createSession,
 } from "../identity-service.js";
 import { createWorkspaceStateRepository } from "../workspace-state-repository.js";
 import { createWorkspaceKnowledgeRepository } from "../workspace-knowledge-repository.js";
+import { runIdentityMigrations, IDENTITY_MIGRATION_VERSIONS } from "../identity-migration-runner.js";
 
 const { Client, Pool } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -55,13 +55,12 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
   let dataDir;
   let output = "";
   try {
-    for (const migration of [
-      "../migrations/001_identity_foundation.sql",
-      "../migrations/002_legacy_workspace_backfill.sql",
-      "../migrations/003_version_workspace_state.sql",
-    ]) {
-      await pool.query(await readFile(new URL(migration, import.meta.url), "utf8"));
-    }
+    const migrationResults = await Promise.all([
+      runIdentityMigrations(pool, { enabled: true, backupVerified: true }),
+      runIdentityMigrations(pool, { enabled: true, backupVerified: true }),
+    ]);
+    assert.equal(migrationResults.reduce((total, result) => total + result.applied.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
+    assert.equal(migrationResults.reduce((total, result) => total + result.skipped.length, 0), IDENTITY_MIGRATION_VERSIONS.length);
 
     const password = "Two workspace test password 2026!";
     const ownerA = await claimLegacyWorkspace(pool, {
@@ -73,6 +72,15 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
       password,
       workspaceName: "Workspace B",
     });
+    const ownerC = await createOwnerAccount(pool, {
+      email: "workspace-c-owner@example.test",
+      password,
+      workspaceName: "Workspace C",
+    });
+    await pool.query(
+      "INSERT INTO workspace_memberships (user_id, workspace_id, role, status) VALUES ($1, $2, 'member', 'active')",
+      [ownerA.userId, ownerC.workspaceId],
+    );
 
     const stateRepository = createWorkspaceStateRepository(pool);
     const knowledgeRepository = createWorkspaceKnowledgeRepository(pool);
@@ -103,9 +111,6 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
       metadata: { name: "Workspace B private document", mimeType: "text/plain", chunkCount: 1 },
       chunks: [{ index: 0, text: "private B knowledge" }],
     });
-
-    const sessionA = await createSession(pool, { userId: ownerA.userId, workspaceId: ownerA.workspaceId });
-    const sessionB = await createSession(pool, { userId: ownerB.userId, workspaceId: ownerB.workspaceId });
 
     const port = await freePort();
     const baseUrl = "http://127.0.0.1:" + port;
@@ -138,7 +143,28 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
     child.stderr.on("data", chunk => { output += chunk.toString(); });
     await waitForHealth(baseUrl, child, () => output);
 
-    async function request(route, { token = sessionA.token, method = "GET", body, auth = true, origin = baseUrl } = {}) {
+    let tokenA = "";
+    let tokenB = "";
+    async function authRequest(route, body) {
+      return fetch(baseUrl + route, {
+        method: "POST",
+        headers: {
+          authorization: basicAuth,
+          origin: baseUrl,
+          "sec-fetch-site": "same-origin",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    }
+    function tokenFrom(response) {
+      const cookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+      const cookie = cookies[0] || response.headers.get("set-cookie") || "";
+      const match = cookie.match(/ai_agent_studio_session=([^;]+)/);
+      assert.ok(match, "successful authentication must issue an HttpOnly session cookie");
+      return match[1];
+    }
+    async function request(route, { token = tokenA, method = "GET", body, auth = true, origin = baseUrl } = {}) {
       const headers = {};
       if (auth) headers.authorization = basicAuth;
       if (token) headers.cookie = "ai_agent_studio_session=" + token;
@@ -154,11 +180,40 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
       });
     }
 
+    const ownerASelection = await authRequest("/api/auth/login", {
+      email: "workspace-a-owner@example.test",
+      password,
+    });
+    assert.equal(ownerASelection.status, 200);
+    const ownerASelectionBody = await ownerASelection.json();
+    assert.equal(ownerASelectionBody.requiresWorkspaceSelection, true);
+    assert.deepEqual(
+      ownerASelectionBody.workspaces.map(workspace => workspace.workspace_id).sort(),
+      [ownerA.workspaceId, ownerC.workspaceId].sort(),
+      "workspace selection exposes only active memberships for the authenticated account",
+    );
+    assert.equal(ownerASelection.headers.get("set-cookie"), null, "no session is issued before workspace selection");
+
+    const ownerALogin = await authRequest("/api/auth/login", {
+      email: "workspace-a-owner@example.test",
+      password,
+      workspaceId: ownerA.workspaceId,
+    });
+    assert.equal(ownerALogin.status, 200);
+    tokenA = tokenFrom(ownerALogin);
+
+    const ownerBLogin = await authRequest("/api/auth/login", {
+      email: "workspace-b-owner@example.test",
+      password,
+    });
+    assert.equal(ownerBLogin.status, 200);
+    tokenB = tokenFrom(ownerBLogin);
+
     const bootstrapStatus = await request("/api/auth/bootstrap/status");
     assert.equal(bootstrapStatus.status, 200);
     assert.deepEqual(await bootstrapStatus.json(), { available: false }, "a claimed legacy workspace must not offer first-owner setup");
 
-    const basicGate = await request("/api/auth/session", { token: sessionA.token, auth: false });
+    const basicGate = await request("/api/auth/session", { token: tokenA, auth: false });
     assert.equal(basicGate.status, 401, "deployment Basic Auth remains outside the session router");
     assert.match(basicGate.headers.get("www-authenticate") || "", /Basic/);
 
@@ -176,7 +231,7 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
     assert.equal(agentsA.status, 200);
     assert.deepEqual((await agentsA.json()).agents.map(agent => agent.id), ["agent-a"]);
 
-    const agentsB = await request("/api/agents", { token: sessionB.token });
+    const agentsB = await request("/api/agents", { token: tokenB });
     assert.equal(agentsB.status, 200);
     assert.deepEqual((await agentsB.json()).agents.map(agent => agent.id), ["agent-b"]);
 
@@ -235,12 +290,25 @@ test("HTTP workspace sessions isolate agents, workflows, knowledge, MCP tools, c
     const agentsAAfter = await request("/api/agents");
     assert.deepEqual((await agentsAAfter.json()).agents.map(agent => agent.id), ["agent-a"]);
 
-    const knowledgeB = await request("/api/knowledge", { token: sessionB.token });
+    assert.equal((await request("/api/workflows/workflow-a", { token: tokenB })).status, 404);
+    assert.equal((await request("/api/agents/agent-a", {
+      method: "PATCH",
+      token: tokenB,
+      body: { name: "Reverse takeover" },
+    })).status, 404);
+    assert.equal((await request("/api/knowledge/doc-a", { method: "DELETE", token: tokenB })).status, 404);
+
+    const knowledgeB = await request("/api/knowledge", { token: tokenB });
     assert.deepEqual((await knowledgeB.json()).documents.map(document => document.id), ["doc-b"]);
-    assert.equal((await request("/api/workflows/workflow-b", { token: sessionB.token })).status, 200);
-    assert.equal((await request("/api/knowledge/doc-b", { method: "DELETE", token: sessionB.token })).status, 200);
-    const knowledgeBAfter = await request("/api/knowledge", { token: sessionB.token });
+    assert.equal((await request("/api/workflows/workflow-b", { token: tokenB })).status, 200);
+    assert.equal((await request("/api/knowledge/doc-b", { method: "DELETE", token: tokenB })).status, 200);
+    const knowledgeBAfter = await request("/api/knowledge", { token: tokenB });
     assert.deepEqual((await knowledgeBAfter.json()).documents, []);
+
+    const logoutB = await request("/api/auth/logout", { method: "POST", token: tokenB });
+    assert.equal(logoutB.status, 200);
+    assert.equal((await request("/api/agents", { token: tokenB })).status, 401, "logout revokes the database session");
+    assert.equal((await request("/api/agents", { token: tokenA })).status, 200, "another workspace session remains active");
   } finally {
     if (child && child.exitCode === null) {
       child.kill("SIGTERM");
