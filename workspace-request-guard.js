@@ -68,7 +68,8 @@ function isAllowedOrigin(originHeader, allowedOrigins) {
   return Array.isArray(allowedOrigins) && allowedOrigins.some(value => {
     try {
       const configured = new URL(value);
-      return !configured.username && !configured.password && configured.origin === originHeader;
+      return !configured.username && !configured.password &&
+        configured.origin === value && configured.origin === originHeader;
     } catch { return false; }
   });
 }
