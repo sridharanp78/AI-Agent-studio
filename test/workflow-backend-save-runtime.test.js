@@ -18,6 +18,9 @@ function harness(fetchImpl) {
     document: { getElementById(id) { return id === "workflowSaveStatus" ? status : id === "workflowName" ? { value: "Runtime test" } : null; } },
     localStorage: { getItem() { return null; } },
     window: {},
+    WORKFLOW_COLLECTION_KEY: "ai-studio-workflows-v1",
+    getWorkflowItems() { return []; },
+    safeWorkflowStorageWrite() { return true; },
     fetch: fetchImpl,
     console: { warn() {} },
     setTimeout(callback, delay) {
@@ -32,26 +35,37 @@ function harness(fetchImpl) {
   return { context, timers, status };
 }
 
-function response(status = 200) {
-  return { ok: status >= 200 && status < 300, status, async json() { return { error: "test failure" }; } };
+function response(status = 200, body = { workflow: { id: "backend-workflow-id" } }) {
+  return { ok: status >= 200 && status < 300, status, async json() { return body; } };
 }
 
 test("workflow save retries a transient HTTP 503 and succeeds on the next attempt", async () => {
-  let calls = 0;
-  const h = harness(async () => (++calls === 1 ? response(503) : response(200)));
+  let postCalls = 0, calls = 0;
+  const h = harness(async (url, options = {}) => {
+    calls++;
+    if (options.method === "GET") return response(404, { error: "not found" });
+    postCalls++;
+    return postCalls === 1 ? response(503) : response(201);
+  });
   h.context.queueWorkflowBackendSave({ nodes: [{ id: "n1" }], links: [] }, { name: "Runtime test" });
   assert.equal(h.timers.length, 1);
   await h.timers.shift()();
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
+  assert.equal(postCalls, 2);
   assert.match(h.status.textContent, /^Saved to backend/);
 });
 
 test("workflow save retries a temporary network exception", async () => {
   let calls = 0;
-  const h = harness(async () => { calls++; if (calls === 1) throw new TypeError("network unavailable"); return response(200); });
+  const h = harness(async (url, options = {}) => {
+    calls++;
+    if (calls === 1) throw new TypeError("network unavailable");
+    if (options.method === "GET") return response(404, { error: "not found" });
+    return response(201);
+  });
   h.context.queueWorkflowBackendSave({ nodes: [], links: [] }, { name: "Runtime test" });
   await h.timers.shift()();
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
   assert.match(h.status.textContent, /^Saved to backend/);
 });
 
@@ -65,10 +79,16 @@ test("workflow save does not retry a client-side 401 response", async () => {
 });
 
 test("workflow save stops after three failed server attempts and retains the recovery message", async () => {
-  let calls = 0;
-  const h = harness(async () => { calls++; return response(503); });
+  let calls = 0, postCalls = 0;
+  const h = harness(async (url, options = {}) => {
+    calls++;
+    if (options.method === "GET") return response(404, { error: "not found" });
+    postCalls++;
+    return response(503);
+  });
   h.context.queueWorkflowBackendSave({ nodes: [], links: [] }, { name: "Runtime test" });
   await h.timers.shift()();
-  assert.equal(calls, 3);
+  assert.equal(calls, 6);
+  assert.equal(postCalls, 3);
   assert.match(h.status.textContent, /Local copy saved/);
 });
