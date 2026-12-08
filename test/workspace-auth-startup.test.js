@@ -31,14 +31,16 @@ test("opt-in workspace authentication fails closed before listening when Postgre
   child.stdout.on("data", chunk => { output += chunk.toString(); });
   child.stderr.on("data", chunk => { output += chunk.toString(); });
 
+  let timeout;
   try {
     const exit = await Promise.race([
       new Promise(resolve => child.once("exit", (code, signal) => resolve({ code, signal }))),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Server did not fail closed within 5 seconds")), 5000)),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Server did not fail closed within 5 seconds")), 5000); }),
     ]);
     assert.notEqual(exit.code, 0, "server must not start in legacy/global-state mode when workspace auth is explicitly enabled");
     assert.match(output, /WORKSPACE_AUTH_ENABLED requires PostgreSQL/);
   } finally {
+    clearTimeout(timeout);
     if (child.exitCode === null) {
       child.kill("SIGKILL");
       await new Promise(resolve => child.once("exit", resolve));
