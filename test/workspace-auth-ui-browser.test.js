@@ -191,6 +191,7 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
 
   await page.locator("#workspaceAuthControls button").click();
   await page.locator("#workspaceAuthOverlay").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.getElementById("workspaceShowBootstrap")?.hidden === true);
   assert.equal(await page.locator("#workspaceShowBootstrap").isVisible(), false, "first-owner setup link disappears after the reserved workspace is claimed");
   assert.deepEqual(errors, [], "workspace auth UI should not produce browser runtime errors");
 });
