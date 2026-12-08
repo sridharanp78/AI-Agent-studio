@@ -127,3 +127,17 @@ test("router requires all three controller handlers", () => {
   assert.throws(() => createSessionAuthHttpRouter(), /controller is required/);
   assert.throws(() => createSessionAuthHttpRouter({ controller: { handleLogin() {} } }), /controller is required/);
 });
+
+test("streamed login body size is capped even without Content-Length", async () => {
+  const { controller, calls } = makeController();
+  const dispatch = createSessionAuthHttpRouter({ controller });
+  const req = makeRequest({
+    method: "POST",
+    url: "/api/auth/login",
+    body: JSON.stringify({ email: "owner@example.test", password: "x".repeat(17 * 1024) }),
+  });
+  const res = makeResponse();
+  assert.equal(await dispatch(req, res), true);
+  assert.equal(res.status, 413);
+  assert.equal(calls.length, 0);
+});
