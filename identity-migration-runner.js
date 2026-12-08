@@ -10,9 +10,10 @@ const LOCK_KEY = "ai-agent-studio-identity-migrations";
 /**
  * Apply the additive identity/workspace migrations in order.
  *
- * This is deliberately opt-in. The caller must obtain a dedicated connection
- * and the session-level advisory lock prevents concurrent app replicas from
- * racing the migration ledger. Each SQL file owns its transaction.
+ * This is deliberately opt-in. The caller must explicitly confirm a verified
+ * backup/restore and obtain a dedicated connection. A session-level advisory
+ * lock prevents concurrent replicas from racing the ledger. Each SQL file
+ * owns its transaction.
  */
 export async function runIdentityMigrations(pool, { enabled = false, backupVerified = false } = {}) {
   if (!enabled) return { applied: [], skipped: [] };
