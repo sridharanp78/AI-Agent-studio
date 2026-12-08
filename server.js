@@ -446,6 +446,7 @@ async function invokeMcpTool(node, context) {
 }
 async function getAgentMcpDefinitions(agent) {
   const permissions = agent?.mcpTools === undefined ? [] : agent.mcpTools;
+  if (Array.isArray(permissions) && permissions.length === 0) return [];
   const servers = getMcpConfig();
   const validated = validateWorkspaceMcpTools(permissions, servers);
   const output = [];
