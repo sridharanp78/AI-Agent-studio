@@ -704,7 +704,8 @@ async function handleApi(req, res, url) {
           body.knowledgeIds === undefined ? [] : body.knowledgeIds,
           getRequestDb().knowledge,
         );
-        const configuredServers = Array.isArray(body.mcpTools) && body.mcpTools.length === 0
+        const configuredServers = body.mcpTools === undefined ||
+          (Array.isArray(body.mcpTools) && body.mcpTools.length === 0)
           ? []
           : getMcpConfig();
         requestedMcpTools = validateWorkspaceMcpTools(
