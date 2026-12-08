@@ -56,7 +56,7 @@ export function createSessionAuthController({
   revoke = revokeSession,
 } = {}) {
   if (!pool || typeof pool.query !== "function") throw new TypeError("A PostgreSQL query pool is required");
-  if (!Array.isArray(allowedOrigins) || allowedOrigins.some(value => typeof value !== "string")) {
+  if (!Array.isArray(allowedOrigins) || allowedOrigins.some(value => typeof value !== "string" || !originAllowed(value, [value]))) {
     throw new TypeError("allowedOrigins must be an array of origin strings");
   }
   if (!limiter || typeof limiter.check !== "function") throw new TypeError("A login rate limiter is required");
