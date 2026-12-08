@@ -21,6 +21,17 @@ test("enabled identity migrations require a PostgreSQL pool", async () => {
   );
 });
 
+test("enabled identity migrations require explicit backup-and-restore confirmation", async () => {
+  let connections = 0;
+  await assert.rejects(
+    runIdentityMigrations({
+      async connect() { connections++; throw new Error("must not connect"); },
+    }, { enabled: true }),
+    /explicit confirmation that backup and restore were verified/,
+  );
+  assert.equal(connections, 0);
+});
+
 test("identity migration versions are applied in dependency order", () => {
   assert.deepEqual(IDENTITY_MIGRATION_VERSIONS, [
     "001_identity_foundation",
