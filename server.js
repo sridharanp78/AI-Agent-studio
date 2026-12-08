@@ -7,6 +7,7 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { runWithRequestContext, getRequestDb, setRequestDb, getRequestWorkspaceId, getRequestWorkspaceStateVersion, setRequestWorkspaceStateVersion } from "./request-state-context.js";
 import { createWorkspaceStateRepository } from "./workspace-state-repository.js";
+import { createWorkspaceKnowledgeRepository } from "./workspace-knowledge-repository.js";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 
@@ -31,6 +32,7 @@ const pgPool = process.env.DATABASE_URL ? new Pool({
 }) : null;
 if (pgPool) pgPool.on("error", error => console.error("[postgres pool]", error.message));
 const workspaceStateRepository = pgPool ? createWorkspaceStateRepository(pgPool) : null;
+const workspaceKnowledgeRepository = pgPool ? createWorkspaceKnowledgeRepository(pgPool) : null;
 
 async function readFileDB() {
   await mkdir(DATA_DIR, { recursive: true });
@@ -42,10 +44,12 @@ async function persistKnowledgeDocument(doc, workspaceId = null) {
   const metadata = JSON.stringify({name:doc.name,mimeType:doc.mimeType,size:doc.size,createdAt:doc.createdAt,chunkCount:doc.chunkCount});
   const chunks = JSON.stringify(doc.chunks || []);
   if (workspaceId) {
-    await pgPool.query(
-      "INSERT INTO knowledge_documents (id, metadata, chunks, workspace_id) VALUES ($1, $2::jsonb, $3::jsonb, $4) ON CONFLICT (id) DO UPDATE SET metadata = EXCLUDED.metadata, chunks = EXCLUDED.chunks, workspace_id = EXCLUDED.workspace_id",
-      [doc.id, metadata, chunks, workspaceId]
-    );
+    if (!workspaceKnowledgeRepository) throw new Error("Workspace knowledge storage is not available");
+    await workspaceKnowledgeRepository.put(workspaceId, {
+      id: doc.id,
+      metadata: JSON.parse(metadata),
+      chunks: JSON.parse(chunks),
+    });
     return;
   }
   await pgPool.query(
