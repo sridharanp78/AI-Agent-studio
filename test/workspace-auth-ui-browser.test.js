@@ -91,6 +91,11 @@ test("workspace auth UI supports sign-in, workspace selection, sign-out, and fir
       ? { authenticated: true, user: { id: "user-1", email: "owner@example.test" }, workspace: { id: "workspace-1", role: "owner" } }
       : { authenticated: false }),
   }));
+  await context.route("**/api/auth/bootstrap/status", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ available: true }),
+  }));
   await context.route("**/api/auth/login", async route => {
     loginCalls++;
     const body = route.request().postDataJSON();
