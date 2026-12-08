@@ -10,12 +10,15 @@ import { createWorkspaceStateRepository } from "./workspace-state-repository.js"
 import { createWorkspaceKnowledgeRepository } from "./workspace-knowledge-repository.js";
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
+import { parseAllowedOrigins } from "./allowed-origins.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
+// Fail fast on malformed origin policy; an empty value intentionally allows no cross-origin session mutations.
+const allowedOrigins = parseAllowedOrigins(process.env.APP_ALLOWED_ORIGINS || "");
 const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
 const authFailures = new Map();
