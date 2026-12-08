@@ -165,15 +165,27 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
   });
   assert.equal(invalidWorkflowCreate.status, 400, "workflow creation rejects an agent outside the current workspace");
 
-  const invalidWorkflowUpdate = await request("/api/workflows/invalid-agent-link", {
+  const missingWorkflowUpdate = await request("/api/workflows/invalid-agent-link", {
+    method: "PUT",
+    body: JSON.stringify({ name: "Must not create", kind: "agent", agentId: agent.id })
+  });
+  assert.equal(missingWorkflowUpdate.status, 404, "workflow PUT is update-only and never creates a missing workflow");
+
+  const seedWorkflowResponse = await request("/api/workflows", {
+    method: "POST",
+    body: JSON.stringify({ name: "Workspace-owned workflow", kind: "agent", agentId: agent.id })
+  });
+  assert.equal(seedWorkflowResponse.status, 201);
+  const seedWorkflow = (await json(seedWorkflowResponse)).workflow;
+  const invalidWorkflowUpdate = await request("/api/workflows/" + seedWorkflow.id, {
     method: "PUT",
     body: JSON.stringify({ name: "Invalid linked agent", kind: "agent", agentId: "not-in-this-workspace" })
   });
   assert.equal(invalidWorkflowUpdate.status, 400, "workflow updates reject an agent outside the current workspace");
-  const invalidWorkflowLookup = await request("/api/workflows/invalid-agent-link");
-  assert.equal(invalidWorkflowLookup.status, 404, "a rejected workflow update does not leave an unsaved workflow in request state");
+  const invalidWorkflowLookup = await request("/api/workflows/" + seedWorkflow.id);
+  assert.equal(invalidWorkflowLookup.status, 200, "a rejected workflow update preserves the existing workflow");
+  assert.equal((await json(invalidWorkflowLookup)).workflow.name, "Workspace-owned workflow", "rejected workflow updates do not partially mutate state");
 
-  const workflowId = "agent-wf-" + agent.id;
   const workflowData = {
     nodes: [
       { id: "trigger-1", type: "Trigger", title: "Request received" },
@@ -181,6 +193,12 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
     ],
     links: [{ from: "trigger-1", to: "agent-1" }]
   };
+  const workflowCreate = await request("/api/workflows", {
+    method: "POST",
+    body: JSON.stringify({ name: "Integration test workflow", kind: "agent", agentId: agent.id })
+  });
+  assert.equal(workflowCreate.status, 201, "workflow creation uses POST");
+  const workflowId = (await json(workflowCreate)).workflow.id;
   const savedWorkflow = await request("/api/workflows/" + workflowId, {
     method: "PUT",
     body: JSON.stringify({
@@ -192,7 +210,7 @@ test("authenticated HTTP API persists agents and canonical workflows across rest
       data: workflowData
     })
   });
-  assert.equal(savedWorkflow.status, 200, "canonical workflow PUT creates or updates a workflow");
+  assert.equal(savedWorkflow.status, 200, "canonical workflow PUT updates an existing workflow");
   assert.deepEqual((await json(savedWorkflow)).workflow.nodes.map(node => node.id), ["trigger-1", "agent-1"]);
 
   const agentAfterWorkflowSave = await request("/api/agents");
