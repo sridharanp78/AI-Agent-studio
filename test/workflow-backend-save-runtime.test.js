@@ -63,6 +63,7 @@ test("workflow save adopts a legacy local ID when that backend workflow already 
     if (options.method === "GET") return response(200, { workflow: { id: "legacy-local-id" } });
     return response(200, { workflow: { id: "legacy-local-id" } });
   });
+  h.context.activeWorkflowId = "legacy-local-id";
   h.context.queueWorkflowBackendSave(
     { nodes: [], links: [] },
     { id: "legacy-local-id", name: "Runtime test" },
