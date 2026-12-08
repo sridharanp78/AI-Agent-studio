@@ -56,7 +56,8 @@ export function createSessionAuthHttpRouter({ controller } = {}) {
   if (!controller ||
       typeof controller.handleLogin !== "function" ||
       typeof controller.handleSession !== "function" ||
-      typeof controller.handleLogout !== "function") {
+      typeof controller.handleLogout !== "function" ||
+      typeof controller.handleBootstrap !== "function") {
     throw new TypeError("A session authentication controller is required");
   }
 
@@ -81,6 +82,30 @@ export function createSessionAuthHttpRouter({ controller } = {}) {
         return true;
       }
       const result = await controller.handleLogin({
+        body,
+        origin: req.headers?.origin,
+        secFetchSite: req.headers?.["sec-fetch-site"],
+        address: req.socket?.remoteAddress,
+      });
+      responseJson(res, result);
+      return true;
+    }
+
+    if (req.method === "POST" && pathname === "/api/auth/bootstrap") {
+      let body;
+      try {
+        body = await readAuthBody(req);
+      } catch (error) {
+        responseJson(res, {
+          status: error.status === 413 ? 413 : 400,
+          headers: {},
+          body: { error: error.status === 413
+            ? "Authentication request body is too large."
+            : "Authentication request body must be valid JSON." },
+        });
+        return true;
+      }
+      const result = await controller.handleBootstrap({
         body,
         origin: req.headers?.origin,
         secFetchSite: req.headers?.["sec-fetch-site"],
