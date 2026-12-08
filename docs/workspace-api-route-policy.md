@@ -7,7 +7,7 @@ provides a fail-closed lookup for the future authenticated request middleware.
 
 | API route | Action | Minimum role |
 | --- | --- | --- |
-| GET /api/health | read (public health response only) | viewer |
+| GET /api/health | read (detailed health response; requires workspace session) | viewer |
 | GET /api/mcp/servers | manage_mcp_servers | admin |
 | POST /api/mcp/servers | manage_mcp_servers | admin |
 | DELETE /api/mcp/servers/:id | manage_mcp_servers | admin |
@@ -29,6 +29,10 @@ provides a fail-closed lookup for the future authenticated request middleware.
 The route lookup returns `null` for unrecognized API methods or paths. The
 future middleware must reject such requests rather than treating them as
 authenticated by default.
+
+## Health endpoint boundary
+
+The unauthenticated minimal liveness response is returned directly by the outer HTTP handler before the workspace API router. The same path with deployment Basic Auth reaches the detailed health response; that detailed response is not public to the workspace-session guard and must run under a verified workspace context. This prevents the detailed `knowledgeConfigured` field from reading the legacy global database outside a workspace request.
 
 ## Important implementation status
 
