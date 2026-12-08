@@ -58,6 +58,8 @@ test("only the minimal health route is public; unknown routes fail closed", asyn
 });
 
 test("private reads require a valid database session and derive workspace from it", async () => {
+  const unavailable = await authorizeWorkspaceRequest({ method: "GET", pathname: "/api/agents" });
+  assert.equal(unavailable.status, 503);
   const missing = await authorizeWorkspaceRequest({ pool: poolFor(), method: "GET", pathname: "/api/agents" });
   assert.equal(missing.status, 401);
   const allowed = await authorizeWorkspaceRequest({
@@ -80,6 +82,7 @@ test("mutations require an exact allowed Origin and same-origin fetch metadata",
     allowedOrigins: ["https://studio.example.com"],
   };
   assert.equal((await authorizeWorkspaceRequest({ ...base, originHeader: "https://evil.example" })).status, 403);
+  assert.equal((await authorizeWorkspaceRequest({ ...base, originHeader: "https://studio.example.com/path" })).status, 403);
   assert.equal((await authorizeWorkspaceRequest({ ...base, originHeader: "https://studio.example.com", secFetchSite: "cross-site" })).status, 403);
   const allowed = await authorizeWorkspaceRequest({
     ...base,
