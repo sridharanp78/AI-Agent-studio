@@ -23,9 +23,10 @@ function normalizeAddress(value) {
 /**
  * Creates a bounded, process-local login limiter.
  *
- * A login is allowed only while BOTH its network bucket and account bucket
- * remain below the configured limit. Call this before password hashing.
- * Use the socket peer address; do not trust arbitrary forwarded headers.
+ * Every well-formed attempt consumes BOTH its network and account buckets,
+ * even when one bucket already blocks it. This prevents attackers from
+ * rotating addresses or account names to avoid the other independent limit.
+ * Call this before password hashing and use the socket peer address.
  *
  * This limiter is not shared between processes or replicas. Multi-replica
  * deployments must replace it with a shared atomic store or equivalent
@@ -53,15 +54,13 @@ export function createLoginRateLimiter({
     }
   }
 
-  function getOrCreate(key, timestamp) {
-    let bucket = buckets.get(key);
-    if (!bucket || bucket.resetAt <= timestamp) {
-      if (bucket) buckets.delete(key);
-      if (buckets.size >= maxEntries) return null;
-      bucket = { count: 0, resetAt: timestamp + windowMs };
-      buckets.set(key, bucket);
-    }
-    return bucket;
+  function activeBucket(key, timestamp) {
+    const bucket = buckets.get(key);
+    return bucket && bucket.resetAt > timestamp ? bucket : null;
+  }
+
+  function createBucket(timestamp) {
+    return { count: 0, resetAt: timestamp + windowMs };
   }
 
   function inspect(bucket, timestamp) {
@@ -87,25 +86,39 @@ export function createLoginRateLimiter({
       // Hash identifiers so the limiter never retains raw IP addresses or email addresses.
       const networkKey = "network:" + digest(clientAddress);
       const accountKey = "account:" + digest(account);
-      const network = getOrCreate(networkKey, timestamp);
-      const accountBucket = getOrCreate(accountKey, timestamp);
-      if (!network || !accountBucket) {
+      let network = activeBucket(networkKey, timestamp);
+      let accountBucket = activeBucket(accountKey, timestamp);
+
+      // Reserve capacity for both buckets before mutating the map; never leave
+      // a half-created pair when the bounded store is nearly full.
+      const missing = Number(!network) + Number(!accountBucket);
+      if (buckets.size + missing > maxEntries) {
         return { allowed: false, remaining: 0, retryAfterSeconds: Math.ceil(windowMs / 1000), reason: "capacity" };
+      }
+
+      if (!network) {
+        network = createBucket(timestamp);
+        buckets.set(networkKey, network);
+      }
+      if (!accountBucket) {
+        accountBucket = createBucket(timestamp);
+        buckets.set(accountKey, accountBucket);
       }
 
       const networkState = inspect(network, timestamp);
       const accountState = inspect(accountBucket, timestamp);
       const allowed = networkState.allowed && accountState.allowed;
-      if (allowed) {
-        network.count += 1;
-        accountBucket.count += 1;
-      }
+
+      // Count every valid attempt in both dimensions, including rejected ones.
+      network.count += 1;
+      accountBucket.count += 1;
+
       const retryAfterSeconds = allowed
         ? 0
         : Math.max(networkState.allowed ? 0 : networkState.retryAfterSeconds, accountState.allowed ? 0 : accountState.retryAfterSeconds);
       return {
         allowed,
-        remaining: Math.min(networkState.remaining, accountState.remaining) - (allowed ? 1 : 0),
+        remaining: Math.max(0, Math.min(networkState.remaining, accountState.remaining) - 1),
         retryAfterSeconds,
         reason: allowed ? null : "throttled",
       };
