@@ -37,7 +37,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
         return { query: client.query.bind(client), release() {} };
       },
     };
-    const migrationResult = await runIdentityMigrations(migrationPool, { enabled: true });
+    const migrationResult = await runIdentityMigrations(migrationPool, { enabled: true, backupVerified: true });
     assert.deepEqual(migrationResult.applied, [...IDENTITY_MIGRATION_VERSIONS]);
     assert.deepEqual(migrationResult.skipped, []);
 
@@ -108,7 +108,7 @@ test("PostgreSQL identity and legacy workspace migrations execute and preserve l
     await assert.rejects(repository.save(legacyWorkspaceId, []), error => error.code === "INVALID_WORKSPACE_STATE");
 
     // A repeated runner invocation skips the completed ledger entries.
-    const repeatedMigrations = await runIdentityMigrations(migrationPool, { enabled: true });
+    const repeatedMigrations = await runIdentityMigrations(migrationPool, { enabled: true, backupVerified: true });
     assert.deepEqual(repeatedMigrations.applied, []);
     assert.deepEqual(repeatedMigrations.skipped, [...IDENTITY_MIGRATION_VERSIONS]);
     const counts = await client.query(
