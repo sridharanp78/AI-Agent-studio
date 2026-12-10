@@ -41,8 +41,8 @@ test("failed Playground requests preserve the draft without persisting a fake as
   const catchEnd = sendFunction.indexOf("}finally{", catchStart);
   assert.ok(catchStart >= 0 && catchEnd > catchStart, "sendMessage catch block must exist");
   const catchBlock = sendFunction.slice(catchStart, catchEnd);
-  assert.match(catchBlock, /playgroundRequestFailure\\(e\\)/);
-  assert.match(catchBlock, /i\\.value=m/);
-  assert.doesNotMatch(catchBlock, /chatHistory\\.push/);
+  assert.ok(catchBlock.includes("playgroundRequestFailure(e)"));
+  assert.ok(catchBlock.includes("i.value=m"));
+  assert.ok(!catchBlock.includes("chatHistory.push"));
   assert.doesNotMatch(catchBlock, /static frontend|Preview mode/);
 });
