@@ -966,7 +966,7 @@ function loadAgentWorkflow(agent){if(!agent)return false;const saved=readAgentWo
     backendId=String(result.workflow?.id||backendId);
     if(!backendId)throw Object.assign(new Error('Backend did not return a canonical workflow ID.'),{retryable:false});
     if(String(item.backendId||'')!==backendId)saveBackendId(backendId);
-    if(kind==='agent'&&agentId){
+    if(kind==='agent'&&agentId&&!agents.some(agent=>String(agent.id||'')===agentId&&agent.localOnly)){
      const agentResponse=await fetch('/api/agents/'+encodeURIComponent(agentId),{method:'PATCH',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({workflowData:snapshot})});
      if(!agentResponse.ok){const agentResult=await agentResponse.json().catch(()=>({}));throw Object.assign(new Error(agentResult.error||'Agent workflow metadata could not be synchronized (HTTP '+agentResponse.status+')'),{retryable:agentResponse.status>=500})}
     }
