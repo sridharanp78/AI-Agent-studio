@@ -31,3 +31,18 @@ test("network errors do not claim the app is a static frontend", () => {
   assert.match(result.message, /connection and backend availability/i);
   assert.doesNotMatch(result.message, /static frontend|Preview mode/i);
 });
+
+test("failed Playground requests preserve the draft without persisting a fake assistant answer", async () => {
+  const sendStart = source.indexOf("async function sendMessage");
+  const sendEnd = source.indexOf("\\n\\nfunction escapeHtml", sendStart);
+  assert.ok(sendStart >= 0 && sendEnd > sendStart, "sendMessage function must exist");
+  const sendFunction = source.slice(sendStart, sendEnd);
+  const catchStart = sendFunction.indexOf("}catch(e){");
+  const catchEnd = sendFunction.indexOf("}finally{", catchStart);
+  assert.ok(catchStart >= 0 && catchEnd > catchStart, "sendMessage catch block must exist");
+  const catchBlock = sendFunction.slice(catchStart, catchEnd);
+  assert.match(catchBlock, /playgroundRequestFailure\\(e\\)/);
+  assert.match(catchBlock, /i\\.value=m/);
+  assert.doesNotMatch(catchBlock, /chatHistory\\.push/);
+  assert.doesNotMatch(catchBlock, /static frontend|Preview mode/);
+});
