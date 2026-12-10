@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const start = source.indexOf("function playgroundRequestFailure");
+const end = source.indexOf("async function sendMessage", start);
+assert.ok(start >= 0 && end > start, "Playground request error helper must exist");
+const context = { String, Number };
+vm.runInNewContext(source.slice(start, end), context);
+const explain = context.playgroundRequestFailure;
+
+test("missing provider key gives Railway configuration guidance", () => {
+  const result = explain(new Error("AI provider is not configured yet. Add OPENAI_API_KEY to your backend environment."));
+  assert.match(result.message, /backend is responding/i);
+  assert.match(result.message, /OPENAI_API_KEY/);
+  assert.match(result.message, /redeploy and retry/i);
+});
+
+test("other HTTP 503 failures are described as temporary service failures", () => {
+  const error = new Error("Upstream unavailable");
+  error.status = 503;
+  const result = explain(error);
+  assert.match(result.message, /temporarily unavailable/);
+  assert.match(result.message, /HTTP 503/);
+});
+
+test("network errors do not claim the app is a static frontend", () => {
+  const result = explain(new TypeError("fetch failed"));
+  assert.match(result.message, /connection and backend availability/i);
+  assert.doesNotMatch(result.message, /static frontend|Preview mode/i);
+});
