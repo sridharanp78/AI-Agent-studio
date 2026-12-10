@@ -34,7 +34,7 @@ test("network errors do not claim the app is a static frontend", () => {
 
 test("failed Playground requests preserve the draft without persisting a fake assistant answer", async () => {
   const sendStart = source.indexOf("async function sendMessage");
-  const sendEnd = source.indexOf("\\n\\nfunction escapeHtml", sendStart);
+  const sendEnd = source.indexOf("\n\nfunction escapeHtml", sendStart);
   assert.ok(sendStart >= 0 && sendEnd > sendStart, "sendMessage function must exist");
   const sendFunction = source.slice(sendStart, sendEnd);
   const catchStart = sendFunction.indexOf("}catch(e){");
