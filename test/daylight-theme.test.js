@@ -43,5 +43,8 @@ test("Agent Store and workflow controls use the shared violet light palette", ()
   assert.match(finalTheme, /\.btn\.primary[\s\S]*?background:#765be8/);
   assert.match(finalTheme, /\.store-category-card\.selected[\s\S]*?background:#f8f6ff/);
   assert.match(finalTheme, /#canvas \.node-input-port[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /#n8nNodeLibrary\.workflow-node-library-dock[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.workflow-node-context-menu[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.workflow-node-context-menu button:hover[\s\S]*?background:#f0edff/);
   assert.doesNotMatch(finalTheme, /linear-gradient\([^)]*#(?:ef8a62|dc6946)/i);
 });
