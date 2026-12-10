@@ -54,5 +54,8 @@ test("Agent Store and workflow controls use the shared violet light palette", ()
   assert.match(finalTheme, /\.mode-switch button\.active[\s\S]*?background:#f0edff/);
   assert.match(finalTheme, /\.model-card,[\s\S]*?background:#fff/);
   assert.match(finalTheme, /\.crew-hero[\s\S]*?background:linear-gradient\(120deg,#fff/);
+  assert.match(finalTheme, /\.logo\{[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.docs-code,[\s\S]*?background:#f8f9fd/);
+  assert.match(finalTheme, /\.settings-nav a\.active,[\s\S]*?background:#f0edff/);
   assert.doesNotMatch(finalTheme, /linear-gradient\([^)]*#(?:ef8a62|dc6946)/i);
 });
