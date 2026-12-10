@@ -5,7 +5,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Agent Studio — Workspace</title>
 <link rel="icon" type="image/webp" href="/public/brand/ai-agent-studio-mark.webp?v=logo-20261129">
-<meta name="theme-color" content="#080a0f">
+<meta name="theme-color" content="#f7f8fc">
 <style>
 :root{--bg:#090b10;--panel:#10131b;--panel2:#141925;--line:#252b39;--muted:#8791a5;--text:#edf1f8;--purple:#9274ff;--cyan:#65d8d0;--green:#53cf9a;--red:#f17b85}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}.app{display:flex;min-height:100vh}.sidebar{width:248px;background:#0d1017;border-right:1px solid var(--line);padding:18px 13px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:10px;padding:4px 9px 24px;font-size:16px;font-weight:700;letter-spacing:.2px}.logo{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;background:transparent;box-shadow:none;border-radius:0}.logo img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 10px #8b4cff55)}.workspace{margin:0 4px 20px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#121722}.ws-label,.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}.ws-name{margin-top:6px;font-weight:600;display:flex;justify-content:space-between}.nav-label{padding:12px 10px 7px;color:#687287;font-size:10px;letter-spacing:1.3px;text-transform:uppercase}.nav button{width:100%;border:0;background:none;color:#aab2c2;text-align:left;padding:10px 11px;border-radius:8px;display:flex;gap:12px;align-items:center;margin:2px 0;font-size:13px}.nav button:hover,.nav button.active{background:#1b2030;color:#fff}.nav button.active{box-shadow:inset 2px 0 var(--purple)}.ico{width:17px;text-align:center;color:#929bb0}.nav .count{margin-left:auto;font-size:10px;color:#8f98aa;background:#242b3a;padding:2px 7px;border-radius:20px}.sidebar-bottom{margin-top:auto}.profile{border-top:1px solid var(--line);padding:14px 6px 2px;display:flex;align-items:center;gap:10px}.avatar{width:30px;height:30px;border-radius:50%;background:#32415b;display:grid;place-items:center;font-size:11px}.profile small{display:block;color:var(--muted);margin-top:2px}.main{min-width:0;flex:1}.topbar{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0b0e14}.crumb{color:#a0a9ba}.crumb b{color:#f4f5fa}.top-actions{display:flex;gap:10px;align-items:center}.pill{border:1px solid var(--line);border-radius:20px;padding:7px 11px;color:#aeb7c7;font-size:11px}.btn{border:1px solid var(--line);background:#171d29;border-radius:8px;padding:9px 13px;font-size:12px}.btn:hover{border-color:#7660dc}.btn.primary{background:#765be8;border-color:#856df1;color:white;font-weight:600}.btn.ghost{background:transparent}.content{padding:30px;max-width:1500px;margin:auto}.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:25px}.page-head h1{font-size:25px;margin:0 0 7px;letter-spacing:-.6px}.sub{color:var(--muted);font-size:13px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px}.stat,.panel,.agent-card{background:var(--panel);border:1px solid var(--line);border-radius:12px}.stat{padding:17px}.stat-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.stat-value{font-size:26px;font-weight:650;margin:13px 0 5px}.positive{color:var(--green);font-size:11px}.dashboard-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}.panel{padding:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.panel h3{font-size:14px;margin:0}.panel-sub{color:var(--muted);font-size:11px;margin-top:5px}.activity{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #202634}.activity:first-of-type{border-top:0}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #53cf9a66}.activity strong{font-size:12px}.activity small{display:block;color:var(--muted);margin-top:4px;font-size:11px}.activity time{margin-left:auto;color:#737e92;font-size:10px}.bars{height:145px;display:flex;align-items:end;gap:12px;padding:12px 6px 0;border-bottom:1px solid var(--line)}.bar{flex:1;background:linear-gradient(180deg,#987cff,#5e4ab9);border-radius:5px 5px 0 0;min-width:10px;opacity:.85}.bar-labels{display:flex;justify-content:space-around;color:var(--muted);font-size:10px;margin-top:8px}.agent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.agent-card{padding:17px;cursor:pointer;transition:.15s}.agent-card:hover{border-color:#7160c7;transform:translateY(-2px)}.agent-icon{width:36px;height:36px;border-radius:10px;background:#24203b;color:#b6a6ff;display:grid;place-items:center;font-size:17px;margin-bottom:14px}.agent-card h3{margin:0 0 6px;font-size:14px}.agent-card p{color:var(--muted);font-size:11px;line-height:1.5;min-height:34px}.meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}.status{color:var(--green)}.tag{font-size:10px;color:#b7a8ff;background:#292342;border-radius:20px;padding:4px 8px}.toolbar{display:flex;gap:9px;margin-bottom:17px;align-items:center}.search{background:#111621;border:1px solid var(--line);border-radius:8px;color:white;padding:9px 12px;min-width:220px;outline:none}.search:focus,input:focus,textarea:focus,select:focus{border-color:#8069e9!important;outline:none}.editor-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:15px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{margin-bottom:15px}.field label{display:block;color:#aab4c6;font-size:11px;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;background:#0c111a;border:1px solid #2a3242;border-radius:7px;padding:10px;color:#e9edf6;font-size:12px}.field textarea{min-height:95px;resize:vertical;line-height:1.5}.field.full{grid-column:1/-1}.switch-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);font-size:12px}.switch{width:32px;height:18px;border-radius:20px;background:#394154;position:relative;cursor:pointer}.switch:after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:white;top:3px;left:3px;transition:.15s}.switch.on{background:#7058db}.switch.on:after{left:17px}.canvas{height:540px;position:relative;overflow:hidden;background-color:#0b1018;background-image:radial-gradient(#30394a 1px,transparent 1px);background-size:22px 22px;border:1px solid var(--line);border-radius:12px}.canvas.pan-mode{cursor:grab;touch-action:pan-x pan-y}.canvas.pan-mode.is-panning{cursor:grabbing;user-select:none}.canvas.pan-mode .node{cursor:grab}.node{position:absolute;width:180px;background:#171e2a;border:1px solid #39445a;border-radius:10px;padding:12px;box-shadow:0 12px 30px #0005;cursor:grab}.node b{font-size:12px}.node small{display:block;color:var(--muted);font-size:10px;margin-top:7px}.node .node-type{font-size:9px;color:#a996ff;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}.connector{position:absolute;height:2px;background:#7664c8;transform-origin:left center;opacity:.8}.canvas-tools{display:flex;gap:8px;margin-bottom:12px}.chatbox{height:460px;display:flex;flex-direction:column}.chat-messages{flex:1;overflow:auto;padding:10px}.bubble{max-width:80%;padding:12px;border-radius:10px;background:#1b2230;font-size:12px;line-height:1.55;margin:10px 0}.bubble.user{margin-left:auto;background:#342b5b}.chat-compose{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:14px}.chat-compose input{flex:1;background:#0c111a;border:1px solid var(--line);border-radius:8px;padding:11px;color:white}.empty{padding:50px;text-align:center;color:var(--muted)}.hidden{display:none!important}.toast{position:fixed;bottom:22px;right:24px;background:#202a3a;border:1px solid #46536c;padding:12px 16px;border-radius:9px;box-shadow:0 10px 30px #0008;z-index:9}.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:18px}.tabs button{background:none;border:0;color:var(--muted);padding:10px 2px;font-size:12px}.tabs button.active{color:white;border-bottom:2px solid var(--purple)}@media(max-width:1000px){.sidebar{width:205px}.cards{grid-template-columns:repeat(2,1fr)}.agent-grid{grid-template-columns:repeat(2,1fr)}.dashboard-grid,.editor-layout{grid-template-columns:1fr}}@media(max-width:700px){.sidebar{width:58px;padding:12px 7px}.brand{padding:5px 5px 20px}.brand span,.workspace,.nav-label,.nav button .nav-text,.nav .count,.profile div:not(.avatar){display:none}.nav button{justify-content:center;padding:12px 4px}.profile{justify-content:center}.topbar{padding:0 14px}.content{padding:20px 14px}.page-head{gap:12px}.cards{grid-template-columns:1fr 1fr}.agent-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
@@ -1905,7 +1905,7 @@ body.daylight-catalog .toast{background:#fff!important;color:#30384a!important;b
 body.daylight-catalog .workflow-settings-drawer>summary,body.daylight-catalog .workflow-input-drawer>summary{color:#697386!important}
 </style>
 </head>
-<body><div class="app">
+<body class="daylight-catalog"><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo"><img src="/public/brand/ai-agent-studio-mark.webp?v=logo-20261129" alt="AI Agent Studio logo"></div><span>AI Agent Studio</span></div>
 <div class="workspace"><div class="ws-label">Workspace</div><div class="ws-name">My workspace <span>⌄</span></div></div>
 <nav class="nav">
@@ -2777,6 +2777,57 @@ body.daylight-catalog .workflow-settings-drawer>summary,body.daylight-catalog .w
 #canvas .node[data-behavior="transform"]{border-left:3px solid #56a58c!important}
 #canvas .node[data-behavior="data"]{border-left:3px solid #8191a9!important}
 #canvas .node .node-hover-details{z-index:120!important}
+</style>
+
+<style id="ui-visual-consistency-v1">
+/* Final shared light-theme correction: keep every section on the same violet/neutral system. */
+body.daylight-catalog .nav button:hover,
+body.daylight-catalog .nav button.active{
+  background:#f0edff!important;color:#6248cb!important;
+}
+body.daylight-catalog .nav button.active:before{background:#765be8!important}
+body.daylight-catalog .btn.primary{
+  background:#765be8!important;color:#fff!important;border-color:#765be8!important;
+  box-shadow:0 2px 5px rgba(91,68,190,.14)!important;
+}
+body.daylight-catalog .btn.primary:hover{background:#674fd4!important;border-color:#674fd4!important}
+body.daylight-catalog .tag{
+  background:#f2efff!important;color:#6248cb!important;border:1px solid #e3dcff!important;
+}
+body.daylight-catalog .store-category-card,
+body.daylight-catalog .store-industry-card,
+body.daylight-catalog .agent-gallery-card{
+  background:#fff!important;color:#252b3a!important;border-color:#e4e7ef!important;
+}
+body.daylight-catalog .store-category-card:hover,
+body.daylight-catalog .store-industry-card:hover,
+body.daylight-catalog .store-category-card.selected,
+body.daylight-catalog .store-industry-card.selected,
+body.daylight-catalog .agent-gallery-card:hover{
+  background:#f8f6ff!important;border-color:#b9aaf5!important;
+}
+body.daylight-catalog .store-hero,
+body.daylight-catalog .template-detail-hero{
+  background:linear-gradient(120deg,#fff 0%,#f7f5ff 100%)!important;
+  border-color:#e5e0f7!important;color:#252b3a!important;
+}
+body.daylight-catalog .store-note{background:#f8f6ff!important;border-color:#e5e0f7!important;color:#596174!important}
+body.daylight-catalog .agent-gallery-card .agent-flow-logo{
+  background:#fff!important;border-color:#e4e7ef!important;color:#765be8!important;
+}
+body.daylight-catalog #canvas .node-input-port,
+body.daylight-catalog #canvas .node-output-port,
+body.daylight-catalog #canvas .node-ai-input-port,
+body.daylight-catalog #canvas .node-ai-output-port{
+  background:#fff!important;color:#6248cb!important;border-color:#8c79e8!important;
+  box-shadow:0 0 0 3px #fff,0 2px 8px rgba(48,55,82,.16)!important;
+}
+body.daylight-catalog #canvas .node.connection-target-candidate .node-input-port,
+body.daylight-catalog #canvas .node.connection-target-candidate .node-ai-input-port{
+  background:#e9f8f0!important;border-color:#48a779!important;color:#216a48!important;
+}
+body.daylight-catalog .workflow-links path:not(.workflow-link-hit){stroke:#8875d6!important}
+body.daylight-catalog .workflow-link-label{fill:#596579!important}
 </style>
 </body></html>
 
