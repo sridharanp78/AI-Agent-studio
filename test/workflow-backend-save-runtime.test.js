@@ -15,6 +15,7 @@ function harness(fetchImpl) {
   const context = {
     activeWorkflowId: "workflow-runtime-test",
     activeStoreTemplateKey: "",
+    agents: [],
     document: { getElementById(id) { return id === "workflowSaveStatus" ? status : id === "workflowName" ? { value: "Runtime test" } : null; } },
     localStorage: { getItem() { return null; } },
     window: {},
@@ -71,6 +72,25 @@ test("workflow save adopts a legacy local ID when that backend workflow already 
   await h.timers.shift()();
   assert.deepEqual(calls.map(call => call.method), ["GET", "PUT"]);
   assert.match(calls[1].url, /legacy-local-id$/);
+  assert.match(h.status.textContent, /^Saved to backend/);
+});
+
+test("workflow save skips backend agent metadata PATCH for browser-only local agents", async () => {
+  const calls = [];
+  const h = harness(async (url, options = {}) => {
+    calls.push({ url, method: options.method });
+    if (options.method === "GET") return response(404, { error: "not found" });
+    return response(201);
+  });
+  h.context.activeWorkflowId = "agent-wf-seed-1";
+  h.context.agents = [{ id: "seed-1", localOnly: true }];
+  h.context.queueWorkflowBackendSave(
+    { nodes: [{ id: "n1" }], links: [] },
+    { id: "agent-wf-seed-1", agentId: "seed-1", name: "Local demo agent workflow" },
+  );
+  await h.timers.shift()();
+  assert.deepEqual(calls.map(call => call.method), ["GET", "POST"]);
+  assert.ok(calls.every(call => !call.url.includes("/api/agents/")));
   assert.match(h.status.textContent, /^Saved to backend/);
 });
 
