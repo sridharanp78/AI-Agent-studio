@@ -170,5 +170,5 @@
   }
   const baseRender=window.render;
   if(typeof baseRender==='function')window.render=function(page){if(page==='workflows'&&!window.__workflowLibraryOpening)window.workflowLibraryMode=false;return baseRender.apply(this,arguments);};
-  if(location.hash==='#workflows'&&typeof window.render==='function'){window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();}
+  // Do not hijack hash-based workflow restoration: saved and Agent Store workflows must reopen in the editor. The library opens only from its navigation action.
 })();
