@@ -32,7 +32,7 @@ test("import converts source graph nodes and links into an editable Agent Builde
   assert.match(library, /localStorage\.setItem\('ai-studio-active-workflow-id'/);
   assert.match(library, /window\.workflowLibraryMode=false/);
   assert.match(library, /window\.render\('workflows'\)/);
-  assert.match(library, /ai-studio-import-source-/);
+  assert.match(library, /sourceUrl:REPO_URL/);
 });
 
 test("the library script loads after the Agent Builder application", () => {
