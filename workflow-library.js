@@ -130,19 +130,19 @@
       if(!meta)throw new Error('Template metadata could not be found');
       const graph=graphFrom(source);if(!graph.nodes.length)throw new Error('This source template does not contain an editable node graph');
       const id='wf-import-'+Date.now().toString(36),now=new Date().toISOString(),title=(meta.title||meta.name)+' · Imported';
-      const data={nodes:graph.nodes,links:graph.links,groups:[],sourceFormat:'ComfyUI',sourceProject:REPO_URL,sourceTemplate:name,sourceLicense:'MIT',importedAt:now};
+      const data={nodes:graph.nodes,links:graph.links,groups:[],sourceFormat:'ComfyUI',sourceProject:REPO_URL,sourceTemplate:name,sourceLicense:'MIT',sourceUrl:REPO_URL+'/blob/main/templates/'+encodeURIComponent(name)+'.json',importedAt:now};
       let saved=[];try{const raw=JSON.parse(localStorage.getItem('ai-studio-workflows-v1')||'[]');if(Array.isArray(raw))saved=raw;}catch(ignore){}
       const record={id,name:title,data,createdAt:now,updatedAt:now,source:{project:REPO_URL,template:name,license:'MIT',format:'ComfyUI'}};
       saved.unshift(record);window.__workflowItemsMemory=saved;
       try{localStorage.setItem('ai-studio-workflows-v1',JSON.stringify(saved));}catch(e){throw new Error('Browser storage is full. Remove old saved workflows or free browser storage before importing.');}
       localStorage.setItem('ai-studio-workflow-v1',JSON.stringify(data));
       localStorage.setItem('ai-studio-active-workflow-id',id);
-      localStorage.setItem('ai-studio-import-source-'+id,JSON.stringify(source));
       window.__activeWorkflowData=data;window.workflowLibraryMode=false;
       if(typeof window.render!=='function')throw new Error('Agent Builder is not ready. Reload and retry.');
       window.render('workflows');
       const head=document.querySelector('#view .page-head');
       if(head&&!head.querySelector('[data-workflow-library-back]')){const back=document.createElement('button');back.type='button';back.className='btn';back.dataset.workflowLibraryBack='1';back.textContent='← Workflow Library';head.appendChild(back);}
+      if(head&&!head.querySelector('[data-workflow-source-link]')){const link=document.createElement('a');link.className='btn';link.dataset.workflowSourceLink='1';link.href=REPO_URL+'/blob/main/templates/'+encodeURIComponent(name)+'.json';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Original GitHub source';head.appendChild(link);}
       if(typeof window.toast==='function')window.toast('Imported a copy into Agent Builder. Adapt external steps before execution.');
     }catch(e){if(status)status.textContent='Import failed: '+e.message;if(button){button.disabled=false;button.textContent='Import to Agent Builder';}}
   }
