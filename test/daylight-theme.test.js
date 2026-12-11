@@ -31,3 +31,31 @@ test("brand mark remains on a transparent or white background", () => {
   assert.match(logo, /background:transparent/);
   assert.doesNotMatch(logo, /background:\s*(?:#(?:[0-9a-f]{3,8})|linear-gradient)/i);
 });
+
+test("the light workspace theme is active before the first paint", () => {
+  assert.match(html, /<body class="daylight-catalog">/);
+  assert.match(html, /<meta name="theme-color" content="#f7f8fc">/);
+});
+
+test("Agent Store and workflow controls use the shared violet light palette", () => {
+  const finalTheme = html.match(/<style id="ui-visual-consistency-v1">([\s\S]*?)<\/style>/)?.[1] || "";
+  assert.match(finalTheme, /\.nav button\.active[\s\S]*?background:#f0edff/);
+  assert.match(finalTheme, /\.btn\.primary[\s\S]*?background:#765be8/);
+  assert.match(finalTheme, /\.store-category-card\.selected[\s\S]*?background:#f8f6ff/);
+  assert.match(finalTheme, /#canvas \.node-input-port[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /#n8nNodeLibrary\.workflow-node-library-dock[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.workflow-node-context-menu[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.workflow-node-context-menu button:hover[\s\S]*?background:#f0edff/);
+  assert.match(finalTheme, /#nodeConfigPanel>\.panel-head[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.playground-main,[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.playground-nav-panel,[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.playground-mode\.active,[\s\S]*?background:#f0edff/);
+  assert.match(finalTheme, /\.chat-welcome-icon[\s\S]*?background:#f2efff/);
+  assert.match(finalTheme, /\.mode-switch button\.active[\s\S]*?background:#f0edff/);
+  assert.match(finalTheme, /\.model-card,[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.crew-hero[\s\S]*?background:linear-gradient\(120deg,#fff/);
+  assert.match(finalTheme, /\.logo\{[\s\S]*?background:#fff/);
+  assert.match(finalTheme, /\.docs-code,[\s\S]*?background:#f8f9fd/);
+  assert.match(finalTheme, /\.settings-nav a\.active,[\s\S]*?background:#f0edff/);
+  assert.doesNotMatch(finalTheme, /linear-gradient\([^)]*#(?:ef8a62|dc6946)/i);
+});
