@@ -19,6 +19,12 @@ const files = [
 for (const file of files) await cp(path.join(root, file), path.join(out, file));
 await cp(path.join(root, "public"), path.join(out, "public"), { recursive: true });
 
+const appMainPath = path.join(out, "app-main.js");
+let appMain = await readFile(appMainPath, "utf8");
+appMain = appMain.replaceAll("\'/oracle-fusion-agent-store.js", "\'" + assetBase + "oracle-fusion-agent-store.js");
+appMain = appMain.replaceAll("\"/oracle-fusion-agent-store.js", "\"" + assetBase + "oracle-fusion-agent-store.js");
+await writeFile(appMainPath, appMain, "utf8");
+
 let html = await readFile(path.join(out, "index.html"), "utf8");
 html = html.replace(/<script\b(?=[^>]*\bsrc=["']\/workspace-auth-ui\.js[^"']*["'])[^>]*>\s*<\/script>/gi, "");
 html = html.replace(/\b(src|href)=(["'])\/(?!\/)/g, (_match, attr, quote) => attr + "=" + quote + assetBase);
