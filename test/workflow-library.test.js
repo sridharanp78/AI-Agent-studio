@@ -29,7 +29,7 @@ test("library cards show project metadata and import/share actions without graph
 test("import converts source graph nodes and links into an editable Agent Builder draft", () => {
   assert.match(library, /function graphFrom\(source\)/);
   assert.match(library, /type:'Code'/);
-  assert.match(library, /localStorage\.setItem\('ai-studio-active-workflow-id'/);
+  assert.match(library, /persist\('ai-studio-active-workflow-id',id\)/);
   assert.match(library, /window\.workflowLibraryMode=false/);
   assert.match(library, /window\.render\('workflows'\)/);
   assert.match(library, /sourceUrl:REPO_URL/);
