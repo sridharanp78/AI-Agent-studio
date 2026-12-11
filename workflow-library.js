@@ -153,7 +153,7 @@
   }
   document.addEventListener('click',function(e){
     const nav=e.target.closest('.nav button[data-page="workflows"]');
-    if(nav){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
+    if(nav){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.app')?.classList.remove('mobile-nav-open');window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
     const back=e.target.closest('[data-workflow-library-back]');
     if(back){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
     const create=e.target.closest('[data-workflow-library-new]');
