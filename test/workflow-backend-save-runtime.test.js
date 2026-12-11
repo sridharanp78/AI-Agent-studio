@@ -88,10 +88,9 @@ test("workflow save skips backend agent metadata PATCH for browser-only local ag
     { nodes: [{ id: "n1" }], links: [] },
     { id: "agent-wf-seed-1", agentId: "seed-1", name: "Local demo agent workflow" },
   );
-  await h.timers.shift()();
-  assert.deepEqual(calls.map(call => call.method), ["GET", "POST"]);
-  assert.ok(calls.every(call => !call.url.includes("/api/agents/")));
-  assert.match(h.status.textContent, /^Saved to backend/);
+  assert.equal(h.timers.length, 0);
+  assert.deepEqual(calls, []);
+  assert.match(h.status.textContent, /browser-only preview agents are not synced to the workspace/);
 });
 
 test("workflow save retries a transient HTTP 503 and succeeds on the next attempt", async () => {
