@@ -40,3 +40,15 @@ test("the library script loads after the Agent Builder application", () => {
   const libraryIndex = html.indexOf('/workflow-library.js');
   assert.ok(appIndex >= 0 && libraryIndex > appIndex);
 });
+
+test("ComfyUI import uses the safe storage helper and keeps a session draft when quota is full", () => {
+  assert.match(library, /const persist=\(key,value\)=>\{try\{if\(typeof window\.safeWorkflowStorageWrite==='function'\)/);
+  assert.match(library, /const collectionSaved=persist\('ai-studio-workflows-v1'/);
+  assert.match(library, /window\.__setActiveWorkflowId\(id\)/);
+  assert.match(library, /This draft is open in the current session, but browser storage is full/);
+});
+
+test("Agent Builder exposes an active workflow id setter for imports", () => {
+  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+  assert.match(app, /window\.__setActiveWorkflowId=function\(id\)\{activeWorkflowId=String\(id\|\|'default'\)\}/);
+});
