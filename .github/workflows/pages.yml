@@ -41,6 +41,11 @@ jobs:
           test ! -e dist/workspace-auth-ui.js
           grep -q 'pages-demo-api.js' dist/index.html
           ! grep -q 'workspace-auth-ui.js' dist/index.html
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
