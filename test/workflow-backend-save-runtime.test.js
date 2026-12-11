@@ -15,6 +15,7 @@ function harness(fetchImpl) {
   const context = {
     activeWorkflowId: "workflow-runtime-test",
     activeStoreTemplateKey: "",
+    agents: [],
     document: { getElementById(id) { return id === "workflowSaveStatus" ? status : id === "workflowName" ? { value: "Runtime test" } : null; } },
     localStorage: { getItem() { return null; } },
     window: {},
@@ -126,4 +127,29 @@ test("workflow save stops after three failed server attempts and retains the rec
   assert.equal(calls, 6);
   assert.equal(postCalls, 3);
   assert.match(h.status.textContent, /Local copy saved/);
+});
+
+test("browser-only sample agent workflows stay local and never PATCH a missing backend agent", async () => {
+  let calls = 0;
+  const h = harness(async () => { calls++; throw new Error("backend must not be called for a local preview agent"); });
+  h.context.agents = [{ id: "seed-1", localOnly: true }];
+  h.context.queueWorkflowBackendSave(
+    { nodes: [{ id: "sample-node" }], links: [] },
+    { id: "agent-wf-seed-1", agentId: "seed-1", name: "Preview agent workflow" },
+  );
+  assert.equal(h.timers.length, 0, "local preview workflow should not schedule backend synchronization");
+  assert.equal(calls, 0);
+  assert.match(h.status.textContent, /Saved locally.*browser-only preview agents/);
+});
+
+test("local fallback agent IDs stay local even if the localOnly marker is missing", async () => {
+  let calls = 0;
+  const h = harness(async () => { calls++; throw new Error("backend must not be called for a local fallback ID"); });
+  h.context.queueWorkflowBackendSave(
+    { nodes: [], links: [] },
+    { id: "agent-wf-local-123", agentId: "local-123", name: "Fallback agent workflow" },
+  );
+  assert.equal(h.timers.length, 0);
+  assert.equal(calls, 0);
+  assert.match(h.status.textContent, /Saved locally/);
 });
