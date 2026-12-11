@@ -60,3 +60,13 @@ test("catalog cards use distinct category marks and show graph counts when sourc
   assert.match(library, /connections/);
   assert.doesNotMatch(library, /src=\x27\x22\+LOGO_URL/);
 });
+
+test("imported graphs are arranged by dependency layers and duplicate or self links are removed", () => {
+  assert.match(library, /const normalizedLinks=\[\]/);
+  assert.match(library, /const outgoing=new Map\(\),indegree=new Map\(\)/);
+  assert.match(library, /for\(let q=0;q<queue\.length;q\+\+\)/);
+  assert.match(library, /String\(from\)===String\(to\)/);
+  assert.match(library, /edgeKeys\.has\(key\)/);
+  assert.match(library, /310\);/);
+  assert.match(library, /170\);/);
+});
