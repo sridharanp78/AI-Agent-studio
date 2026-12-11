@@ -67,6 +67,6 @@ test("imported graphs are arranged by dependency layers and duplicate or self li
   assert.match(library, /for\(let q=0;q<queue\.length;q\+\+\)/);
   assert.match(library, /String\(from\)===String\(to\)/);
   assert.match(library, /edgeKeys\.has\(key\)/);
-  assert.match(library, /310\);/);
-  assert.match(library, /170\);/);
+  assert.match(library, /40\+col\*310/);
+  assert.match(library, /40\+row\*170/);
 });
