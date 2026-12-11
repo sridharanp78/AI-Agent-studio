@@ -1,4 +1,4 @@
-name: Publish frontend preview to GitHub Pages
+name: Publish frontend preview to GitHub Pages (retry after source setup)
 
 on:
   push:
