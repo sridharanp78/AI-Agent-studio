@@ -11,7 +11,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
 const files = [
-  "index.html", "app-main.js", "workflow-library.js",
+  "index.html", "app-main.js", "workflow-library.js", "workflow-editor-polish.css",
   "workflow-connector-delegation.js", "agent-store-workflow-hotfix.js",
   "agent-workflow-list-actions.js", "agent-workflow-reliability-hotfix.js",
   "oracle-workflow-actions.js", "oracle-fusion-agent-store.js", "pages-demo-api.js",
