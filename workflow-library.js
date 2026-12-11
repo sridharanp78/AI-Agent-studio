@@ -142,6 +142,8 @@
       window.__activeWorkflowData=data;window.workflowLibraryMode=false;
       if(typeof window.render!=='function')throw new Error('Agent Builder is not ready. Reload and retry.');
       window.render('workflows');
+      if(typeof window.__setActiveWorkflowId==='function')window.__setActiveWorkflowId(id);
+      const workflowNameInput=document.getElementById('workflowName');if(workflowNameInput)workflowNameInput.value=title;
       const head=document.querySelector('#view .page-head');
       if(head&&!head.querySelector('[data-workflow-library-back]')){const back=document.createElement('button');back.type='button';back.className='btn';back.dataset.workflowLibraryBack='1';back.textContent='← Workflow Library';head.appendChild(back);}
       if(head&&!head.querySelector('[data-workflow-source-link]')){const link=document.createElement('a');link.className='btn';link.dataset.workflowSourceLink='1';link.href=REPO_URL+'/blob/main/templates/'+encodeURIComponent(name)+'.json';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Original GitHub source';head.appendChild(link);}
