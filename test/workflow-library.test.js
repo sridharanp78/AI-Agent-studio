@@ -48,7 +48,7 @@ test("ComfyUI import uses the safe storage helper and keeps a session draft when
   assert.match(library, /This draft is open in the current session, but browser storage is full/);
 });
 
-test("Agent Builder exposes an active workflow id setter for imports", () => {
-  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+test("Agent Builder exposes an active workflow id setter for imports", async () => {
+  const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
   assert.match(app, /window\.__setActiveWorkflowId=function\(id\)\{activeWorkflowId=String\(id\|\|'default'\)\}/);
 });
