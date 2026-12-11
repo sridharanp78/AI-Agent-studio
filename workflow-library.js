@@ -155,7 +155,7 @@
     const nav=e.target.closest('.nav button[data-page="workflows"]');
     if(nav){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
     const back=e.target.closest('[data-workflow-library-back]');
-    if(back){e.preventDefault();e.stopImmediatePropagation();window.workflowLibraryMode=true;window.render('workflows');initialize();return;}
+    if(back){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
     const create=e.target.closest('[data-workflow-library-new]');
     if(create){e.preventDefault();window.workflowLibraryMode=false;window.render('workflows');const b=document.querySelector('#view [data-action="new-workflow"]');if(b)b.click();return;}
     const imp=e.target.closest('[data-workflow-import]');if(imp){e.preventDefault();importTemplate(imp.getAttribute('data-workflow-import'));return;}
