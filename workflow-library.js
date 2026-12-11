@@ -105,25 +105,50 @@
     const subs=source.definitions&&Array.isArray(source.definitions.subgraphs)?source.definitions.subgraphs:[];
     if(subs.length){const sub=subs.find(x=>x&&Array.isArray(x.nodes)&&x.nodes.length);if(sub&&(!nodes.length||(nodes.length===1&&String(nodes[0].type||'').includes('-')))){nodes=sub.nodes;links=Array.isArray(sub.links)?sub.links:links;}}
     const ids=new Set(nodes.map((n,i)=>String(n.id==null?i+1:n.id)));
-    const xs=nodes.map(n=>Array.isArray(n.pos)?Number(n.pos[0])||0:0),ys=nodes.map(n=>Array.isArray(n.pos)?Number(n.pos[1])||0:0);
-    const minX=Math.min.apply(null,xs.concat([0])),minY=Math.min.apply(null,ys.concat([0]));
-    const maxX=Math.max.apply(null,xs.concat([0])),maxY=Math.max.apply(null,ys.concat([0]));
-    const scale=Math.min(1,1500/Math.max(1,maxX-minX+260),1100/Math.max(1,maxY-minY+110));
+    const normalizedLinks=[];
+    const edgeKeys=new Set();
+    links.forEach(link=>{
+      let from,to;
+      if(Array.isArray(link)){from=link[1];to=link[3];}
+      else if(link&&typeof link==='object'){from=link.origin_id!=null?link.origin_id:(link.from!=null?link.from:link.source);to=link.target_id!=null?link.target_id:(link.to!=null?link.to:link.target);}
+      if(from==null||to==null||String(from)===String(to)||!ids.has(String(from))||!ids.has(String(to)))return;
+      const key=String(from)+'>'+String(to);if(edgeKeys.has(key))return;edgeKeys.add(key);
+      normalizedLinks.push({from:String(from),to:String(to)});
+    });
+    const outgoing=new Map(),indegree=new Map();
+    nodes.forEach((n,i)=>{const id=String(n.id==null?i+1:n.id);outgoing.set(id,[]);indegree.set(id,0);});
+    normalizedLinks.forEach(e=>{outgoing.get(e.from).push(e.to);indegree.set(e.to,(indegree.get(e.to)||0)+1);});
+    const depth=new Map(),queue=[];
+    indegree.forEach((degree,id)=>{if(degree===0){queue.push(id);depth.set(id,0);}});
+    for(let q=0;q<queue.length;q++){
+      const id=queue[q],nextDepth=(depth.get(id)||0)+1;
+      (outgoing.get(id)||[]).forEach(target=>{
+        depth.set(target,Math.max(depth.get(target)||0,nextDepth));
+        indegree.set(target,indegree.get(target)-1);
+        if(indegree.get(target)===0)queue.push(target);
+      });
+    }
+    nodes.forEach((n,i)=>{const id=String(n.id==null?i+1:n.id);if(!depth.has(id))depth.set(id,Math.floor(i/5));});
+    const columns=new Map();
+    nodes.forEach((n,i)=>{
+      const id=String(n.id==null?i+1:n.id),col=depth.get(id)||0;
+      if(!columns.has(col))columns.set(col,[]);
+      columns.get(col).push({node:n,index:i,id});
+    });
+    const rawPositions=new Map();
+    columns.forEach((items,col)=>items.forEach((item,row)=>rawPositions.set(item.id,{x:40+col*310,y:40+row*170})));
+    const maxX=Math.max(1,...Array.from(rawPositions.values()).map(p=>p.x));
+    const maxY=Math.max(1,...Array.from(rawPositions.values()).map(p=>p.y));
+    const scale=Math.min(1,1450/(maxX+250),1000/(maxY+130));
     const converted=nodes.map((n,i)=>{
       const id=String(n.id==null?i+1:n.id),type=String(n.type||n.title||'ComfyUI node');
       const title=String(n.title||(n.properties&&(n.properties['Node name for S&R']||n.properties.nodeName))||type);
       const inputs=(Array.isArray(n.inputs)?n.inputs:[]).map(v=>v&&(v.label||v.name)).filter(Boolean).slice(0,5);
-      const detail='Imported ComfyUI step · '+type+(inputs.length?' · Inputs: '+inputs.join(', '):'')+' · map to a supported agent or tool';
-      const x=Array.isArray(n.pos)?Number(n.pos[0])||0:i*220,y=Array.isArray(n.pos)?Number(n.pos[1])||0:0;
-      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+(x-minX)*scale)+'px',top:Math.round(28+(y-minY)*scale)+'px'};
+      const detail='Imported ComfyUI step · '+type+(inputs.length?' · Inputs: '+inputs.join(', '):'')+' · review and map to a supported agent or tool before execution';
+      const p=rawPositions.get(id)||{x:40+(i%5)*310,y:40+Math.floor(i/5)*170};
+      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x*scale)+'px',top:Math.round(28+p.y*scale)+'px'};
     });
-    const edges=[];
-    links.forEach(link=>{
-      let from,to;if(Array.isArray(link)){from=link[1];to=link[3];}
-      else if(link&&typeof link==='object'){from=link.origin_id!=null?link.origin_id:(link.from!=null?link.from:link.source);to=link.target_id!=null?link.target_id:(link.to!=null?link.to:link.target);}
-      if(from==null||to==null)return;
-      if(ids.has(String(from))&&ids.has(String(to)))edges.push({from:'comfy-'+String(from),to:'comfy-'+String(to)});
-    });
+    const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to}));
     return {nodes:converted,links:edges};
   }
   async function importTemplate(name){
