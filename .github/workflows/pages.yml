@@ -3,6 +3,8 @@ name: Publish frontend preview to GitHub Pages
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -24,14 +26,29 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Validate frontend scripts
+        run: |
+          node --check scripts/build-pages.mjs
+          node --check pages-demo-api.js
       - name: Build static frontend
         run: node scripts/build-pages.mjs
+      - name: Verify static artifact excludes server and auth sources
+        run: |
+          test -f dist/index.html
+          test -f dist/pages-demo-api.js
+          test -f dist/public/brand/ai-agent-studio-mark.webp
+          test ! -e dist/server.js
+          test ! -e dist/workspace-auth-ui.js
+          grep -q 'pages-demo-api.js' dist/index.html
+          ! grep -q 'workspace-auth-ui.js' dist/index.html
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: \${{ steps.deployment.outputs.page_url }}
