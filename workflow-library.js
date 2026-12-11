@@ -137,16 +137,15 @@
     });
     const rawPositions=new Map();
     columns.forEach((items,col)=>items.forEach((item,row)=>rawPositions.set(item.id,{x:40+col*310,y:40+row*170})));
-    const maxX=Math.max(1,...Array.from(rawPositions.values()).map(p=>p.x));
-    const maxY=Math.max(1,...Array.from(rawPositions.values()).map(p=>p.y));
-    const scale=Math.min(1,1450/(maxX+250),1000/(maxY+130));
+    // Preserve the full grid spacing at every graph size. Fit view handles large
+    // canvases; compressing positions without scaling node dimensions overlaps cards.
     const converted=nodes.map((n,i)=>{
       const id=String(n.id==null?i+1:n.id),type=String(n.type||n.title||'ComfyUI node');
       const title=String(n.title||(n.properties&&(n.properties['Node name for S&R']||n.properties.nodeName))||type);
       const inputs=(Array.isArray(n.inputs)?n.inputs:[]).map(v=>v&&(v.label||v.name)).filter(Boolean).slice(0,5);
       const detail='Imported ComfyUI step · '+type+(inputs.length?' · Inputs: '+inputs.join(', '):'')+' · review and map to a supported agent or tool before execution';
       const p=rawPositions.get(id)||{x:40+(i%5)*310,y:40+Math.floor(i/5)*170};
-      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x*scale)+'px',top:Math.round(28+p.y*scale)+'px'};
+      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x)+'px',top:Math.round(28+p.y)+'px'};
     });
     const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to}));
     return {nodes:converted,links:edges};
