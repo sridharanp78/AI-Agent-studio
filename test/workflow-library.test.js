@@ -61,6 +61,12 @@ test("catalog cards use distinct category marks and show graph counts when sourc
   assert.doesNotMatch(library, /src=\x27\x22\+LOGO_URL/);
 });
 
+test("large imported graphs preserve node spacing instead of compressing cards into overlaps", () => {
+  assert.match(library, /columns\.forEach\(\(items,col\)=>items\.forEach\(\(item,row\)=>rawPositions\.set\(item\.id,\{x:40\+col\*310,y:40\+row\*170\}\)\)\)/);
+  assert.match(library, /left:Math\.round\(28\+p\.x\)\+'px',top:Math\.round\(28\+p\.y\)\+'px'/);
+  assert.doesNotMatch(library, /const scale=Math\.min\(1,1450\/\(maxX\+250\),1000\/\(maxY\+130\)\)/);
+});
+
 test("imported graphs are arranged by dependency layers and duplicate or self links are removed", () => {
   assert.match(library, /const normalizedLinks=\[\]/);
   assert.match(library, /const outgoing=new Map\(\),indegree=new Map\(\)/);
