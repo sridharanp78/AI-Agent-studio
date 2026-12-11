@@ -15,12 +15,12 @@ test("Workflow navigation opens a project-card library by default", () => {
 test("library includes only templates explicitly marked open source", () => {
   assert.match(library, /t\.openSource===true/);
   assert.match(library, /Comfy-Org\/workflow_templates/);
-  assert.match(library, /MIT license/);
+  assert.match(library, /Open-source template/);
 });
 
 test("library cards show project metadata and import/share actions without graph previews", () => {
   assert.match(library, /data-workflow-share=/);
-  assert.match(library, /Import to Agent Builder/);
+  assert.match(library, /Import workflow/);
   assert.match(library, /Agents/);
   assert.match(library, /ComfyUI JSON/);
   assert.doesNotMatch(library, /blueprintGraphMarkup|storeMiniWorkflow/);
@@ -51,4 +51,12 @@ test("ComfyUI import uses the safe storage helper and keeps a session draft when
 test("Agent Builder exposes an active workflow id setter for imports", async () => {
   const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
   assert.match(app, /window\.__setActiveWorkflowId=function\(id\)\{activeWorkflowId=String\(id\|\|'default'\)\}/);
+});
+
+test("catalog cards use distinct category marks and show graph counts when source metadata provides them", () => {
+  assert.match(library, /workflow-project-mark/);
+  assert.match(library, /const palette=\[/);
+  assert.match(library, /const nodeCount=Number\(x\.nodeCount\|\|x\.nodes\|\|0\)/);
+  assert.match(library, /connections/);
+  assert.doesNotMatch(library, /src=\x27\x22\+LOGO_URL/);
 });
