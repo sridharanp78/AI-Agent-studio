@@ -153,7 +153,7 @@
   }
   document.addEventListener('click',function(e){
     const nav=e.target.closest('.nav button[data-page="workflows"]');
-    if(nav){e.preventDefault();e.stopImmediatePropagation();window.workflowLibraryMode=true;window.render('workflows');initialize();return;}
+    if(nav){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
     const back=e.target.closest('[data-workflow-library-back]');
     if(back){e.preventDefault();e.stopImmediatePropagation();window.workflowLibraryMode=true;window.render('workflows');initialize();return;}
     const create=e.target.closest('[data-workflow-library-new]');
@@ -168,5 +168,7 @@
     window.workflowLibraryPage=libraryPage;
     window.workflows=function(){return window.workflowLibraryMode===false?original():libraryPage();};
   }
-  if(location.hash==='#workflows'&&typeof window.render==='function'){window.workflowLibraryMode=true;window.render('workflows');initialize();}
+  const baseRender=window.render;
+  if(typeof baseRender==='function')window.render=function(page){if(page==='workflows'&&!window.__workflowLibraryOpening)window.workflowLibraryMode=false;return baseRender.apply(this,arguments);};
+  if(location.hash==='#workflows'&&typeof window.render==='function'){window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();}
 })();
