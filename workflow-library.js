@@ -24,11 +24,11 @@
     ".workflow-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}"+
     ".workflow-project-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid #e4e7ef;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(30,40,70,.035);transition:border-color .15s,box-shadow .15s}"+
     ".workflow-project-card:hover{border-color:#b9aaf5;box-shadow:0 9px 24px rgba(91,68,190,.09)}"+
-    ".workflow-project-top{display:flex;align-items:center;gap:11px;margin-bottom:13px}.workflow-project-logo{width:42px;height:42px;flex:none;border:1px solid #e5e8ef;border-radius:11px;background:#fff;object-fit:contain;padding:3px}"+
+    ".workflow-project-top{display:flex;align-items:center;gap:11px;margin-bottom:13px}.workflow-project-logo{width:42px;height:42px;flex:none;border:1px solid #e5e8ef;border-radius:11px;background:#fff;object-fit:contain;padding:3px}.workflow-project-mark{display:grid;place-items:center;padding:0;color:var(--project-brand);font-size:12px;font-weight:850;letter-spacing:-.4px;background:color-mix(in srgb,var(--project-brand) 10%,white);border-color:color-mix(in srgb,var(--project-brand) 24%,white)}"+
     ".workflow-project-source{font-size:11px;color:#737d91;line-height:1.4}.workflow-project-source b{display:block;color:#424b60;font-size:12px;font-weight:650}"+
     ".workflow-project-title{font-size:16px;line-height:1.35;color:#252b3a;margin:0 0 7px;overflow-wrap:anywhere}.workflow-project-desc{font-size:12px;line-height:1.55;color:#667085;margin:0 0 14px;min-height:56px}"+
     ".workflow-project-tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.workflow-project-tag{font-size:10px;padding:4px 7px;border-radius:20px;background:#f2efff;color:#6248cb;border:1px solid #e5dfff}"+
-    ".workflow-project-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:11px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}"+
+    ".workflow-project-graph-meta{display:flex;gap:7px;flex-wrap:wrap;margin:-3px 0 11px;padding:8px 9px;border:1px solid #e8ebf3;border-radius:8px;background:#fafbfe}.workflow-project-graph-meta span{font-size:10px;color:#6f7b90}.workflow-project-graph-meta b{color:#38445a;font-size:11px;margin-right:3px}.workflow-project-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:11px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}"+
     ".workflow-project-meta span{font-size:10px;color:#81899a;display:block;margin-bottom:3px}.workflow-project-meta b{font-size:11px;color:#394256;font-weight:650;overflow-wrap:anywhere}"+
     ".workflow-project-actions{display:flex;gap:8px;margin-top:13px}.workflow-project-actions button{min-height:37px;border:1px solid #dfe3ec;border-radius:9px;padding:7px 11px;background:#fff;color:#4b5568;font-size:12px;font-weight:650;cursor:pointer}"+
     ".workflow-project-actions button:hover{border-color:#b9aaf5;background:#f7f5ff;color:#6248cb}.workflow-project-actions .workflow-import{flex:1;background:#684fd0;border-color:#684fd0;color:#fff}.workflow-project-actions .workflow-import:hover{background:#5940bd;border-color:#5940bd;color:#fff}"+
@@ -63,11 +63,19 @@
     const tags=(x.tags||[]).slice(0,3).map(t=>'<span class="workflow-project-tag">'+esc(t)+'</span>').join('');
     const models=(x.models||[]).slice(0,2).join(', ')||'Not specified';
     const usage=x.usage?count(x.usage)+' uses':'Community template';
-    return '<article class="workflow-project-card"><div class="workflow-project-top"><img class="workflow-project-logo" src="'+LOGO_URL+'" alt="Comfy-Org logo" loading="lazy"><div class="workflow-project-source"><b>'+esc(x.project)+'</b>GitHub · MIT license</div></div>'+
+    const category=String(x.category||'Workflow');
+    const initials=category.split(/\\s+/).filter(Boolean).slice(0,2).map(v=>v.charAt(0).toUpperCase()).join('')||'WF';
+    const palette=['#6654c8','#287e91','#a35c36','#397b59','#9a4f79','#496eaa'];
+    let hash=0;for(let i=0;i<category.length;i++)hash=(hash*31+category.charCodeAt(i))>>>0;
+    const brand=palette[hash%palette.length];
+    const nodeCount=Number(x.nodeCount||x.nodes||0),linkCount=Number(x.linkCount||x.links||0);
+    const graphMeta=(nodeCount?'<span><b>'+count(nodeCount)+'</b> nodes</span>':'')+(linkCount?'<span><b>'+count(linkCount)+'</b> connections</span>':'');
+    return '<article class="workflow-project-card" data-workflow-card="'+esc(x.name)+'"><div class="workflow-project-top"><div class="workflow-project-logo workflow-project-mark" style="--project-brand:'+brand+'" aria-hidden="true">'+esc(initials)+'</div><div class="workflow-project-source"><b>'+esc(x.project)+'</b>GitHub · Open-source template</div></div>'+
     '<h2 class="workflow-project-title">'+esc(x.title||x.name)+'</h2><p class="workflow-project-desc">'+esc(x.description||'Open-source workflow template from Comfy-Org.')+'</p>'+
-    '<div class="workflow-project-tags"><span class="workflow-project-tag">'+esc(x.category)+'</span>'+tags+'</div>'+
+    '<div class="workflow-project-tags"><span class="workflow-project-tag">'+esc(category)+'</span>'+tags+'</div>'+
+    (graphMeta?'<div class="workflow-project-graph-meta">'+graphMeta+'</div>':'')+
     '<div class="workflow-project-meta"><div><span>Agents</span><b>0 · add in Agent Builder</b></div><div><span>Workflow format</span><b>ComfyUI JSON</b></div><div><span>Models</span><b>'+esc(models)+'</b></div><div><span>Community usage</span><b>'+esc(usage)+'</b></div><div><span>Published</span><b>'+esc(x.date||'Not listed')+'</b></div><div><span>Source status</span><b>Open source</b></div></div>'+
-    '<div class="workflow-project-actions"><button type="button" data-workflow-share="'+esc(x.name)+'">↗ Share</button><button type="button" class="workflow-import" data-workflow-import="'+esc(x.name)+'">Import to Agent Builder</button></div></article>';
+    '<div class="workflow-project-actions"><button type="button" data-workflow-share="'+esc(x.name)+'">↗ Share source</button><button type="button" class="workflow-import" data-workflow-import="'+esc(x.name)+'">Import workflow</button></div></article>';
   }
   function renderCards(){
     const grid=document.getElementById('workflowLibraryGrid'),countEl=document.getElementById('workflowLibraryCount'),pager=document.getElementById('workflowLibraryPagination');
