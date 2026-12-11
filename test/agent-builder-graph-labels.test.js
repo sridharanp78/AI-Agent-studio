@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 
 test("workflow workspace uses the short Agent Builder title", () => {
-  assert.match(app, /function workflows\(\)[\s\S]*?return head\('Agent Builder Graph'/);
+  assert.match(app, /function workflows\(\)[\s\S]*?return head\('Agent Builder'/);
 });
 
 test("workflow graph panel has a separate Workflow section heading", () => {
