@@ -210,7 +210,7 @@
       }).join('');
       const cards=graph.nodes.map(n=>{
         const p=positions.get(n.id),shape=n.shape||'standard',height=shape==='socket'?164:shape==='trigger'?164:Math.max(86,nodeHeights.get(n.id)),title=String(n.title||n.nodeType).slice(0,42),type=String(n.nodeType).slice(0,46);
-        const tint=['#6755c8','#277e8d','#b06b39','#438264','#9a557d','#4c70a7'];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))>>>0;const accent=tint[hash%tint.length];
+        const tint=['#6755c8','#277e8d','#b06b39','#438264','#9a557d','#4c70a7'];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))>>>0;const accent=tint[hash%tint.length],iconName=/memory/i.test(type+' '+title)?'database':/tool|mcp/i.test(type+' '+title)?'brain':/model|llm|openai|anthropic/i.test(type+' '+title)?'workflow':/agent/i.test(type+' '+title)?'bot':/trigger|webhook|schedule|chat message/i.test(type+' '+title)?'messages-square':'workflow';
         const inputRows=n.inputs.map((port,i)=>'<circle cx="0" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="#748097" stroke-width="1.5"/><text x="11" y="'+(header+i*row+14)+'" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
         const outputRows=n.outputs.map((port,i)=>'<circle cx="'+n.w+'" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="'+accent+'" stroke-width="1.5"/><text x="'+(n.w-10)+'" y="'+(header+i*row+14)+'" text-anchor="end" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
         let body='';
