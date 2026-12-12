@@ -142,10 +142,10 @@ test("incremental connector geometry matches the full renderer for AI and standa
   assert.ok(updater.includes("direction=end.x>=start.x?1:-1,bend=Math.max(34,Math.min(120,Math.abs(end.x-start.x)*.48)),d=type?"));
   assert.match(renderer, /start\.y\+48\)/);
   assert.match(updater, /start\.y\+48\)/);
-  assert.match(renderer, /Number\\.isInteger\\(link\\.outputIndex\\)\\?fm\\.outputsByIndex\\.get\\(link\\.outputIndex\\):null/);
-  assert.match(updater, /Number\\.isInteger\\(link\\.outputIndex\\)\\?from\\.outputsByIndex\\.get\\(link\\.outputIndex\\):null/);
-  assert.match(renderer, /Number\\.isInteger\\(link\\.inputIndex\\)\\?tm\\.inputsByIndex\\.get\\(link\\.inputIndex\\):null/);
-  assert.match(updater, /Number\\.isInteger\\(link\\.inputIndex\\)\\?to\\.inputsByIndex\\.get\\(link\\.inputIndex\\):null/);
+  assert.match(renderer, /Number\.isInteger\(link\.outputIndex\)\?fm\.outputsByIndex\.get\(link\.outputIndex\):null/);
+  assert.match(updater, /Number\.isInteger\(link\.outputIndex\)\?from\.outputsByIndex\.get\(link\.outputIndex\):null/);
+  assert.match(renderer, /Number\.isInteger\(link\.inputIndex\)\?tm\.inputsByIndex\.get\(link\.inputIndex\):null/);
+  assert.match(updater, /Number\.isInteger\(link\.inputIndex\)\?to\.inputsByIndex\.get\(link\.inputIndex\):null/);
 });
 
 test("incremental branch labels preserve the full renderer's segment placement", () => {
