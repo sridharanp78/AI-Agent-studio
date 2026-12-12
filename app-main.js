@@ -428,8 +428,8 @@ function workflowNodeImageElement(label){
  const spec=workflowNodeImageSpec(label),img=document.createElement('img');
  img.alt=String(label||'Workflow node')+' logo';
  img.loading='lazy';img.decoding='async';img.draggable=false;
- img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%23dbe4f0';
- img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%23dbe4f0'};
+ img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%235a6680';
+ img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%235a6680'};
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
