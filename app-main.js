@@ -465,6 +465,7 @@ function applyRealWorkflowNodeImages(root=document){
   mark.replaceChildren(workflowNodeImageElement(label));
   mark.dataset.workflowImageReady='1';
  });
+ all('.agent-detail-step').forEach(node=>{const label=node.textContent.toLowerCase();node.dataset.nodeShape=/agent/.test(label)?'agent':/trigger|webhook|schedule|chat message/.test(label)?'trigger':/model|memory|tool|mcp|embedding|vector/.test(label)?'socket':'standard';});
  all('.template-flow-node,.store-mini-node').forEach(node=>{const label=[node.querySelector('b')?.textContent,node.querySelector('.template-flow-node-kind')?.textContent,node.className].filter(Boolean).join(' ').toLowerCase();node.dataset.nodeShape=/agent/.test(label)?'agent':/trigger|webhook|schedule|chat message/.test(label)?'trigger':/model|memory|tool|mcp|embedding|vector/.test(label)?'socket':'standard';});
  all('.template-flow-node-icon:not([data-workflow-image-ready])').forEach(mark=>{
   if(mark.querySelector('img')){mark.dataset.workflowImageReady='1';return;}
