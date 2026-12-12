@@ -271,6 +271,11 @@ test("named workflow save first synchronizes the current canvas before copying t
   assert.match(save, /data=window\.__activeWorkflowData/);
 });
 
+test("MCP tool arguments must be a JSON object rather than a scalar or array", () => {
+  assert.match(app, /const parsedArgs=JSON\.parse\(args\.value\);if\(!parsedArgs\|\|typeof parsedArgs!=='object'\|\|Array\.isArray\(parsedArgs\)\)throw new Error\('MCP arguments must be a JSON object'\)/);
+  assert.match(app, /MCP arguments must be a valid JSON object/);
+});
+
 test("node operation required fields reject whitespace-only strings but allow numeric zero", () => {
   assert.match(app, /const missing=required\.filter\(key=>parsedParameters\[key\]===undefined\|\|parsedParameters\[key\]===null\|\|\(typeof parsedParameters\[key\]==='string'&&!parsedParameters\[key\]\.trim\(\)\)\)/);
 });
