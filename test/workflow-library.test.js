@@ -166,6 +166,19 @@ test("imported ComfyUI nodes rebuild indexed input and output ports from retaine
   });
 });
 
+test("Agent Builder creates and removes workflow edges with the selected input and output indexes", () => {
+  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+  return app.then(source => {
+    assert.match(source, /function chooseWorkflowNode\(n,targetConnectionType='',targetInputIndex=null\)/);
+    assert.match(source, /connectOutputIndex=index;connectInputIndex=null/);
+    assert.match(source, /chooseWorkflowNode\(n,'',index\)/);
+    assert.match(source, /\?\{outputIndex:connectOutputIndex\}:\{\}/);
+    assert.match(source, /\?\{inputIndex:targetInputIndex\}:\{\}/);
+    assert.match(source, /Number\(item\.outputIndex\?\?0\)===Number\(link\.outputIndex\?\?0\)/);
+    assert.match(source, /Number\(item\.inputIndex\?\?0\)===Number\(link\.inputIndex\?\?0\)/);
+  });
+});
+
 test("ComfyUI imports retain each original source node payload for later editing and execution mapping", () => {
   const start = library.indexOf("function graphFrom(source)");
   const end = library.indexOf("function previewGraphFrom(source)", start);
