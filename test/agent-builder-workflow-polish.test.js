@@ -260,3 +260,11 @@ test("named workflow save first synchronizes the current canvas before copying t
   assert.match(save, /^function saveNamedWorkflow\(\)\{persistWorkflow\(\);/);
   assert.match(save, /data=window\.__activeWorkflowData/);
 });
+
+test("saving Oracle node settings synchronizes edited input mappings into source metadata", () => {
+  assert.match(app, /oracleMetadata\\.inputs=parsedParameters/);
+  assert.match(app, /businessObjectCode:document\\.getElementById\\('appNodeResource'\\)/);
+  assert.match(app, /functionName:document\\.getElementById\\('appNodeOperation'\\)/);
+  assert.match(app, /workflowCode:document\\.getElementById\\('appNodeResource'\\)/);
+  assert.match(app, /Oracle source metadata could not be updated/);
+});
