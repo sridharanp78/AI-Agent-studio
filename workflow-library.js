@@ -31,7 +31,7 @@
     ".workflow-project-graph-meta{display:flex;gap:7px;flex-wrap:wrap;margin:-3px 0 11px;padding:8px 9px;border:1px solid #e8ebf3;border-radius:8px;background:#fafbfe}.workflow-project-graph-meta span{font-size:10px;color:#6f7b90}.workflow-project-graph-meta b{color:#38445a;font-size:11px;margin-right:3px}.workflow-project-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:11px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}"+
     ".workflow-project-meta span{font-size:10px;color:#81899a;display:block;margin-bottom:3px}.workflow-project-meta b{font-size:11px;color:#394256;font-weight:650;overflow-wrap:anywhere}"+
     ".workflow-project-actions{display:flex;gap:8px;margin-top:13px}.workflow-project-actions button{min-height:37px;border:1px solid #dfe3ec;border-radius:9px;padding:7px 11px;background:#fff;color:#4b5568;font-size:12px;font-weight:650;cursor:pointer}"+
-    ".workflow-project-actions button:hover{border-color:#b9aaf5;background:#f7f5ff;color:#6248cb}.workflow-project-actions .workflow-import{flex:1;background:#684fd0;border-color:#684fd0;color:#fff}.workflow-project-actions .workflow-import:hover{background:#5940bd;border-color:#5940bd;color:#fff}"+" .workflow-project-actions .workflow-preview{background:#fafbff;color:#5145a5;border-color:#dcd8f4}.workflow-preview-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:rgba(22,27,42,.58)}.workflow-preview-dialog{width:min(980px,96vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #e0e4ed;border-radius:16px;background:#fff;box-shadow:0 24px 80px rgba(15,20,40,.25)}.workflow-preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:17px 20px;border-bottom:1px solid #e9ecf2}.workflow-preview-head h2{margin:0 0 5px;color:#252b3a;font-size:18px}.workflow-preview-head p{margin:0;color:#697386;font-size:12px}.workflow-preview-close{border:1px solid #dfe3ec;border-radius:8px;background:#fff;color:#4b5568;padding:7px 11px;cursor:pointer}.workflow-preview-canvas{min-height:280px;max-height:65vh;overflow:auto;padding:14px;background-color:#f8f9fc;background-image:radial-gradient(#d8dce7 1px,transparent 1px);background-size:18px 18px}.workflow-preview-canvas svg{display:block;width:auto;max-width:none;height:auto;min-height:260px}.workflow-preview-foot{padding:11px 18px;border-top:1px solid #e9ecf2;color:#697386;font-size:11px;line-height:1.5}"+
+    ".workflow-project-actions button:hover{border-color:#b9aaf5;background:#f7f5ff;color:#6248cb}.workflow-project-actions .workflow-import{flex:1;background:#684fd0;border-color:#684fd0;color:#fff}.workflow-project-actions .workflow-import:hover{background:#5940bd;border-color:#5940bd;color:#fff}"+
     ".workflow-library-pagination{display:flex;justify-content:center;align-items:center;gap:10px;padding:4px 0 18px}.workflow-library-pagination button{border:1px solid #dfe3ec;background:#fff;border-radius:8px;padding:8px 12px;color:#4b5568;cursor:pointer}.workflow-library-pagination button:disabled{opacity:.4;cursor:not-allowed}.workflow-library-pagination span{font-size:12px;color:#697386}"+
     ".workflow-library-note{padding:12px 14px;border:1px solid #e5e0f7;border-radius:11px;background:#faf9ff;color:#5e5874;font-size:12px;line-height:1.55}.workflow-library-empty{padding:32px 18px;text-align:center;border:1px dashed #d9deea;border-radius:13px;background:#fff;color:#697386}.workflow-import-status{font-size:12px;color:#6248cb;margin-top:8px;min-height:18px}"+
     "@media(max-width:1050px){.workflow-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.workflow-library-grid{grid-template-columns:1fr}.workflow-library-head h1{font-size:23px}.workflow-project-desc{min-height:0}.workflow-library-controls{align-items:stretch}.workflow-library-count{width:100%;margin-left:0}}";
@@ -41,8 +41,7 @@
     addStyles();
     return '<section class="workflow-library" aria-label="Open-source workflow library">'+
     '<div class="workflow-library-head"><div><div class="section-kicker">OPEN-SOURCE COLLECTION</div><h1>Workflow Library</h1><p>Discover reusable workflows from public GitHub projects. Import a copy into Agent Builder to adapt the steps, add agents and tools, and manage your own version.</p></div><button class="btn primary" type="button" data-workflow-library-new>＋ New workflow</button></div>'+
-    '<div class="workflow-library-note">Library cards include a read-only source graph preview. Imports are saved as your own editable drafts; ComfyUI-specific model and node steps may need to be mapped to supported agents, tools, and credentials before execution.</div>'+
-    '<div class="workflow-library-controls"><input id="workflowLibrarySearch" type="search" placeholder="Search workflows, models, tags or descriptions…" aria-label="Search open-source workflows"><select id="workflowLibraryCategory" aria-label="Filter by category"><option>All categories</option></select><span class="workflow-library-count" id="workflowLibraryCount">Loading open-source templates…</span></div>'+
+        '<div class="workflow-library-controls"><input id="workflowLibrarySearch" type="search" placeholder="Search workflows, models, tags or descriptions…" aria-label="Search open-source workflows"><select id="workflowLibraryCategory" aria-label="Filter by category"><option>All categories</option></select><span class="workflow-library-count" id="workflowLibraryCount">Loading open-source templates…</span></div>'+
     '<div class="workflow-library-grid" id="workflowLibraryGrid"><div class="workflow-library-empty">Loading open-source GitHub workflows…</div></div><div class="workflow-library-pagination" id="workflowLibraryPagination"></div><div class="workflow-import-status" id="workflowLibraryStatus" role="status" aria-live="polite"></div></section>';
   }
   async function loadIndex(){
@@ -75,7 +74,7 @@
     '<div class="workflow-project-tags"><span class="workflow-project-tag">'+esc(category)+'</span>'+tags+'</div>'+
     (graphMeta?'<div class="workflow-project-graph-meta">'+graphMeta+'</div>':'')+
     '<div class="workflow-project-meta"><div><span>Agents</span><b>0 · add in Agent Builder</b></div><div><span>Workflow format</span><b>ComfyUI JSON</b></div><div><span>Models</span><b>'+esc(models)+'</b></div><div><span>Community usage</span><b>'+esc(usage)+'</b></div><div><span>Published</span><b>'+esc(x.date||'Not listed')+'</b></div><div><span>Source status</span><b>Open source</b></div></div>'+
-    '<div class="workflow-project-actions"><button type="button" class="workflow-preview" data-workflow-preview="'+esc(x.name)+'">Preview</button><button type="button" data-workflow-share="'+esc(x.name)+'">↗ Share source</button><button type="button" class="workflow-import" data-workflow-import="'+esc(x.name)+'">Import workflow</button></div></article>';
+    '<div class="workflow-project-actions"><button type="button" data-workflow-share="'+esc(x.name)+'">↗ Share source</button><button type="button" class="workflow-import" data-workflow-import="'+esc(x.name)+'">Import workflow</button></div></article>';
   }
   function renderCards(){
     const grid=document.getElementById('workflowLibraryGrid'),countEl=document.getElementById('workflowLibraryCount'),pager=document.getElementById('workflowLibraryPagination');
@@ -150,42 +149,6 @@
     const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to}));
     return {nodes:converted,links:edges};
   }
-  async function previewTemplate(name){
-    const meta=state.all.find(x=>x.name===name);
-    if(!meta)return;
-    const old=document.getElementById('workflowPreviewOverlay');if(old)old.remove();
-    const overlay=document.createElement('div');overlay.id='workflowPreviewOverlay';overlay.className='workflow-preview-overlay';
-    overlay.innerHTML='<section class="workflow-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="workflowPreviewTitle"><header class="workflow-preview-head"><div><h2 id="workflowPreviewTitle"></h2><p>Read-only source graph preview · '+esc(meta.category||'Workflow')+'</p></div><button type="button" class="workflow-preview-close" data-workflow-preview-close aria-label="Close preview">Close ×</button></header><div class="workflow-preview-canvas" id="workflowPreviewCanvas" role="img" aria-label="Workflow node and connection diagram"><div class="workflow-library-empty">Loading original workflow graph…</div></div><footer class="workflow-preview-foot">Preview is generated from the public source JSON. Imported ComfyUI steps are editable drafts, but may need mapping to supported agents, tools, and credentials before execution.</footer></section>';
-    document.body.appendChild(overlay);
-    overlay.querySelector('#workflowPreviewTitle').textContent=meta.title||meta.name;
-    const close=()=>overlay.remove();
-    overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-workflow-preview-close]'))close();});
-    const onKey=e=>{if(e.key==='Escape'&&document.getElementById('workflowPreviewOverlay')){close();document.removeEventListener('keydown',onKey);}};
-    document.addEventListener('keydown',onKey);
-    try{
-      const response=await fetch(BASE+'templates/'+encodeURIComponent(name)+'.json',{cache:'no-cache'});
-      if(!response.ok)throw new Error('GitHub returned HTTP '+response.status);
-      const source=await response.json(),graph=graphFrom(source),canvas=overlay.querySelector('#workflowPreviewCanvas');
-      if(!graph.nodes.length)throw new Error('This template does not contain a node graph to preview.');
-      const width=190,height=62,pad=34;
-      const positions=new Map(graph.nodes.map(n=>[n.id,{x:parseFloat(n.left)||0,y:parseFloat(n.top)||0}]));
-      const maxX=Math.max(...graph.nodes.map(n=>(parseFloat(n.left)||0)+width))+pad;
-      const maxY=Math.max(...graph.nodes.map(n=>(parseFloat(n.top)||0)+height))+pad;
-      const paths=graph.links.map(edge=>{
-        const a=positions.get(edge.from),b=positions.get(edge.to);if(!a||!b)return '';
-        const x1=a.x+width,y1=a.y+height/2,x2=b.x,y2=b.y+height/2,curve=Math.max(35,Math.abs(x2-x1)*.42);
-        return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="#8b7bd4" stroke-width="2.5" stroke-linecap="round" marker-end="url(#workflowPreviewArrow)"/>';
-      }).join('');
-      const cards=graph.nodes.map(n=>{
-        const p=positions.get(n.id),label=String(n.title||n.id).slice(0,27);
-        return '<g transform="translate('+p.x+' '+p.y+')"><rect width="'+width+'" height="'+height+'" rx="9" fill="#fff" stroke="#cfd4e2" stroke-width="1.4"/><rect width="5" height="'+height+'" rx="3" fill="#7660cf"/><text x="17" y="25" fill="#30384a" font-size="12" font-weight="650">'+esc(label)+'</text><text x="17" y="44" fill="#7b8497" font-size="9">'+esc('ComfyUI · '+n.id).slice(0,44)+'</text></g>';
-      }).join('');
-      canvas.innerHTML='<svg width="'+maxX+'" height="'+maxY+'" viewBox="0 0 '+maxX+' '+maxY+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><marker id="workflowPreviewArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b7bd4"/></marker></defs>'+paths+cards+'</svg>';
-      const foot=overlay.querySelector('.workflow-preview-foot');foot.textContent=graph.nodes.length+' nodes · '+graph.links.length+' connections. Read-only preview from the original source; imported ComfyUI steps may need mapping to supported agents, tools, and credentials before execution.';
-    }catch(error){
-      const canvas=overlay.querySelector('#workflowPreviewCanvas');if(canvas)canvas.innerHTML='<div class="workflow-library-empty">'+esc('Could not preview this workflow: '+error.message)+'</div>';
-    }
-  }
   async function importTemplate(name){
     const status=document.getElementById('workflowLibraryStatus');
     const button=Array.from(document.querySelectorAll('[data-workflow-import]')).find(b=>b.getAttribute('data-workflow-import')===name);
@@ -232,7 +195,6 @@
     if(back){e.preventDefault();e.stopImmediatePropagation();history.pushState(null,'','#workflow-library');window.render('workflow-library');initialize();return;}
     const create=e.target.closest('[data-workflow-library-new]');
     if(create){e.preventDefault();window.workflowLibraryMode=false;window.render('workflows');const b=document.querySelector('#view [data-action="new-workflow"]');if(b)b.click();return;}
-    const preview=e.target.closest('[data-workflow-preview]');if(preview){e.preventDefault();previewTemplate(preview.getAttribute('data-workflow-preview'));return;}
     const imp=e.target.closest('[data-workflow-import]');if(imp){e.preventDefault();importTemplate(imp.getAttribute('data-workflow-import'));return;}
     const sh=e.target.closest('[data-workflow-share]');if(sh){e.preventDefault();share(sh.getAttribute('data-workflow-share'));return;}
     const pg=e.target.closest('[data-workflow-page]');if(pg&&!pg.disabled){state.page=Number(pg.getAttribute('data-workflow-page'))||1;renderCards();}
