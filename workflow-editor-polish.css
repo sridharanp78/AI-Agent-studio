@@ -138,7 +138,6 @@
 .canvas{height:clamp(560px,72vh,820px);min-height:560px;overscroll-behavior:contain;scrollbar-color:#b8c2d3 #f3f5fa;scrollbar-width:thin}
 .canvas:focus-visible{outline:3px solid rgba(103,85,217,.28);outline-offset:2px}
 .canvas .node{transition:box-shadow .14s ease,border-color .14s ease}
-.canvas .workflow-links{pointer-events:none}
 @media(max-width:760px){
  .workflow-node-library-dock{grid-template-columns:1fr;max-height:190px}
  .workflow-node-library-dock details[open]{grid-column:auto}
