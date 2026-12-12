@@ -251,3 +251,12 @@ test("workflow edge rendering uses imported input and output connector indexes w
   assert.match(draw, /fm\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(draw, /tm\.inputsByIndex\.get\(link\.inputIndex\)/);
 });
+
+
+test("named workflow save first synchronizes the current canvas before copying the active graph", () => {
+  const start = app.indexOf("function saveNamedWorkflow()");
+  const end = app.indexOf("function openSavedWorkflow()", start);
+  const save = app.slice(start, end);
+  assert.match(save, /^function saveNamedWorkflow\(\)\{persistWorkflow\(\);/);
+  assert.match(save, /data=window\.__activeWorkflowData/);
+});
