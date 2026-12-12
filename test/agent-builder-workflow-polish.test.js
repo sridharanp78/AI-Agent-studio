@@ -186,3 +186,19 @@ test("reusable workflow blocks retain integration, Oracle, source-node and typed
   assert.match(block, /if\(data\.n8n\)node\.dataset\.n8nData=JSON\.stringify\(data\.n8n\)/);
   assert.match(block, /if\(data\.oracleNode\)node\.dataset\.oracleNode=JSON\.stringify\(data\.oracleNode\)/);
 });
+
+
+test("reusable single nodes preserve tool, MCP, app, Oracle and source workflow configuration", () => {
+  const start = app.indexOf("function saveReusableNode()");
+  const end = app.indexOf("function refreshWorkflowChoices()", start);
+  const block = app.slice(start, end);
+  for (const field of ["toolName", "toolInput", "mcpServerName", "mcpToolName", "appResource", "appOperation", "appCredential", "appResourceId", "appParameters", "oracleNode", "n8n"]) {
+    assert.ok(block.includes(field), "expected reusable node to preserve " + field);
+  }
+  assert.match(block, /if\(item\.n8n\)n\.dataset\.n8nData=JSON\.stringify\(item\.n8n\)/);
+  assert.match(block, /if\(item\.oracleNode\)n\.dataset\.oracleNode=JSON\.stringify\(item\.oracleNode\)/);
+});
+
+test("named workflow save uses the current in-memory graph rather than stale local storage", () => {
+  assert.match(app, /function saveNamedWorkflow\(\)\{const name=.*data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)/);
+});
