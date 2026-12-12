@@ -94,3 +94,9 @@ test("node configuration panel clearly distinguishes unsaved edits from saved se
   assert.match(app, /configPanel\.addEventListener\('input',markNodeConfigDirty\)/);
   assert.match(app, /configPanel\.addEventListener\('change',markNodeConfigDirty\)/);
 });
+
+
+test("Agent Builder warns before switching away from a node with unsaved configuration edits", () => {
+  assert.match(app, /pendingSaveStatus\?\.textContent\.startsWith\('Unsaved changes'\)&&!window\.confirm\('Discard unsaved node settings and switch selection\?'\)\)return/);
+  assert.match(app, /pendingSaveStatus\.textContent='Saved settings loaded · edit fields and select Save node to keep changes\.'/);
+});
