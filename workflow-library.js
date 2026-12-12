@@ -174,7 +174,7 @@
       const title=String(n.title||(n.properties&&(n.properties['Node name for S&R']||n.properties.nodeName))||n.type||'Workflow node');
       const nodeType=String(n.type||n.class_type||'Node');
       const shape=/agent/i.test(nodeType+' '+title)?'agent':/trigger|webhook|schedule|chat message/i.test(nodeType+' '+title)?'trigger':/model|memory|tool|mcp|embedding|vector/i.test(nodeType+' '+title)?'socket':'standard';
-      return {id,title,nodeType,shape,x:pos.x,y:pos.y,w:shape==='agent'?280:shape==='trigger'?164:shape==='socket'?148:Math.max(220,Math.min(320,size.w)),sourceHeight:size.h,inputs,outputs};
+      return {id,title,nodeType,shape,x:pos.x,y:pos.y,w:shape==='agent'?300:shape==='trigger'?184:shape==='socket'?220:Math.max(220,Math.min(320,size.w)),sourceHeight:size.h,inputs,outputs};
     });
     return {nodes,links};
   }
@@ -197,9 +197,9 @@
       if(!graph.nodes.length)throw new Error('This template does not contain a node graph to preview.');
       const pad=48,header=42,row=21,minX=Math.min(0,...graph.nodes.map(n=>n.x)),minY=Math.min(0,...graph.nodes.map(n=>n.y));
       const positions=new Map(),nodeHeights=new Map();
-      graph.nodes.forEach(n=>{const shapeHeight=n.shape==='socket'||n.shape==='trigger'?164:0;const height=Math.max(76,shapeHeight,n.sourceHeight,54+Math.max(n.inputs.length,n.outputs.length)*row);nodeHeights.set(n.id,height);positions.set(n.id,{x:n.x-minX+pad,y:n.y-minY+pad});});
+      graph.nodes.forEach(n=>{const shapeHeight=n.shape==='socket'||n.shape==='trigger'?164:n.shape==='agent'?116:0;const height=Math.max(76,shapeHeight,n.sourceHeight,54+Math.max(n.inputs.length,n.outputs.length)*row);nodeHeights.set(n.id,height);positions.set(n.id,{x:n.x-minX+pad,y:n.y-minY+pad});});
       const maxX=Math.max(...graph.nodes.map(n=>positions.get(n.id).x+n.w))+pad,maxY=Math.max(...graph.nodes.map(n=>positions.get(n.id).y+nodeHeights.get(n.id)))+pad;
-      const socketY=(node,slot,list)=>{const p=positions.get(node.id),height=nodeHeights.get(node.id);return p.y+header+Math.min(Math.max(0,slot),Math.max(0,list.length-1))*row+10+(list.length?0:(height-header)/2);};
+      const socketY=(node,slot,list)=>{const p=positions.get(node.id),height=nodeHeights.get(node.id),index=Math.min(Math.max(0,slot),Math.max(0,list.length-1));const y=node.shape==='standard'?header+index*row+10:58+index*12;return p.y+(list.length?y:(node.shape==='standard'?header+(height-header)/2:68));};
       const edgeColor=type=>{const t=String(type||'').toLowerCase();if(/image|mask|latent|conditioning|clip|vae|model|control/.test(t))return '#9b6acb';if(/string|text|prompt/.test(t))return '#2c9a91';if(/number|int|float|boolean/.test(t))return '#c58a35';return '#687bba';};
       const paths=graph.links.map(edge=>{
         const a=graph.nodes.find(n=>n.id===edge.from),b=graph.nodes.find(n=>n.id===edge.to);if(!a||!b)return '';
@@ -209,13 +209,16 @@
         return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" opacity=".9" '+(aux?'stroke-dasharray="8 7"':'')+' marker-end="url(#workflowPreviewArrow)"/>';
       }).join('');
       const cards=graph.nodes.map(n=>{
-        const p=positions.get(n.id),shape=n.shape||'standard',height=shape==='socket'?164:shape==='trigger'?164:Math.max(86,nodeHeights.get(n.id)),title=String(n.title||n.nodeType).slice(0,42),type=String(n.nodeType).slice(0,46);
+        const p=positions.get(n.id),shape=n.shape||'standard',height=shape==='socket'?164:shape==='trigger'?164:shape==='agent'?116:Math.max(86,nodeHeights.get(n.id)),title=String(n.title||n.nodeType).slice(0,42),type=String(n.nodeType).slice(0,46);
         const tint=['#6755c8','#277e8d','#b06b39','#438264','#9a557d','#4c70a7'];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))>>>0;const accent=tint[hash%tint.length],iconName=/memory/i.test(type+' '+title)?'database':/tool|mcp/i.test(type+' '+title)?'brain':/model|llm|openai|anthropic/i.test(type+' '+title)?'workflow':/agent/i.test(type+' '+title)?'bot':/trigger|webhook|schedule|chat message/i.test(type+' '+title)?'messages-square':'workflow';
-        const inputRows=n.inputs.map((port,i)=>'<circle cx="0" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="#748097" stroke-width="1.5"/><text x="11" y="'+(header+i*row+14)+'" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
-        const outputRows=n.outputs.map((port,i)=>'<circle cx="'+n.w+'" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="'+accent+'" stroke-width="1.5"/><text x="'+(n.w-10)+'" y="'+(header+i*row+14)+'" text-anchor="end" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
+        const portY=(i,total)=>shape==='standard'?header+i*row+10:58+i*12;
+        const inputRows=n.inputs.map((port,i)=>'<circle cx="0" cy="'+portY(i,n.inputs.length)+'" r="4" fill="#fff" stroke="#748097" stroke-width="1.5"/><text x="8" y="'+(portY(i,n.inputs.length)+3)+'" fill="#687386" font-size="8">'+esc(port.name.slice(0,shape==='standard'?22:8))+'</text>').join('');
+        const outputRows=n.outputs.map((port,i)=>'<circle cx="'+n.w+'" cy="'+portY(i,n.outputs.length)+'" r="4" fill="#fff" stroke="'+accent+'" stroke-width="1.5"/><text x="'+(n.w-8)+'" y="'+(portY(i,n.outputs.length)+3)+'" text-anchor="end" fill="#687386" font-size="8">'+esc(port.name.slice(0,shape==='standard'?22:8))+'</text>').join('');
         let body='';
-        if(shape==='socket'){
-          body='<circle cx="'+(n.w/2)+'" cy="70" r="56" fill="#f7f8fc" stroke="#aeb8ca" stroke-width="2"/><circle cx="'+(n.w/2)+'" cy="70" r="29" fill="#e9ebf4"/><g transform="translate('+(n.w/2-18)+' 52)" fill="none" stroke="#4b5568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+(iconName==='database'?'<ellipse cx="18" cy="6" rx="13" ry="5"/><path d="M5 6v21c0 3 6 5 13 5s13-2 13-5V6M5 16c0 3 6 5 13 5s13-2 13-5"/>':iconName==='brain'?'<path d="M18 5a7 7 0 0 0-13 3 7 7 0 0 0-1 13 7 7 0 0 0 14 3M18 5a7 7 0 0 1 13 3 7 7 0 0 1 1 13 7 7 0 0 1-14 3M18 5v27"/>':'<rect x="5" y="5" width="26" height="26" rx="5"/><path d="M11 13h14M11 19h14M11 25h8"/>')+'</g><text x="'+(n.w/2)+'" y="145" text-anchor="middle" fill="#30384a" font-size="10" font-weight="700">'+esc(title.slice(0,24))+'</text>';
+        if(shape==='agent'){
+          body='<rect width="'+n.w+'" height="'+height+'" rx="15" fill="#fff" stroke="#aeb8ca" stroke-width="1.6"/><rect x="0" y="0" width="7" height="'+height+'" rx="3" fill="#6755c8"/><rect x="17" y="20" width="52" height="52" rx="13" fill="#eeeaff" stroke="#d9d2ff"/><g transform="translate(30 32)" fill="none" stroke="#6755c8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="26" height="22" rx="7"/><path d="M15 0v4M10 14h.1M20 14h.1M10 21h10"/></g><text x="82" y="39" fill="#252b3a" font-size="14" font-weight="750">'+esc(title)+'</text><text x="82" y="57" fill="#7568c7" font-size="9" font-weight="700">AI AGENT</text><text x="82" y="76" fill="#7b8497" font-size="9">'+esc(type.slice(0,30))+'</text>';
+        }else if(shape==='socket'){
+          body='<circle cx="'+(n.w/2)+'" cy="68" r="39" fill="#f7f8fc" stroke="#aeb8ca" stroke-width="2"/><circle cx="'+(n.w/2)+'" cy="68" r="25" fill="#e9ebf4"/><g transform="translate('+(n.w/2-18)+' 50)" fill="none" stroke="#4b5568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+(iconName==='database'?'<ellipse cx="18" cy="6" rx="13" ry="5"/><path d="M5 6v21c0 3 6 5 13 5s13-2 13-5V6M5 16c0 3 6 5 13 5s13-2 13-5"/>':iconName==='brain'?'<path d="M18 5a7 7 0 0 0-13 3 7 7 0 0 0-1 13 7 7 0 0 0 14 3M18 5a7 7 0 0 1 13 3 7 7 0 0 1 1 13 7 7 0 0 1-14 3M18 5v27"/>':'<rect x="5" y="5" width="26" height="26" rx="5"/><path d="M11 13h14M11 19h14M11 25h8"/>')+'</g><text x="'+(n.w/2)+'" y="145" text-anchor="middle" fill="#30384a" font-size="10" font-weight="700">'+esc(title.slice(0,24))+'</text>';
         }else if(shape==='trigger'){
           body='<rect x="10" y="8" width="'+(n.w-20)+'" height="104" rx="24" fill="#f7f8fc" stroke="#aeb8ca" stroke-width="2"/><circle cx="'+(n.w/2)+'" cy="60" r="25" fill="#e9ebf4"/><g transform="translate('+(n.w/2-17)+' 43)" fill="none" stroke="#4b5568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h28v19H17l-8 6v-6H3z"/><path d="M9 12h2m6 0h2m6 0h2"/></g><text x="'+(n.w/2)+'" y="137" text-anchor="middle" fill="#30384a" font-size="10" font-weight="700">'+esc(title.slice(0,28))+'</text>';
         }else{

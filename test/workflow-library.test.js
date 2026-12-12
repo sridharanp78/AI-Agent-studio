@@ -137,3 +137,12 @@ test("circular model and tool preview nodes render recognizable inline icons", (
   assert.match(library, /stroke-linejoin="round"/);
   assert.doesNotMatch(library, /font-size="23" font-weight="700">⚡/);
 });
+
+
+test("workflow previews use horizontal AI Agent cards and keep socket labels clear of circular nodes", () => {
+  assert.match(library, /w:shape==='agent'\?300:shape==='trigger'\?184:shape==='socket'\?220/);
+  assert.match(library, /if\(shape==='agent'\)/);
+  assert.match(library, /AI AGENT/);
+  assert.match(library, /cy=\'\+\(n\.w\/2\)\+\' cy=\"68\" r=\"39\"/);
+  assert.match(library, /shape==='standard'\?header\+index\*row\+10:58\+index\*12/);
+});
