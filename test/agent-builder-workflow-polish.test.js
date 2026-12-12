@@ -100,3 +100,14 @@ test("Agent Builder warns before switching away from a node with unsaved configu
   assert.match(app, /pendingSaveStatus\?\.textContent\.startsWith\('Unsaved changes'\)&&!window\.confirm\('Discard unsaved node settings and switch selection\?'\)\)return/);
   assert.match(app, /pendingSaveStatus\.textContent='Saved settings loaded · edit fields and select Save node to keep changes\.'/);
 });
+
+
+test("workflow export uses the current in-memory graph when browser storage is unavailable or stale", () => {
+  assert.match(app, /function exportWorkflowJson\(\)\{const data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)\|\|'null'\)\|\|\{nodes:\[\],links:\[\]\}/);
+  assert.match(app, /const primaryStorageSaved=safeWorkflowStorageWrite\(WORKFLOW_STORAGE_KEY,serialized\)/);
+  assert.match(app, /return primaryStorageSaved}catch\(e\)\{toast\('Workflow could not be saved in this browser'\);return false\}/);
+});
+
+test("node save feedback does not claim browser persistence when local storage is full", () => {
+  assert.match(app, /const stored=persistWorkflow\(\);const saveStatus=document\.getElementById\('nodeConfigSaveStatus'\);if\(saveStatus\)saveStatus\.textContent=stored\?'Saved in this browser':'Kept in this session · browser storage is full; export this workflow to keep a backup'/);
+});
