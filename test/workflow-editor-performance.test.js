@@ -218,3 +218,10 @@ test("drag adjacency indexing avoids allocating a Set for every connector", () =
   assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
   assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
 });
+
+
+test("workflow connections reject mismatched AI and standard ports without losing the selected source", () => {
+  assert.match(source, /typeMismatch=String\(targetConnectionType\|\|''\)!==String\(connectType\|\|''\)/);
+  assert.match(source, /if\(typeMismatch\)\{toast\([\s\S]*?n\.classList\.add\('connection-invalid'\);return\}/);
+  assert.match(source, /Choose the matching AI Agent/);
+});
