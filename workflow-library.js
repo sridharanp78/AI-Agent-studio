@@ -155,7 +155,7 @@
       const inputs=(Array.isArray(n.inputs)?n.inputs:[]).map(v=>v&&(v.label||v.name)).filter(Boolean).slice(0,5);
       const detail='Imported ComfyUI step · '+type+(inputs.length?' · Inputs: '+inputs.join(', '):'')+' · review and map to a supported agent or tool before execution';
       const p=rawPositions.get(id)||{x:40+(i%5)*310,y:40+Math.floor(i/5)*170};
-      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x)+'px',top:Math.round(28+p.y)+'px'};
+      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x)+'px',top:Math.round(28+p.y)+'px',n8n:{...n,id:n.id??id,type:n.type??type}};
     });
     const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to,...(Number.isInteger(e.outputIndex)?{outputIndex:e.outputIndex}:{}),...(Number.isInteger(e.inputIndex)?{inputIndex:e.inputIndex}:{}),...(e.connectionType?{connectionType:e.connectionType}:{})}));
     return {nodes:converted,links:edges};
