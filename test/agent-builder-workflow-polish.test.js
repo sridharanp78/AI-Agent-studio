@@ -85,3 +85,12 @@ test("Agent Builder fits the starter graph to the visible canvas once without ov
   assert.match(app, /activeWorkflowId\)==='wf-starter-agent-builder'&&localStorage\.getItem\('ai-studio-agent-builder-default-fitted'\)!=='1'/);
   assert.match(app, /fitWorkflowCanvas'\)\?\.click\(\)/);
 });
+
+
+test("node configuration panel clearly distinguishes unsaved edits from saved settings", () => {
+  assert.match(app, /id="nodeConfigSaveStatus" class="panel-sub" role="status" aria-live="polite">Select a node to edit its settings/);
+  assert.match(app, /Unsaved changes · select Save node to keep these settings/);
+  assert.match(app, /saveStatus\.textContent='Saved in this browser'/);
+  assert.match(app, /configPanel\.addEventListener\('input',markNodeConfigDirty\)/);
+  assert.match(app, /configPanel\.addEventListener\('change',markNodeConfigDirty\)/);
+});
