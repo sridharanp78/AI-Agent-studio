@@ -8,7 +8,7 @@ const styles = await readFile(new URL("../workflow-editor-polish.css", import.me
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 
 test("Agent Builder visual refresh is loaded by both server and Pages builds", () => {
-  assert.match(html, /href=["']\/workflow-editor-polish\.css["']/);
+  assert.match(html, /href=["']\/workflow-editor-polish\.css(?:\?[^"']*)?["']/);
   assert.match(build, /"workflow-editor-polish\.css"/);
 });
 
@@ -26,4 +26,13 @@ test("Agent Builder keeps graph editing and workflow controls available", () => 
   for (const control of ["id=\"canvas\"", "id=\"workflowNodeSearch\"", "id=\"connectNodes\"", "id=\"autoArrangeNodes\"", "id=\"deleteWorkflowNode\"", "id=\"nodeConfigPanel\""]) {
     assert.ok(editor.includes(control), "Missing editor control: " + control);
   }
+});
+
+test("Agent Builder node context menu supports accessible keyboard search and selection", () => {
+  assert.match(app, /aria-label="Search nodes to add"/);
+  assert.match(app, /role="listbox" aria-label="Matching node types"/);
+  assert.match(app, /item\.setAttribute\('role','option'\)/);
+  assert.match(app, /e\.key==='ArrowDown'&&first/);
+  assert.match(app, /e\.key==='Enter'&&first/);
+  assert.match(app, /results\.addEventListener\('keydown'/);
 });

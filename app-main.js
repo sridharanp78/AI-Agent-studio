@@ -428,8 +428,8 @@ function workflowNodeImageElement(label){
  const spec=workflowNodeImageSpec(label),img=document.createElement('img');
  img.alt=String(label||'Workflow node')+' logo';
  img.loading='lazy';img.decoding='async';img.draggable=false;
- img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%23dbe4f0';
- img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%23dbe4f0'};
+ img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%235a6680';
+ img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%235a6680'};
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
@@ -926,10 +926,14 @@ if(workflowCanvasContext){
   const buttons=[...document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]')];
   const nodeName=b=>b.dataset.node||b.dataset.sharedNodeType||'';
   const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
-  showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" autocomplete="off"><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
+  showWorkflowNodeMenu(e.clientX,e.clientY,'<strong id="workflowContextMenuTitle">＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" aria-label="Search nodes to add" autocomplete="off"><div class="workflow-context-node-results" role="listbox" aria-label="Matching node types"></div><button type="button" data-context-close>Close</button>');
   const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results');
-  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{closeWorkflowNodeMenu();b.click()};results.appendChild(item)})};
-  input.addEventListener('input',renderResults);renderResults();input.focus();
+  menu.setAttribute('role','dialog');menu.setAttribute('aria-modal','false');menu.setAttribute('aria-labelledby','workflowContextMenuTitle');
+  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){const empty=document.createElement('p');empty.textContent='No matching nodes';empty.setAttribute('role','status');results.appendChild(empty);return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.setAttribute('role','option');item.setAttribute('aria-label','Add '+nodeName(b));item.textContent='＋ '+nodeName(b);item.onclick=()=>{closeWorkflowNodeMenu();b.click()};results.appendChild(item)})};
+  input.addEventListener('input',renderResults);
+  input.addEventListener('keydown',e=>{const first=results.querySelector('button');if(e.key==='ArrowDown'&&first){e.preventDefault();first.focus()}else if(e.key==='Enter'&&first){e.preventDefault();first.click()}});
+  results.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;const items=[...results.querySelectorAll('button')],index=items.indexOf(document.activeElement);if(!items.length)return;e.preventDefault();const next=e.key==='ArrowDown'?Math.min(items.length-1,index+1):index<=0?-1:index-1;if(next<0)input.focus();else items[next].focus()});
+  renderResults();input.focus();
  });
  if(!window.__workflowNodeMenuGlobalListeners){window.__workflowNodeMenuGlobalListeners=true;document.addEventListener('click',e=>{if(!e.target.closest('#workflowNodeContextMenu'))document.getElementById('workflowNodeContextMenu')?.remove()});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('workflowNodeContextMenu')?.remove()})}
 }

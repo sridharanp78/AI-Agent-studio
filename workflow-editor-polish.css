@@ -74,3 +74,60 @@
  .node-config-step{display:none}
  .node-config-basics{grid-template-columns:1fr}
 }
+
+
+/* Agent Builder node identity and canvas usability refinements */
+.canvas .node{
+  padding:12px 14px!important;
+  border-radius:11px!important;
+  min-height:96px;
+}
+.canvas .node>.node-type{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-height:34px!important;
+  margin:0 0 8px!important;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  color:#65738a!important;
+}
+.canvas .node>.node-type .node-visual{
+  position:static!important;
+  display:inline-grid!important;
+  flex:0 0 32px!important;
+  width:32px!important;
+  height:32px!important;
+  margin:0!important;
+  border:1px solid #e0e5ef!important;
+  border-radius:9px!important;
+  background:#f8f9fd!important;
+  box-shadow:none!important;
+}
+.canvas .node>.node-type .node-visual img{
+  width:21px!important;
+  height:21px!important;
+  object-fit:contain!important;
+}
+.canvas .node>b{margin-top:2px}
+.canvas .node-library-mark{background:#f8f9fd!important;border-color:#e1e6ef!important}
+#n8nNodeLibrary .n8n-node-grid button:before{content:none!important}
+#n8nNodeLibrary .n8n-node-grid button{
+  gap:9px!important;
+  border-color:#e2e7f0!important;
+  background:#fff!important;
+  color:#344157!important;
+}
+#n8nNodeLibrary .n8n-node-grid button:hover{
+  border-color:#aaa0ee!important;
+  background:#f7f5ff!important;
+  color:#493bb0!important;
+}
+#n8nNodeLibrary .node-library-mark{flex:0 0 28px!important}
+@media(max-width:760px){
+ .canvas .node{width:210px;min-height:90px}
+ .canvas-tools .n8n-node-library{max-height:300px;overflow:auto}
+}
