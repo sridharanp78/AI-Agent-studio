@@ -106,8 +106,8 @@ test("source preview draws edges from original output and input socket slots", (
 });
 
 test("source preview uses actual node type labels rather than generic Code labels", () => {
-  assert.match(library, /const title=String\(n\.title\|\|n\.nodeType\)/);
-  assert.match(library, /const type=String\(n\.nodeType\)/);
+  assert.match(library, /title=String\(n\.title\|\|n\.nodeType\)/);
+  assert.match(library, /type=String\(n\.nodeType\)/);
   assert.match(library, /esc\(type\)/);
   assert.match(library, /Cards show original node types and socket labels/);
 });
