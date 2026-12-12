@@ -125,3 +125,23 @@
 .agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:#e9ebf4;color:#46516a}
 .agent-detail-step .agent-detail-step-num{display:grid;place-items:center;flex:0 0 27px}
 @media(max-width:560px){.agent-detail-step[data-node-shape="trigger"],.agent-detail-step[data-node-shape="socket"]{width:132px;min-height:132px;padding-top:94px}.agent-detail-step[data-node-shape="trigger"] .agent-detail-step-num,.agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{width:62px;height:62px}}
+
+
+/* Agent Builder default workspace: make the canvas the primary surface and keep its tools discoverable. */
+.workflow-node-library-dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;max-height:220px;overflow:auto;margin:0 0 12px;padding:10px;border:1px solid #dce3ee;border-radius:13px;background:#f8faff;scrollbar-gutter:stable}
+.workflow-node-library-dock details{min-width:0;border:1px solid #e2e7f0;border-radius:9px;background:#fff}
+.workflow-node-library-dock details[open]{grid-column:1/-1}
+.workflow-node-library-dock summary{display:flex;align-items:center;gap:8px;min-height:38px;padding:9px 11px;color:#29364b;font-size:11px;font-weight:750;cursor:pointer}
+.workflow-node-library-dock .n8n-node-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.canvas-tools{position:relative;z-index:3;align-items:center;gap:7px;padding:10px;}
+.canvas-tools>.btn{white-space:nowrap}
+.canvas{height:clamp(560px,72vh,820px);min-height:560px;overscroll-behavior:contain;scrollbar-color:#b8c2d3 #f3f5fa;scrollbar-width:thin}
+.canvas:focus-visible{outline:3px solid rgba(103,85,217,.28);outline-offset:2px}
+.canvas .node{transition:box-shadow .14s ease,border-color .14s ease}
+.canvas .workflow-links{pointer-events:none}
+@media(max-width:760px){
+ .workflow-node-library-dock{grid-template-columns:1fr;max-height:190px}
+ .workflow-node-library-dock details[open]{grid-column:auto}
+ .canvas{height:620px;min-height:520px}
+ .canvas-tools{position:relative}
+}
