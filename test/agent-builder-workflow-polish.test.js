@@ -111,3 +111,24 @@ test("workflow export uses the current in-memory graph when browser storage is u
 test("node save feedback does not claim browser persistence when local storage is full", () => {
   assert.match(app, /const stored=persistWorkflow\(\);const saveStatus=document\.getElementById\('nodeConfigSaveStatus'\);if\(saveStatus\)saveStatus\.textContent=stored\?'Saved in this browser':'Kept in this session · browser storage is full; export this workflow to keep a backup'/);
 });
+
+
+test("workflow import preserves integration, MCP, and source-node metadata across export/import round-trips", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  for (const field of ["toolName", "toolInput", "mcpServerName", "mcpToolName", "n8n", "n8nData", "oracleNode"]) {
+    assert.match(validator, new RegExp(field + ":"));
+  }
+  assert.match(app, /toolName:n\.dataset\.toolName\|\|''/);
+  assert.match(app, /mcpToolName:n\.dataset\.mcpToolName\|\|''/);
+});
+
+test("workflow import retains bounded node positions and unique graph identities", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /if\(ids\.has\(id\)\)throw new Error\('Duplicate node ID:/);
+  assert.match(validator, /const pos=v=>typeof v==='string'/);
+  assert.match(validator, /!ids\.has\(String\(l\.from\)\)/);
+});
