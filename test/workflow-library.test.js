@@ -111,3 +111,16 @@ test("source preview uses actual node type labels rather than generic Code label
   assert.match(library, /esc\(type\)/);
   assert.match(library, /Cards show original node types and socket labels/);
 });
+
+test("workflow preview uses the approved large dialog and separate close/import actions", () => {
+  assert.match(library, /width:min\(1440px,96vw\)/);
+  assert.match(library, /workflow-preview-note/);
+  assert.match(library, /data-workflow-preview-close/);
+  assert.match(library, /data-workflow-preview-import/);
+  assert.match(library, /importTemplate\(meta\.name\)/);
+});
+
+test("workflow preview uses dashed auxiliary AI links and solid main flow links", () => {
+  assert.match(library, /stroke-dasharray="8 7"/);
+  assert.match(library, /marker-end="url\(#workflowPreviewArrow\)"/);
+});
