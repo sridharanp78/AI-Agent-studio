@@ -232,6 +232,13 @@ test("invalid workflow port attempts keep the connection picker active for corre
   assert.match(source, /connectHint'\)\.textContent='Select an output connector, then a destination input/);
 });
 
+test("Oracle workflow nodes can preserve array-shaped input mappings when saved", () => {
+  assert.match(source, /Array\.isArray\(parsedParameters\)&&!\['Oracle Business Object','Oracle Workflow'\]\.includes\(activeType\)/);
+  assert.match(source, /if\(\['Oracle Business Object','Oracle Workflow'\]\.includes\(activeType\)\)\{const oracleCode=/);
+  assert.match(source, /Enter the Oracle business object code before saving/);
+  assert.match(source, /Enter the Oracle workflow code before saving/);
+});
+
 test("workflow duplicate detection keeps standard and typed AI connections distinct", () => {
   assert.match(source, /String\(x\.connectionType\|\|''\)===String\(connectType\|\|''\)/);
   assert.match(source, /Number\(x\.outputIndex\?\?0\)===Number\(connectOutputIndex\?\?0\)/);
