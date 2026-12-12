@@ -202,3 +202,10 @@ test("reusable single nodes preserve tool, MCP, app, Oracle and source workflow 
 test("named workflow save uses the current in-memory graph rather than stale local storage", () => {
   assert.match(app, /function saveNamedWorkflow\(\)\{const name=.*data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)/);
 });
+
+
+test("reusable node metadata parsing safely ignores malformed or non-object JSON", () => {
+  assert.match(app, /function readReusableNodeMetadata\(value\)\{if\(!value\)return undefined;try\{const parsed=JSON\.parse\(value\);return parsed&&typeof parsed==='object'&&!Array\.isArray\(parsed\)\?parsed:undefined\}catch\(e\)\{return undefined\}\}/);
+  assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.n8nData\)/);
+  assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.oracleNode\)/);
+});
