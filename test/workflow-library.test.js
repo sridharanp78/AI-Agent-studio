@@ -124,3 +124,16 @@ test("workflow preview uses dashed auxiliary AI links and solid main flow links"
   assert.match(library, /stroke-dasharray="8 7"/);
   assert.match(library, /marker-end="url\(#workflowPreviewArrow\)"/);
 });
+
+test("workflow preview preserves its separate Close and Import controls after graph load", () => {
+  assert.match(library, /querySelector\('\.workflow-preview-note'\)/);
+  assert.match(library, /foot\.innerHTML=/);
+  assert.doesNotMatch(library, /foot\.textContent=graph\.nodes\.length/);
+});
+
+test("circular model and tool preview nodes render recognizable inline icons", () => {
+  assert.match(library, /iconName==='database'/);
+  assert.match(library, /iconName==='brain'/);
+  assert.match(library, /stroke-linejoin="round"/);
+  assert.doesNotMatch(library, /font-size="23" font-weight="700">⚡/);
+});
