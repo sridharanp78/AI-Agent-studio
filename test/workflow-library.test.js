@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 
 test("Workflow navigation opens a project-card library by default", () => {
   assert.match(library, /window\.workflowLibraryMode=true/);
