@@ -248,3 +248,12 @@ test("workflow duplicate detection keeps standard and typed AI connections disti
 test("workflow connection picker clears source and branch state after a completed connection", () => {
   assert.match(source, /clearConnectionHighlights\(\);connectStart=null;connectBranch='';connectType='';document\.getElementById\('connectHint'\)\.textContent='Select an output connector/);
 });
+
+
+test("workflow restore uses each current link when deduplicating typed and indexed edges", () => {
+  const start = source.indexOf("function restoreWorkflow()");
+  const end = source.indexOf("function workflowTemplateData", start);
+  const restore = source.slice(start, end);
+  assert.match(restore, /const edgeKey=\[from,to,branch,String\(link\.connectionType\|\|''\),Number\.isInteger\(link\.outputIndex\)\?link\.outputIndex:'',Number\.isInteger\(link\.inputIndex\)\?link\.inputIndex:''\]\.join\('>'\)/);
+  assert.doesNotMatch(restore, /String\(l\.connectionType/);
+});
