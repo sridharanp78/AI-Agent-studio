@@ -197,7 +197,7 @@
       if(!graph.nodes.length)throw new Error('This template does not contain a node graph to preview.');
       const pad=48,header=42,row=21,minX=Math.min(0,...graph.nodes.map(n=>n.x)),minY=Math.min(0,...graph.nodes.map(n=>n.y));
       const positions=new Map(),nodeHeights=new Map();
-      graph.nodes.forEach(n=>{const height=Math.max(76,n.sourceHeight,54+Math.max(n.inputs.length,n.outputs.length)*row);nodeHeights.set(n.id,height);positions.set(n.id,{x:n.x-minX+pad,y:n.y-minY+pad});});
+      graph.nodes.forEach(n=>{const shapeHeight=n.shape==='socket'||n.shape==='trigger'?164:0;const height=Math.max(76,shapeHeight,n.sourceHeight,54+Math.max(n.inputs.length,n.outputs.length)*row);nodeHeights.set(n.id,height);positions.set(n.id,{x:n.x-minX+pad,y:n.y-minY+pad});});
       const maxX=Math.max(...graph.nodes.map(n=>positions.get(n.id).x+n.w))+pad,maxY=Math.max(...graph.nodes.map(n=>positions.get(n.id).y+nodeHeights.get(n.id)))+pad;
       const socketY=(node,slot,list)=>{const p=positions.get(node.id),height=nodeHeights.get(node.id);return p.y+header+Math.min(Math.max(0,slot),Math.max(0,list.length-1))*row+10+(list.length?0:(height-header)/2);};
       const edgeColor=type=>{const t=String(type||'').toLowerCase();if(/image|mask|latent|conditioning|clip|vae|model|control/.test(t))return '#9b6acb';if(/string|text|prompt/.test(t))return '#2c9a91';if(/number|int|float|boolean/.test(t))return '#c58a35';return '#687bba';};
