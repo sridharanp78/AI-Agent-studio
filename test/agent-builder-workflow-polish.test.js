@@ -247,7 +247,7 @@ test("optimized workflow edge updates preserve indexed imported socket positions
   const end = app.indexOf("function ", start + 30);
   const update = app.slice(start, end > start ? end : start + 10000);
   assert.match(update, /outputsByIndex=new Map/);
-  assert.match(update, /inputsByIndex:new Map/);
+  assert.match(update, /inputsByIndex=new Map/);
   assert.match(update, /from\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(update, /to\.inputsByIndex\.get\(link\.inputIndex\)/);
 });
@@ -257,7 +257,7 @@ test("workflow edge rendering uses imported input and output connector indexes w
   const end = app.indexOf("function ", start + 30);
   const draw = app.slice(start, end > start ? end : start + 14000);
   assert.match(draw, /outputsByIndex=new Map/);
-  assert.match(draw, /inputsByIndex:new Map/);
+  assert.match(draw, /inputsByIndex=new Map/);
   assert.match(draw, /fm\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(draw, /tm\.inputsByIndex\.get\(link\.inputIndex\)/);
 });
