@@ -150,6 +150,33 @@
     const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to}));
     return {nodes:converted,links:edges};
   }
+  function previewGraphFrom(source){
+    let rawNodes=Array.isArray(source.nodes)?source.nodes:[],rawLinks=Array.isArray(source.links)?source.links:[];
+    const subgraphs=source.definitions&&Array.isArray(source.definitions.subgraphs)?source.definitions.subgraphs:[];
+    if(subgraphs.length){const sub=subgraphs.find(x=>x&&Array.isArray(x.nodes)&&x.nodes.length);if(sub&&(!rawNodes.length||(rawNodes.length===1&&String(rawNodes[0].type||'').includes('-')))){rawNodes=sub.nodes;rawLinks=Array.isArray(sub.links)?sub.links:rawLinks;}}
+    const ids=new Set(rawNodes.map((n,i)=>String(n.id==null?i+1:n.id)));
+    const links=[],seen=new Set();
+    rawLinks.forEach((link,index)=>{
+      let id,from,to,outSlot,inSlot,type;
+      if(Array.isArray(link)){[id,from,outSlot,to,inSlot,type]=link;}
+      else if(link&&typeof link==='object'){id=link.id==null?index:link.id;from=link.origin_id!=null?link.origin_id:(link.from!=null?link.from:link.source);to=link.target_id!=null?link.target_id:(link.to!=null?link.to:link.target);outSlot=link.origin_slot!=null?link.origin_slot:link.sourceSlot;inSlot=link.target_slot!=null?link.target_slot:link.targetSlot;type=link.type||link.data_type||'flow';}
+      if(from==null||to==null||!ids.has(String(from))||!ids.has(String(to))||String(from)===String(to))return;
+      const key=String(from)+'>'+String(to)+'>'+String(outSlot)+'>'+String(inSlot);
+      if(seen.has(key))return;seen.add(key);
+      links.push({id:String(id),from:String(from),to:String(to),outSlot:Number.isFinite(Number(outSlot))?Number(outSlot):0,inSlot:Number.isFinite(Number(inSlot))?Number(inSlot):0,type:String(type||'flow')});
+    });
+    const fallback=graphFrom(source),fallbackPositions=new Map(fallback.nodes.map(n=>[String(n.id).replace(/^comfy-/,''),{x:parseFloat(n.left)||0,y:parseFloat(n.top)||0}]));
+    const nodes=rawNodes.map((n,i)=>{
+      const id=String(n.id==null?i+1:n.id),pos=Array.isArray(n.pos)?{x:Number(n.pos[0])||0,y:Number(n.pos[1])||0}:n.pos&&typeof n.pos==='object'?{x:Number(n.pos.x)||0,y:Number(n.pos.y)||0}:fallbackPositions.get(id)||{x:40+(i%5)*310,y:40+Math.floor(i/5)*170};
+      const size=Array.isArray(n.size)?{w:Number(n.size[0])||240,h:Number(n.size[1])||0}:n.size&&typeof n.size==='object'?{w:Number(n.size.width)||240,h:Number(n.size.height)||0}:{w:240,h:0};
+      const inputs=(Array.isArray(n.inputs)?n.inputs:[]).map((p,j)=>({name:String(p&& (p.label||p.name)||'Input '+(j+1)),type:String(p&&p.type||'any'),slot:j}));
+      const outputs=(Array.isArray(n.outputs)?n.outputs:[]).map((p,j)=>({name:String(p&&(p.label||p.name)||'Output '+(j+1)),type:String(p&&p.type||'any'),slot:j}));
+      const title=String(n.title||(n.properties&&(n.properties['Node name for S&R']||n.properties.nodeName))||n.type||'Workflow node');
+      const nodeType=String(n.type||n.class_type||'Node');
+      return {id,title,nodeType,x:pos.x,y:pos.y,w:Math.max(220,Math.min(320,size.w)),sourceHeight:size.h,inputs,outputs};
+    });
+    return {nodes,links};
+  }
   async function previewTemplate(name){
     const meta=state.all.find(x=>x.name===name);
     if(!meta)return;
@@ -165,23 +192,30 @@
     try{
       const response=await fetch(BASE+'templates/'+encodeURIComponent(name)+'.json',{cache:'no-cache'});
       if(!response.ok)throw new Error('GitHub returned HTTP '+response.status);
-      const source=await response.json(),graph=graphFrom(source),canvas=overlay.querySelector('#workflowPreviewCanvas');
+      const source=await response.json(),graph=previewGraphFrom(source),canvas=overlay.querySelector('#workflowPreviewCanvas');
       if(!graph.nodes.length)throw new Error('This template does not contain a node graph to preview.');
-      const width=190,height=62,pad=34;
-      const positions=new Map(graph.nodes.map(n=>[n.id,{x:parseFloat(n.left)||0,y:parseFloat(n.top)||0}]));
-      const maxX=Math.max(...graph.nodes.map(n=>(parseFloat(n.left)||0)+width))+pad;
-      const maxY=Math.max(...graph.nodes.map(n=>(parseFloat(n.top)||0)+height))+pad;
+      const pad=48,header=42,row=21,minX=Math.min(0,...graph.nodes.map(n=>n.x)),minY=Math.min(0,...graph.nodes.map(n=>n.y));
+      const positions=new Map(),nodeHeights=new Map();
+      graph.nodes.forEach(n=>{const height=Math.max(76,n.sourceHeight,54+Math.max(n.inputs.length,n.outputs.length)*row);nodeHeights.set(n.id,height);positions.set(n.id,{x:n.x-minX+pad,y:n.y-minY+pad});});
+      const maxX=Math.max(...graph.nodes.map(n=>positions.get(n.id).x+n.w))+pad,maxY=Math.max(...graph.nodes.map(n=>positions.get(n.id).y+nodeHeights.get(n.id)))+pad;
+      const socketY=(node,slot,list)=>{const p=positions.get(node.id),height=nodeHeights.get(node.id);return p.y+header+Math.min(Math.max(0,slot),Math.max(0,list.length-1))*row+10+(list.length?0:(height-header)/2);};
+      const edgeColor=type=>{const t=String(type||'').toLowerCase();if(/image|mask|latent|conditioning|clip|vae|model|control/.test(t))return '#9b6acb';if(/string|text|prompt/.test(t))return '#2c9a91';if(/number|int|float|boolean/.test(t))return '#c58a35';return '#687bba';};
       const paths=graph.links.map(edge=>{
-        const a=positions.get(edge.from),b=positions.get(edge.to);if(!a||!b)return '';
-        const x1=a.x+width,y1=a.y+height/2,x2=b.x,y2=b.y+height/2,curve=Math.max(35,Math.abs(x2-x1)*.42);
-        return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="#8b7bd4" stroke-width="2.5" stroke-linecap="round" marker-end="url(#workflowPreviewArrow)"/>';
+        const a=graph.nodes.find(n=>n.id===edge.from),b=graph.nodes.find(n=>n.id===edge.to);if(!a||!b)return '';
+        const pa=positions.get(a.id),pb=positions.get(b.id),from=a.outputs[edge.outSlot],to=b.inputs[edge.inSlot];
+        const x1=pa.x+a.w,y1=from?socketY(a,edge.outSlot,a.outputs):pa.y+nodeHeights.get(a.id)/2,x2=pb.x,y2=to?socketY(b,edge.inSlot,b.inputs):pb.y+nodeHeights.get(b.id)/2;
+        const curve=Math.max(42,Math.abs(x2-x1)*.46),color=edgeColor(edge.type);
+        return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>';
       }).join('');
       const cards=graph.nodes.map(n=>{
-        const p=positions.get(n.id),label=String(n.title||n.id).slice(0,27);
-        return '<g transform="translate('+p.x+' '+p.y+')"><rect width="'+width+'" height="'+height+'" rx="9" fill="#fff" stroke="#cfd4e2" stroke-width="1.4"/><rect width="5" height="'+height+'" rx="3" fill="#7660cf"/><text x="17" y="25" fill="#30384a" font-size="12" font-weight="650">'+esc(label)+'</text><text x="17" y="44" fill="#7b8497" font-size="9">'+esc('ComfyUI · '+n.id).slice(0,44)+'</text></g>';
+        const p=positions.get(n.id),height=nodeHeights.get(n.id),title=String(n.title||n.nodeType).slice(0,42),type=String(n.nodeType).slice(0,46);
+        const tint=['#6755c8','#277e8d','#b06b39','#438264','#9a557d','#4c70a7'];let hash=0;for(let i=0;i<type.length;i++)hash=(hash*31+type.charCodeAt(i))>>>0;const accent=tint[hash%tint.length];
+        const inputRows=n.inputs.map((port,i)=>'<circle cx="0" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="#748097" stroke-width="1.5"/><text x="11" y="'+(header+i*row+14)+'" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
+        const outputRows=n.outputs.map((port,i)=>'<circle cx="'+n.w+'" cy="'+(header+i*row+10)+'" r="4" fill="#fff" stroke="'+accent+'" stroke-width="1.5"/><text x="'+(n.w-10)+'" y="'+(header+i*row+14)+'" text-anchor="end" fill="#687386" font-size="9">'+esc(port.name.slice(0,22))+'</text>').join('');
+        return '<g transform="translate('+p.x+' '+p.y+')"><title>'+esc(title+' · '+type+' · node '+n.id)+'</title><rect width="'+n.w+'" height="'+height+'" rx="9" fill="#fff" stroke="#cbd3e1" stroke-width="1.3"/><path d="M9 0H'+(n.w-9)+'Q'+n.w+' 0 '+n.w+' 9V5H0V9Q0 0 9 0" fill="'+accent+'"/><rect x="0" y="0" width="5" height="'+height+'" rx="3" fill="'+accent+'"/><text x="13" y="19" fill="#30384a" font-size="11" font-weight="700">'+esc(title)+'</text><text x="13" y="34" fill="#7b8497" font-size="8.5">'+esc(type)+'</text>'+inputRows+outputRows+'</g>';
       }).join('');
-      canvas.innerHTML='<svg width="'+maxX+'" height="'+maxY+'" viewBox="0 0 '+maxX+' '+maxY+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><marker id="workflowPreviewArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b7bd4"/></marker></defs>'+paths+cards+'</svg>';
-      const foot=overlay.querySelector('.workflow-preview-foot');foot.textContent=graph.nodes.length+' nodes · '+graph.links.length+' connections. Read-only preview from the original source; imported ComfyUI steps may need mapping to supported agents, tools, and credentials before execution.';
+      canvas.innerHTML='<svg width="'+maxX+'" height="'+maxY+'" viewBox="0 0 '+maxX+' '+maxY+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Source workflow graph with '+graph.nodes.length+' nodes and '+graph.links.length+' connections"><defs><filter id="workflowPreviewShadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#25304a" flood-opacity=".10"/></filter></defs><g filter="url(#workflowPreviewShadow)">'+paths+cards+'</g></svg>';
+      const foot=overlay.querySelector('.workflow-preview-foot');foot.textContent=graph.nodes.length+' source nodes · '+graph.links.length+' source connections. Cards show original node types and socket labels; edges connect the original output and input ports. Read-only source preview; import remains a separate editable-draft action.'';
     }catch(error){
       const canvas=overlay.querySelector('#workflowPreviewCanvas');if(canvas)canvas.innerHTML='<div class="workflow-library-empty">'+esc('Could not preview this workflow: '+error.message)+'</div>';
     }
