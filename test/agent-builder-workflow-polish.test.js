@@ -53,3 +53,19 @@ test("Agent detail workflow steps use the shared agent, trigger, and socket shap
   assert.match(styles, /\.agent-detail-step\[data-node-shape="trigger"\]/);
   assert.match(styles, /\.agent-detail-step\[data-node-shape="socket"\]/);
 });
+
+
+test("Agent Builder opens with a persisted editable starter graph on first visit", () => {
+  assert.match(app, /ai-studio-agent-builder-default-created/);
+  assert.match(app, /wf-starter-agent-builder/);
+  assert.match(app, /defaultAgentWorkspaceWorkflowData\(\)/);
+  assert.match(app, /name:'My first AI agent workflow'/);
+  assert.match(app, /safeWorkflowStorageWrite\(WORKFLOW_COLLECTION_KEY,JSON\.stringify\(items\)\)/);
+});
+
+test("Agent Builder fallback canvas is empty so it never shows disconnected decorative placeholder nodes", () => {
+  const start = app.indexOf('function workflows()');
+  const editor = app.slice(start, start + 16000);
+  assert.match(editor, /<div class="canvas" id="canvas"[^>]*><\/div>/);
+  assert.doesNotMatch(editor, /When workflow starts|Research agent|Send summary/);
+});
