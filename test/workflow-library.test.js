@@ -153,3 +153,12 @@ test("ComfyUI import preserves source socket indexes and connection types", () =
   assert.match(graph, /connectionType:e\.connectionType/);
   assert.match(graph, /const key=\[String\(from\),String\(to\),hasOutput\?/);
 });
+
+
+test("ComfyUI imports retain each original source node payload for later editing and execution mapping", () => {
+  const start = library.indexOf("function graphFrom(source)");
+  const end = library.indexOf("function previewGraphFrom(source)", start);
+  const graph = library.slice(start, end);
+  assert.match(graph, /n8n:\{\.\.\.n,id:n\.id\?\?id,type:n\.type\?\?type\}/);
+  assert.match(graph, /const detail='Imported ComfyUI step · '\+type/);
+});
