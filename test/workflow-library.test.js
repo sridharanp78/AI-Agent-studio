@@ -166,6 +166,19 @@ test("imported ComfyUI nodes rebuild indexed input and output ports from retaine
   });
 });
 
+test("workflow import treats different socket pairs and typed edges as distinct connections", () => {
+  const start = app.indexOf("function validateImportedWorkflow(raw)");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /const edgeKey=\[from,to,branch,String\(l\.connectionType\|\|''\),Number\.isInteger\(l\.outputIndex\)\?l\.outputIndex:'',Number\.isInteger\(l\.inputIndex\)\?l\.inputIndex:''\]\.join\('>'\)/);
+  assert.match(validator, /claimedEdges\.has\(edgeKey\)/);
+});
+
+test("imported source nodes render every retained socket index up to the supported import limit", () => {
+  assert.match(app, /const inputDefs=\(Array\.isArray\(source\.inputs\)\?source\.inputs:\[\]\)\.slice\(0,100\)/);
+  assert.match(app, /const outputDefs=\(Array\.isArray\(source\.outputs\)\?source\.outputs:\[\]\)\.slice\(0,100\)/);
+});
+
 test("Agent Builder creates and removes workflow edges with the selected input and output indexes", () => {
   const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
   return app.then(source => {
