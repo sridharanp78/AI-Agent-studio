@@ -137,3 +137,19 @@ test("circular model and tool preview nodes render recognizable inline icons", (
   assert.match(library, /stroke-linejoin="round"/);
   assert.doesNotMatch(library, /font-size="23" font-weight="700">⚡/);
 });
+
+
+test("ComfyUI import preserves source socket indexes and connection types", () => {
+  const start = library.indexOf("function graphFrom(source)");
+  const end = library.indexOf("async function previewTemplate", start);
+  const graph = library.slice(start, end);
+  assert.match(graph, /outputIndex=link\[2\]/);
+  assert.match(graph, /inputIndex=link\[4\]/);
+  assert.match(graph, /connectionType=link\[5\]/);
+  assert.match(graph, /origin_slot\?\?link\.outputIndex/);
+  assert.match(graph, /target_slot\?\?link\.inputIndex/);
+  assert.match(graph, /outputIndex:e\.outputIndex/);
+  assert.match(graph, /inputIndex:e\.inputIndex/);
+  assert.match(graph, /connectionType:e\.connectionType/);
+  assert.match(graph, /const key=\[String\(from\),String\(to\),hasOutput\?/);
+});
