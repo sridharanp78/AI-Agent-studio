@@ -44,7 +44,7 @@ test("workflow restore replaces canvas children in one operation", () => {
 });
 
 test("workflow restore drops links that point to missing nodes", () => {
-  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&typeof link==='object'&&!Array\.isArray\(link\)&&link.from===undefined||link.to===undefined||!validNodeIds.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
+  assert.ok(source.includes("link.from===undefined||link.to===undefined||!validNodeIds.has(String(link.from))||!validNodeIds.has(String(link.to))"));
 });
 
 test("readiness diagnostics cap retained issue details without capping total count", () => {
@@ -246,7 +246,7 @@ test("workflow duplicate detection keeps standard and typed AI connections disti
 });
 
 test("workflow connection picker clears source and branch state after a completed connection", () => {
-  assert.match(source, /clearConnectionHighlights\(\);connectStart=null;connectBranch='';connectType='';document\.getElementById\('connectHint'\)\.textContent='Select an output connector/);
+  assert.ok(source.includes("clearConnectionHighlights();connectStart=null;connectBranch='';connectType='';connectOutputIndex=null;connectInputIndex=null;"));
 });
 
 
