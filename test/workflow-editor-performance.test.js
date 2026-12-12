@@ -233,9 +233,9 @@ test("invalid workflow port attempts keep the connection picker active for corre
 });
 
 test("workflow duplicate detection keeps standard and typed AI connections distinct", () => {
-  assert.match(source, /String\\(x\\.connectionType\\|\\|''\\)===String\\(connectType\\|\\|''\\)/);
-  assert.match(source, /Number\\(x\\.outputIndex\\?\\?0\\)===Number\\(connectOutputIndex\\?\\?0\\)/);
-  assert.match(source, /Number\\(x\\.inputIndex\\?\\?0\\)===Number\\(targetInputIndex\\?\\?0\\)/);
+  assert.match(source, /String\(x\.connectionType\|\|''\)===String\(connectType\|\|''\)/);
+  assert.match(source, /Number\(x\.outputIndex\?\?0\)===Number\(connectOutputIndex\?\?0\)/);
+  assert.match(source, /Number\(x\.inputIndex\?\?0\)===Number\(targetInputIndex\?\?0\)/);
 });
 
 test("workflow connection picker clears source and branch state after a completed connection", () => {
