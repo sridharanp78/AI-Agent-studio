@@ -6,6 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
 const styles = await readFile(new URL("../workflow-editor-polish.css", import.meta.url), "utf8");
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
 
 test("Agent Builder visual refresh is loaded by both server and Pages builds", () => {
   assert.match(html, /href=["']\/workflow-editor-polish\.css["']/);
@@ -31,11 +32,11 @@ test("Agent Builder keeps graph editing and workflow controls available", () => 
 test("Agent Builder applies one reference-inspired node language to agent, trigger, and socket nodes", () => {
   assert.match(app, /node\.dataset\.nodeShape=.*?'agent'.*?'trigger'.*?'socket'/);
   assert.match(app, /\.template-flow-node,\.store-mini-node/);
-  assert.match(css, /\.canvas \.node\[data-node-shape="agent"\]/);
-  assert.match(css, /\.canvas \.node\[data-node-shape="trigger"\]/);
-  assert.match(css, /\.canvas \.node\[data-node-shape="socket"\]/);
-  assert.match(css, /\.template-flow-node\[data-node-shape="socket"\]/);
-  assert.match(css, /\.store-mini-node\[data-node-shape="agent"\]/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="agent"\]/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="trigger"\]/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="socket"\]/);
+  assert.match(styles, /\.template-flow-node\[data-node-shape="socket"\]/);
+  assert.match(styles, /\.store-mini-node\[data-node-shape="agent"\]/);
 });
 
 test("Workflow Library preview uses distinct AI Agent, trigger, and circular tool/model shapes", () => {
