@@ -242,6 +242,16 @@ test("workflow export first synchronizes the live canvas graph", () => {
 });
 
 
+test("optimized workflow edge updates preserve indexed imported socket positions while nodes move", () => {
+  const start = app.indexOf("function updateWorkflowLinksForNodes");
+  const end = app.indexOf("function ", start + 30);
+  const update = app.slice(start, end > start ? end : start + 10000);
+  assert.match(update, /outputsByIndex:new Map/);
+  assert.match(update, /inputsByIndex:new Map/);
+  assert.match(update, /from\\.outputsByIndex\\.get\\(link\\.outputIndex\\)/);
+  assert.match(update, /to\\.inputsByIndex\\.get\\(link\\.inputIndex\\)/);
+});
+
 test("workflow edge rendering uses imported input and output connector indexes when available", () => {
   const start = app.indexOf("function drawWorkflowLinks");
   const end = app.indexOf("function ", start + 30);
