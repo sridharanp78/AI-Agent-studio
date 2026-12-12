@@ -155,6 +155,17 @@ test("ComfyUI import preserves source socket indexes and connection types", () =
 });
 
 
+test("imported ComfyUI nodes rebuild indexed input and output ports from retained source metadata", () => {
+  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+  return app.then(source => {
+    assert.match(source, /const inputDefs=\(Array\.isArray\(source\.inputs\)\?source\.inputs:\[\]\)\.slice\(0,16\)/);
+    assert.match(source, /const outputDefs=\(Array\.isArray\(source\.outputs\)\?source\.outputs:\[\]\)\.slice\(0,16\)/);
+    assert.match(source, /port\.dataset\.inputIndex=String\(index\)/);
+    assert.match(source, /port\.dataset\.outputIndex=String\(index\)/);
+    assert.match(source, /source edges land on the matching sockets/);
+  });
+});
+
 test("ComfyUI imports retain each original source node payload for later editing and execution mapping", () => {
   const start = library.indexOf("function graphFrom(source)");
   const end = library.indexOf("function previewGraphFrom(source)", start);
