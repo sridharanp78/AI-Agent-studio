@@ -209,3 +209,14 @@ test("reusable node metadata parsing safely ignores malformed or non-object JSON
   assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.n8nData\)/);
   assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.oracleNode\)/);
 });
+
+
+test("backend execution payload retains imported n8n and Oracle node metadata", () => {
+  const start = app.indexOf("async function runWorkflowOnBackend()");
+  const end = app.indexOf("function ", start + 20);
+  const block = app.slice(start, end > start ? end : start + 12000);
+  assert.match(block, /readReusableNodeMetadata\(n\.dataset\.n8nData\)/);
+  assert.match(block, /readReusableNodeMetadata\(n\.dataset\.oracleNode\)/);
+  assert.match(block, /\{n8n:readReusableNodeMetadata\(n\.dataset\.n8nData\)\}/);
+  assert.match(block, /\{oracleNode:readReusableNodeMetadata\(n\.dataset\.oracleNode\)\}/);
+});
