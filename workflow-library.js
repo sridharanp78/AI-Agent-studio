@@ -218,7 +218,10 @@
     }
     if(page==='workflows')window.workflowLibraryMode=false;
     const result=baseRender.apply(this,arguments);
-    if(page==='workflows')document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='workflows'));
+    if(page==='workflows'){
+      history.replaceState(null,'','#workflows');
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='workflows'));
+    }
     return result;
   };
   // Agent Builder and Workflow Library have separate routes. The library is never the default Agent Builder view.
