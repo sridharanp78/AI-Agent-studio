@@ -132,3 +132,15 @@ test("workflow import retains bounded node positions and unique graph identities
   assert.match(validator, /const pos=v=>typeof v==='string'/);
   assert.match(validator, /!ids\.has\(String\(l\.from\)\)/);
 });
+
+
+test("workflow import preserves typed AI and source connector edge metadata", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  for (const field of ["connectionType", "n8nConnectionType", "outputIndex", "inputIndex", "oracleOutcome"]) {
+    assert.match(validator, new RegExp(field + ":"));
+  }
+  assert.match(validator, /l\.outputIndex>=0&&l\.outputIndex<100/);
+  assert.match(validator, /l\.inputIndex>=0&&l\.inputIndex<100/);
+});
