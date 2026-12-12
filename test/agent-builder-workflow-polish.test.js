@@ -27,3 +27,21 @@ test("Agent Builder keeps graph editing and workflow controls available", () => 
     assert.ok(editor.includes(control), "Missing editor control: " + control);
   }
 });
+
+test("Agent Builder applies one reference-inspired node language to agent, trigger, and socket nodes", () => {
+  assert.match(app, /node\.dataset\.nodeShape=.*?'agent'.*?'trigger'.*?'socket'/);
+  assert.match(app, /\.template-flow-node,\.store-mini-node/);
+  assert.match(css, /\.canvas \.node\[data-node-shape="agent"\]/);
+  assert.match(css, /\.canvas \.node\[data-node-shape="trigger"\]/);
+  assert.match(css, /\.canvas \.node\[data-node-shape="socket"\]/);
+  assert.match(css, /\.template-flow-node\[data-node-shape="socket"\]/);
+  assert.match(css, /\.store-mini-node\[data-node-shape="agent"\]/);
+});
+
+test("Workflow Library preview uses distinct AI Agent, trigger, and circular tool/model shapes", () => {
+  assert.match(library, /shape==='socket'/);
+  assert.match(library, /shape==='trigger'/);
+  assert.match(library, /shape==='agent'/);
+  assert.match(library, /<circle cx=/);
+  assert.match(library, /<rect x="10" y="8"/);
+});
