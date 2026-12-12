@@ -27,3 +27,12 @@ test("Agent Builder keeps graph editing and workflow controls available", () => 
     assert.ok(editor.includes(control), "Missing editor control: " + control);
   }
 });
+
+test("Agent Builder node context menu supports accessible keyboard search and selection", () => {
+  assert.match(app, /aria-label="Search nodes to add"/);
+  assert.match(app, /role="listbox" aria-label="Matching node types"/);
+  assert.match(app, /item\.setAttribute\('role','option'\)/);
+  assert.match(app, /e\.key==='ArrowDown'&&first/);
+  assert.match(app, /e\.key==='Enter'&&first/);
+  assert.match(app, /results\.addEventListener\('keydown'/);
+});
