@@ -271,6 +271,10 @@ test("named workflow save first synchronizes the current canvas before copying t
   assert.match(save, /data=window\.__activeWorkflowData/);
 });
 
+test("node operation required fields reject whitespace-only strings but allow numeric zero", () => {
+  assert.match(app, /const missing=required\.filter\(key=>parsedParameters\[key\]===undefined\|\|parsedParameters\[key\]===null\|\|\(typeof parsedParameters\[key\]==='string'&&!parsedParameters\[key\]\.trim\(\)\)\)/);
+});
+
 test("saving Oracle node settings synchronizes edited input mappings into source metadata", () => {
   assert.match(app, /oracleMetadata\.inputs=parsedParameters/);
   assert.match(app, /businessObjectCode:document\.getElementById\('appNodeResource'\)/);
