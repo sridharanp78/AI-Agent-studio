@@ -84,3 +84,30 @@ test("imported graphs are arranged by dependency layers and duplicate or self li
   assert.match(library, /40\+col\*310/);
   assert.match(library, /40\+row\*170/);
 });
+
+test("read-only previews preserve source node identities, socket labels, and source coordinates", () => {
+  assert.match(library, /function previewGraphFrom\(source\)/);
+  assert.match(library, /nodeType=String\(n\.type\|\|n\.class_type\|\|'Node'\)/);
+  assert.match(library, /const inputs=\(Array\.isArray\(n\.inputs\)/);
+  assert.match(library, /const outputs=\(Array\.isArray\(n\.outputs\)/);
+  assert.match(library, /Array\.isArray\(n\.pos\)/);
+  assert.match(library, /sourceHeight:size\.h,inputs,outputs/);
+  assert.match(library, /type:String\(type\|\|'flow'\)/);
+});
+
+test("source preview draws edges from original output and input socket slots", () => {
+  assert.match(library, /origin_slot/);
+  assert.match(library, /target_slot/);
+  assert.match(library, /const socketY=/);
+  assert.match(library, /a\.outputs\[edge\.outSlot\]/);
+  assert.match(library, /b\.inputs\[edge\.inSlot\]/);
+  assert.match(library, /stroke-width="2\.3"/);
+  assert.match(library, /source nodes · /);
+});
+
+test("source preview uses actual node type labels rather than generic Code labels", () => {
+  assert.match(library, /const title=String\(n\.title\|\|n\.nodeType\)/);
+  assert.match(library, /const type=String\(n\.nodeType\)/);
+  assert.match(library, /esc\(type\)/);
+  assert.match(library, /Cards show original node types and socket labels/);
+});
