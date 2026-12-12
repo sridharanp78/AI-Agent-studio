@@ -69,3 +69,12 @@ test("Agent Builder fallback canvas is empty so it never shows disconnected deco
   assert.match(editor, /<div class="canvas" id="canvas"[^>]*><\/div>/);
   assert.doesNotMatch(editor, /When workflow starts|Research agent|Send summary/);
 });
+
+
+test("Agent Builder default workspace keeps the canvas dominant and node library independently scrollable", () => {
+  assert.match(styles, /\.workflow-node-library-dock\{[^}]*max-height:220px[^}]*overflow:auto/s);
+  assert.match(styles, /\.canvas\{height:clamp\(560px,72vh,820px\)/);
+  assert.match(styles, /\.canvas:focus-visible/);
+  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.doesNotMatch(styles, /\.canvas \.workflow-links\{pointer-events:none\}/);
+});
