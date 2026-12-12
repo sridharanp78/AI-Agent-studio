@@ -206,7 +206,7 @@
         const pa=positions.get(a.id),pb=positions.get(b.id),from=a.outputs[edge.outSlot],to=b.inputs[edge.inSlot];
         const x1=pa.x+a.w,y1=from?socketY(a,edge.outSlot,a.outputs):pa.y+nodeHeights.get(a.id)/2,x2=pb.x,y2=to?socketY(b,edge.inSlot,b.inputs):pb.y+nodeHeights.get(b.id)/2;
         const curve=Math.max(42,Math.abs(x2-x1)*.46),color=edgeColor(edge.type);
-        return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>';
+        return '<path d="M '+x1+' '+y1+' C '+(x1+curve)+' '+y1+', '+(x2-curve)+' '+y2+', '+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="2.3" stroke-linecap="round" opacity=".9" marker-end="url(#workflowPreviewArrow)"/>';
       }).join('');
       const cards=graph.nodes.map(n=>{
         const p=positions.get(n.id),shape=n.shape||'standard',height=shape==='socket'?164:shape==='trigger'?164:Math.max(86,nodeHeights.get(n.id)),title=String(n.title||n.nodeType).slice(0,42),type=String(n.nodeType).slice(0,46);
@@ -223,7 +223,7 @@
         }
         return '<g transform="translate('+p.x+' '+p.y+')"><title>'+esc(title+' · '+type+' · node '+n.id)+'</title>'+body+inputRows+outputRows+'</g>';
       }).join('');
-      canvas.innerHTML='<svg width="'+maxX+'" height="'+maxY+'" viewBox="0 0 '+maxX+' '+maxY+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Source workflow graph with '+graph.nodes.length+' nodes and '+graph.links.length+' connections"><defs><filter id="workflowPreviewShadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#25304a" flood-opacity=".10"/></filter></defs><g filter="url(#workflowPreviewShadow)">'+paths+cards+'</g></svg>';
+      canvas.innerHTML='<svg width="'+maxX+'" height="'+maxY+'" viewBox="0 0 '+maxX+' '+maxY+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Source workflow graph with '+graph.nodes.length+' nodes and '+graph.links.length+' connections"><defs><marker id="workflowPreviewArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8290a7"/></marker><filter id="workflowPreviewShadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#25304a" flood-opacity=".10"/></filter></defs><g filter="url(#workflowPreviewShadow)">'+paths+cards+'</g></svg>';
       const foot=overlay.querySelector('.workflow-preview-foot');foot.textContent=graph.nodes.length+' source nodes · '+graph.links.length+' source connections. Cards show original node types and socket labels; edges connect the original output and input ports. Read-only source preview; import remains a separate editable-draft action.'';
     }catch(error){
       const canvas=overlay.querySelector('#workflowPreviewCanvas');if(canvas)canvas.innerHTML='<div class="workflow-library-empty">'+esc('Could not preview this workflow: '+error.message)+'</div>';
