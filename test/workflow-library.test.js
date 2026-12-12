@@ -18,7 +18,15 @@ test("library includes only templates explicitly marked open source", () => {
   assert.match(library, /Open-source template/);
 });
 
-test("library cards show project metadata and import/share actions without graph previews", () => {
+test("library cards offer a read-only source graph preview", () => {
+  assert.match(library, /data-workflow-preview=/);
+  assert.ok(library.includes("async function previewTemplate(name)"));
+  assert.match(library, /workflow-preview-dialog/);
+  assert.match(library, /workflowPreviewArrow/);
+  assert.match(library, /Read-only source graph preview/);
+});
+
+test("library cards show project metadata and import/share actions with a separate graph preview", () => {
   assert.match(library, /data-workflow-share=/);
   assert.match(library, /Import workflow/);
   assert.match(library, /Agents/);
