@@ -144,3 +144,19 @@ test("workflow import preserves typed AI and source connector edge metadata", ()
   assert.match(validator, /l\.outputIndex>=0&&l\.outputIndex<100/);
   assert.match(validator, /l\.inputIndex>=0&&l\.inputIndex<100/);
 });
+
+
+test("workflow persistence retains original source workflow metadata after editing and saving", () => {
+  assert.match(app, /n8nWorkflow:window\.__activeWorkflowData\?\.n8nWorkflow/);
+  assert.match(app, /raw\.data\.n8nWorkflow&&typeof raw\.data\.n8nWorkflow==='object'/);
+  assert.match(app, /data:\{nodes,links,groups,\.\.\.\(raw\.data\.n8nWorkflow/);
+});
+
+test("workflow restore keeps typed connection metadata and source node metadata intact", () => {
+  const start = app.indexOf("function restoreWorkflow()");
+  const end = app.indexOf("function workflowTemplateData", start);
+  const restore = app.slice(start, end);
+  assert.match(restore, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter/);
+  assert.match(restore, /n\.dataset\.n8nData=JSON\.stringify\(x\.n8n\|\|x\.n8nData\)/);
+  assert.match(restore, /n\.dataset\.oracleNode=JSON\.stringify\(x\.oracleNode\)/);
+});
