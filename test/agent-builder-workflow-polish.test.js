@@ -78,3 +78,10 @@ test("Agent Builder default workspace keeps the canvas dominant and node library
   assert.match(styles, /@media\(max-width:760px\)/);
   assert.doesNotMatch(styles, /\.canvas \.workflow-links\{pointer-events:none\}/);
 });
+
+
+test("Agent Builder fits the starter graph to the visible canvas once without overriding later user zoom", () => {
+  assert.match(app, /ai-studio-agent-builder-default-fitted/);
+  assert.match(app, /activeWorkflowId\)==='wf-starter-agent-builder'&&localStorage\.getItem\('ai-studio-agent-builder-default-fitted'\)!=='1'/);
+  assert.match(app, /fitWorkflowCanvas'\)\?\.click\(\)/);
+});
