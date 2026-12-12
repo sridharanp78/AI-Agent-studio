@@ -137,3 +137,74 @@ test("circular model and tool preview nodes render recognizable inline icons", (
   assert.match(library, /stroke-linejoin="round"/);
   assert.doesNotMatch(library, /font-size="23" font-weight="700">⚡/);
 });
+
+
+test("ComfyUI import preserves source socket indexes and connection types", () => {
+  const start = library.indexOf("function graphFrom(source)");
+  const end = library.indexOf("async function previewTemplate", start);
+  const graph = library.slice(start, end);
+  assert.match(graph, /outputIndex=link\[2\]/);
+  assert.match(graph, /inputIndex=link\[4\]/);
+  assert.match(graph, /connectionType=link\[5\]/);
+  assert.match(graph, /origin_slot\?\?link\.outputIndex/);
+  assert.match(graph, /target_slot\?\?link\.inputIndex/);
+  assert.match(graph, /outputIndex:e\.outputIndex/);
+  assert.match(graph, /inputIndex:e\.inputIndex/);
+  assert.match(graph, /connectionType:e\.connectionType/);
+  assert.match(graph, /const key=\[String\(from\),String\(to\),hasOutput\?/);
+});
+
+
+test("imported ComfyUI nodes rebuild indexed input and output ports from retained source metadata", () => {
+  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+  return app.then(source => {
+    assert.match(source, /const inputDefs=\(Array\.isArray\(source\.inputs\)\?source\.inputs:\[\]\)\.slice\(0,16\)/);
+    assert.match(source, /const outputDefs=\(Array\.isArray\(source\.outputs\)\?source\.outputs:\[\]\)\.slice\(0,16\)/);
+    assert.match(source, /port\.dataset\.inputIndex=String\(index\)/);
+    assert.match(source, /port\.dataset\.outputIndex=String\(index\)/);
+    assert.match(source, /source edges land on the matching sockets/);
+  });
+});
+
+test("workflow import treats different socket pairs and typed edges as distinct connections", () => {
+  const start = app.indexOf("function validateImportedWorkflow(raw)");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /const edgeKey=\[from,to,branch,String\(l\.connectionType\|\|''\),Number\.isInteger\(l\.outputIndex\)\?l\.outputIndex:'',Number\.isInteger\(l\.inputIndex\)\?l\.inputIndex:''\]\.join\('>'\)/);
+  assert.match(validator, /claimedEdges\.has\(edgeKey\)/);
+});
+
+test("imported source nodes render every retained socket index up to the supported import limit", () => {
+  assert.match(app, /const inputDefs=\(Array\.isArray\(source\.inputs\)\?source\.inputs:\[\]\)\.slice\(0,100\)/);
+  assert.match(app, /const outputDefs=\(Array\.isArray\(source\.outputs\)\?source\.outputs:\[\]\)\.slice\(0,100\)/);
+});
+
+test("Agent Builder creates and removes workflow edges with the selected input and output indexes", () => {
+  const app = readFile(new URL("../app-main.js", import.meta.url), "utf8");
+  return app.then(source => {
+    assert.match(source, /function chooseWorkflowNode\(n,targetConnectionType='',targetInputIndex=null\)/);
+    assert.match(source, /connectOutputIndex=index;connectInputIndex=null/);
+    assert.match(source, /chooseWorkflowNode\(n,'',index\)/);
+    assert.match(source, /\?\{outputIndex:connectOutputIndex\}:\{\}/);
+    assert.match(source, /\?\{inputIndex:targetInputIndex\}:\{\}/);
+    assert.match(source, /Number\(item\.outputIndex\?\?0\)===Number\(link\.outputIndex\?\?0\)/);
+    assert.match(source, /Number\(item\.inputIndex\?\?0\)===Number\(link\.inputIndex\?\?0\)/);
+  });
+});
+
+test("ComfyUI imports retain each original source node payload for later editing and execution mapping", () => {
+  const start = library.indexOf("function graphFrom(source)");
+  const end = library.indexOf("function previewGraphFrom(source)", start);
+  const graph = library.slice(start, end);
+  assert.match(graph, /n8n:\{\.\.\.n,id:n\.id\?\?id,type:n\.type\?\?type\}/);
+  assert.match(graph, /const detail='Imported ComfyUI step · '\+type/);
+});
+
+
+test("workflow import validator distinguishes parallel links by connection type and socket indexes", () => {
+  const start = app.indexOf("function validateImportedWorkflow(raw)");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /const edgeKey=\[from,to,branch,String\(l\.connectionType\|\|''\),Number\.isInteger\(l\.outputIndex\)\?l\.outputIndex:'',Number\.isInteger\(l\.inputIndex\)\?l\.inputIndex:''\]\.join\('>'\)/);
+  assert.match(validator, /claimedEdges\.has\(edgeKey\)/);
+});

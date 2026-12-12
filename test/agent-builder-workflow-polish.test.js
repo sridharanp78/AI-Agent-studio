@@ -53,3 +53,237 @@ test("Agent detail workflow steps use the shared agent, trigger, and socket shap
   assert.match(styles, /\.agent-detail-step\[data-node-shape="trigger"\]/);
   assert.match(styles, /\.agent-detail-step\[data-node-shape="socket"\]/);
 });
+
+
+test("Agent Builder opens with a persisted editable starter graph on first visit", () => {
+  assert.match(app, /ai-studio-agent-builder-default-created/);
+  assert.match(app, /wf-starter-agent-builder/);
+  assert.match(app, /defaultAgentWorkspaceWorkflowData\(\)/);
+  assert.match(app, /name:'My first AI agent workflow'/);
+  assert.match(app, /safeWorkflowStorageWrite\(WORKFLOW_COLLECTION_KEY,JSON\.stringify\(items\)\)/);
+});
+
+test("Agent Builder fallback canvas is empty so it never shows disconnected decorative placeholder nodes", () => {
+  const start = app.indexOf('function workflows()');
+  const editor = app.slice(start, start + 16000);
+  assert.match(editor, /<div class="canvas" id="canvas"[^>]*><\/div>/);
+  assert.doesNotMatch(editor, /When workflow starts|Research agent|Send summary/);
+});
+
+
+test("Agent Builder default workspace keeps the canvas dominant and node library independently scrollable", () => {
+  assert.match(styles, /\.workflow-node-library-dock\{[^}]*max-height:220px[^}]*overflow:auto/s);
+  assert.match(styles, /\.canvas\{height:clamp\(560px,72vh,820px\)/);
+  assert.match(styles, /\.canvas:focus-visible/);
+  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.doesNotMatch(styles, /\.canvas \.workflow-links\{pointer-events:none\}/);
+});
+
+
+test("Agent Builder fits the starter graph to the visible canvas once without overriding later user zoom", () => {
+  assert.match(app, /ai-studio-agent-builder-default-fitted/);
+  assert.match(app, /activeWorkflowId\)==='wf-starter-agent-builder'&&localStorage\.getItem\('ai-studio-agent-builder-default-fitted'\)!=='1'/);
+  assert.match(app, /fitWorkflowCanvas'\)\?\.click\(\)/);
+});
+
+
+test("node configuration panel clearly distinguishes unsaved edits from saved settings", () => {
+  assert.match(app, /id="nodeConfigSaveStatus" class="panel-sub" role="status" aria-live="polite">Select a node to edit its settings/);
+  assert.match(app, /Unsaved changes · select Save node to keep these settings/);
+  assert.match(app, /saveStatus\.textContent='Saved in this browser'/);
+  assert.match(app, /configPanel\.addEventListener\('input',markNodeConfigDirty\)/);
+  assert.match(app, /configPanel\.addEventListener\('change',markNodeConfigDirty\)/);
+});
+
+
+test("Agent Builder warns before switching away from a node with unsaved configuration edits", () => {
+  assert.match(app, /pendingSaveStatus\?\.textContent\.startsWith\('Unsaved changes'\)&&!window\.confirm\('Discard unsaved node settings and switch selection\?'\)\)return/);
+  assert.match(app, /pendingSaveStatus\.textContent='Saved settings loaded · edit fields and select Save node to keep changes\.'/);
+});
+
+
+test("workflow export uses the current in-memory graph when browser storage is unavailable or stale", () => {
+  assert.match(app, /function exportWorkflowJson\(\)\{const data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)\|\|'null'\)\|\|\{nodes:\[\],links:\[\]\}/);
+  assert.match(app, /const primaryStorageSaved=safeWorkflowStorageWrite\(WORKFLOW_STORAGE_KEY,serialized\)/);
+  assert.match(app, /return primaryStorageSaved}catch\(e\)\{toast\('Workflow could not be saved in this browser'\);return false\}/);
+});
+
+test("node save feedback does not claim browser persistence when local storage is full", () => {
+  assert.match(app, /const stored=persistWorkflow\(\);const saveStatus=document\.getElementById\('nodeConfigSaveStatus'\);if\(saveStatus\)saveStatus\.textContent=stored\?'Saved in this browser':'Kept in this session · browser storage is full; export this workflow to keep a backup'/);
+});
+
+
+test("workflow import preserves integration, MCP, and source-node metadata across export/import round-trips", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  for (const field of ["toolName", "toolInput", "mcpServerName", "mcpToolName", "n8n", "n8nData", "oracleNode"]) {
+    assert.match(validator, new RegExp(field + ":"));
+  }
+  assert.match(app, /toolName:n\.dataset\.toolName\|\|''/);
+  assert.match(app, /mcpToolName:n\.dataset\.mcpToolName\|\|''/);
+});
+
+test("workflow import retains bounded node positions and unique graph identities", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /if\(ids\.has\(id\)\)throw new Error\('Duplicate node ID:/);
+  assert.match(validator, /const pos=v=>typeof v==='string'/);
+  assert.match(validator, /!ids\.has\(String\(l\.from\)\)/);
+});
+
+
+test("workflow import preserves typed AI and source connector edge metadata", () => {
+  const start = app.indexOf("function validateImportedWorkflow");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  for (const field of ["connectionType", "n8nConnectionType", "outputIndex", "inputIndex", "oracleOutcome"]) {
+    assert.match(validator, new RegExp(field + ":"));
+  }
+  assert.match(validator, /l\.outputIndex>=0&&l\.outputIndex<100/);
+  assert.match(validator, /l\.inputIndex>=0&&l\.inputIndex<100/);
+});
+
+
+test("workflow persistence retains original source workflow metadata after editing and saving", () => {
+  assert.match(app, /n8nWorkflow:window\.__activeWorkflowData\?\.n8nWorkflow/);
+  assert.match(app, /raw\.data\.n8nWorkflow&&typeof raw\.data\.n8nWorkflow==='object'/);
+  assert.match(app, /data:\{nodes,links,groups,\.\.\.\(raw\.data\.n8nWorkflow/);
+});
+
+test("workflow restore keeps typed connection metadata and source node metadata intact", () => {
+  const start = app.indexOf("function restoreWorkflow()");
+  const end = app.indexOf("function workflowTemplateData", start);
+  const restore = app.slice(start, end);
+  assert.match(restore, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter/);
+  assert.match(restore, /n\.dataset\.n8nData=JSON\.stringify\(x\.n8n\|\|x\.n8nData\)/);
+  assert.match(restore, /n\.dataset\.oracleNode=JSON\.stringify\(x\.oracleNode\)/);
+});
+
+
+test("workflow restore rejects corrupt, duplicate, and invalid branch links without discarding valid typed edges", () => {
+  const start = app.indexOf("function restoreWorkflow()");
+  const end = app.indexOf("function workflowTemplateData", start);
+  const restore = app.slice(start, end);
+  assert.match(restore, /const restoredEdges=new Set\(\),restoredBranches=new Set\(\)/);
+  assert.match(restore, /validNodeIds\.has\(String\(link\.from\)\)/);
+  assert.match(restore, /conditional&&!\['true','false'\]\.includes\(branch\)/);
+  assert.match(restore, /restoredEdges\.has\(edgeKey\)/);
+  assert.match(restore, /restoredBranches\.has\(branchKey\)/);
+  assert.match(restore, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>/);
+  assert.match(restore, /return true\}\);const claimedGroupNodes/);
+});
+
+
+test("reusable workflow blocks retain integration, Oracle, source-node and typed edge metadata", () => {
+  const start = app.indexOf("function saveReusableSubflow()");
+  const end = app.indexOf("function getReusableNodes()", start);
+  const block = app.slice(start, end);
+  for (const field of ["appResource", "appOperation", "appCredential", "appResourceId", "appParameters", "oracleNode", "n8n", "connectionType", "n8nConnectionType", "outputIndex", "inputIndex", "oracleOutcome"]) {
+    assert.ok(block.includes(field), "expected reusable block to preserve " + field);
+  }
+  assert.match(block, /if\(data\.n8n\)node\.dataset\.n8nData=JSON\.stringify\(data\.n8n\)/);
+  assert.match(block, /if\(data\.oracleNode\)node\.dataset\.oracleNode=JSON\.stringify\(data\.oracleNode\)/);
+});
+
+
+test("reusable single nodes preserve tool, MCP, app, Oracle and source workflow configuration", () => {
+  const start = app.indexOf("function saveReusableNode()");
+  const end = app.indexOf("function refreshWorkflowChoices()", start);
+  const block = app.slice(start, end);
+  for (const field of ["toolName", "toolInput", "mcpServerName", "mcpToolName", "appResource", "appOperation", "appCredential", "appResourceId", "appParameters", "oracleNode", "n8n"]) {
+    assert.ok(block.includes(field), "expected reusable node to preserve " + field);
+  }
+  assert.match(block, /if\(item\.n8n\)n\.dataset\.n8nData=JSON\.stringify\(item\.n8n\)/);
+  assert.match(block, /if\(item\.oracleNode\)n\.dataset\.oracleNode=JSON\.stringify\(item\.oracleNode\)/);
+});
+
+test("named workflow save uses the current in-memory graph rather than stale local storage", () => {
+  assert.match(app, /function saveNamedWorkflow\(\)\{const name=.*data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)/);
+});
+
+
+test("reusable node metadata parsing safely ignores malformed or non-object JSON", () => {
+  assert.match(app, /function readReusableNodeMetadata\(value\)\{if\(!value\)return undefined;try\{const parsed=JSON\.parse\(value\);return parsed&&typeof parsed==='object'&&!Array\.isArray\(parsed\)\?parsed:undefined\}catch\(e\)\{return undefined\}\}/);
+  assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.n8nData\)/);
+  assert.match(app, /readReusableNodeMetadata\(selectedWorkflowNode\.dataset\.oracleNode\)/);
+});
+
+
+test("backend execution payload retains imported n8n and Oracle node metadata", () => {
+  const start = app.indexOf("async function runWorkflowOnBackend()");
+  const end = app.indexOf("function ", start + 20);
+  const block = app.slice(start, end > start ? end : start + 12000);
+  assert.match(block, /readReusableNodeMetadata\(n\.dataset\.n8nData\)/);
+  assert.match(block, /readReusableNodeMetadata\(n\.dataset\.oracleNode\)/);
+  assert.match(block, /\{n8n:readReusableNodeMetadata\(n\.dataset\.n8nData\)\}/);
+  assert.match(block, /\{oracleNode:readReusableNodeMetadata\(n\.dataset\.oracleNode\)\}/);
+});
+
+
+test("workflow import remains available in memory when browser storage is full", () => {
+  const start = app.indexOf("async function importWorkflowFile");
+  const end = app.indexOf("const REUSABLE_NODES_KEY", start);
+  const block = app.slice(start, end);
+  assert.match(block, /window\.__activeWorkflowData=checked\.data/);
+  assert.match(block, /window\.__workflowItemsMemory= getWorkflowItems\(\)|window\.__workflowItemsMemory=getWorkflowItems\(\)/);
+  assert.match(block, /Imported into this session:/);
+});
+
+test("named workflow save and open update in-memory collection and active graph", () => {
+  assert.match(app, /window\.__workflowItemsMemory=items/);
+  assert.match(app, /window\.__activeWorkflowData=item\.data\|\|\{nodes:\[\],links:\[\]\}/);
+  assert.match(app, /Saved in this session · browser storage is full; export a backup/);
+});
+
+test("workflow export first synchronizes the live canvas graph", () => {
+  assert.match(app, /function exportWorkflowJson\(\)\{persistWorkflow\(\);const data=window\.__activeWorkflowData/);
+});
+
+
+test("optimized workflow edge updates preserve indexed imported socket positions while nodes move", () => {
+  const start = app.indexOf("function updateWorkflowLinksForNodes");
+  const end = app.indexOf("function ", start + 30);
+  const update = app.slice(start, end > start ? end : start + 10000);
+  assert.match(update, /outputsByIndex:new Map/);
+  assert.match(update, /inputsByIndex:new Map/);
+  assert.match(update, /from\.outputsByIndex\.get\(link\.outputIndex\)/);
+  assert.match(update, /to\.inputsByIndex\.get\(link\.inputIndex\)/);
+});
+
+test("workflow edge rendering uses imported input and output connector indexes when available", () => {
+  const start = app.indexOf("function drawWorkflowLinks");
+  const end = app.indexOf("function ", start + 30);
+  const draw = app.slice(start, end > start ? end : start + 14000);
+  assert.match(draw, /outputsByIndex:new Map/);
+  assert.match(draw, /inputsByIndex:new Map/);
+  assert.match(draw, /fm\.outputsByIndex\.get\(link\.outputIndex\)/);
+  assert.match(draw, /tm\.inputsByIndex\.get\(link\.inputIndex\)/);
+});
+
+
+test("named workflow save first synchronizes the current canvas before copying the active graph", () => {
+  const start = app.indexOf("function saveNamedWorkflow()");
+  const end = app.indexOf("function openSavedWorkflow()", start);
+  const save = app.slice(start, end);
+  assert.match(save, /^function saveNamedWorkflow\(\)\{persistWorkflow\(\);/);
+  assert.match(save, /data=window\.__activeWorkflowData/);
+});
+
+test("MCP tool arguments must be a JSON object rather than a scalar or array", () => {
+  assert.match(app, /const parsedArgs=JSON\.parse\(args\.value\);if\(!parsedArgs\|\|typeof parsedArgs!=='object'\|\|Array\.isArray\(parsedArgs\)\)throw new Error\('MCP arguments must be a JSON object'\)/);
+  assert.match(app, /MCP arguments must be a valid JSON object/);
+});
+
+test("node operation required fields reject whitespace-only strings but allow numeric zero", () => {
+  assert.match(app, /const missing=required\.filter\(key=>parsedParameters\[key\]===undefined\|\|parsedParameters\[key\]===null\|\|\(typeof parsedParameters\[key\]==='string'&&!parsedParameters\[key\]\.trim\(\)\)\)/);
+});
+
+test("saving Oracle node settings synchronizes edited input mappings into source metadata", () => {
+  assert.match(app, /oracleMetadata\.inputs=parsedParameters/);
+  assert.match(app, /businessObjectCode:document\.getElementById\('appNodeResource'\)/);
+  assert.match(app, /functionName:document\.getElementById\('appNodeOperation'\)/);
+  assert.match(app, /workflowCode:document\.getElementById\('appNodeResource'\)/);
+  assert.match(app, /Oracle source metadata could not be updated/);
+});

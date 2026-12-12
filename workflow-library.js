@@ -108,12 +108,22 @@
     const normalizedLinks=[];
     const edgeKeys=new Set();
     links.forEach(link=>{
-      let from,to;
-      if(Array.isArray(link)){from=link[1];to=link[3];}
-      else if(link&&typeof link==='object'){from=link.origin_id!=null?link.origin_id:(link.from!=null?link.from:link.source);to=link.target_id!=null?link.target_id:(link.to!=null?link.to:link.target);}
+      let from,to,outputIndex,inputIndex,connectionType;
+      if(Array.isArray(link)){from=link[1];outputIndex=link[2];to=link[3];inputIndex=link[4];connectionType=link[5];}
+      else if(link&&typeof link==='object'){
+        from=link.origin_id!=null?link.origin_id:(link.from!=null?link.from:link.source);
+        to=link.target_id!=null?link.target_id:(link.to!=null?link.to:link.target);
+        outputIndex=link.origin_slot??link.outputIndex??link.sourceHandleIndex;
+        inputIndex=link.target_slot??link.inputIndex??link.targetHandleIndex;
+        connectionType=link.type??link.connectionType;
+      }
       if(from==null||to==null||String(from)===String(to)||!ids.has(String(from))||!ids.has(String(to)))return;
-      const key=String(from)+'>'+String(to);if(edgeKeys.has(key))return;edgeKeys.add(key);
-      normalizedLinks.push({from:String(from),to:String(to)});
+      const hasOutput=Number.isInteger(Number(outputIndex))&&Number(outputIndex)>=0&&Number(outputIndex)<100;
+      const hasInput=Number.isInteger(Number(inputIndex))&&Number(inputIndex)>=0&&Number(inputIndex)<100;
+      const type=typeof connectionType==='string'?connectionType.slice(0,80):'';
+      const key=[String(from),String(to),hasOutput?Number(outputIndex):'',hasInput?Number(inputIndex):'',type].join('>');
+      if(edgeKeys.has(key))return;edgeKeys.add(key);
+      normalizedLinks.push({from:String(from),to:String(to),...(hasOutput?{outputIndex:Number(outputIndex)}:{}),...(hasInput?{inputIndex:Number(inputIndex)}:{}),...(type?{connectionType:type}:{})});
     });
     const outgoing=new Map(),indegree=new Map();
     nodes.forEach((n,i)=>{const id=String(n.id==null?i+1:n.id);outgoing.set(id,[]);indegree.set(id,0);});
@@ -145,9 +155,9 @@
       const inputs=(Array.isArray(n.inputs)?n.inputs:[]).map(v=>v&&(v.label||v.name)).filter(Boolean).slice(0,5);
       const detail='Imported ComfyUI step · '+type+(inputs.length?' · Inputs: '+inputs.join(', '):'')+' · review and map to a supported agent or tool before execution';
       const p=rawPositions.get(id)||{x:40+(i%5)*310,y:40+Math.floor(i/5)*170};
-      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x)+'px',top:Math.round(28+p.y)+'px'};
+      return {id:'comfy-'+id,type:'Code',title:title.slice(0,90),detail:detail.slice(0,220),left:Math.round(28+p.x)+'px',top:Math.round(28+p.y)+'px',n8n:{...n,id:n.id??id,type:n.type??type}};
     });
-    const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to}));
+    const edges=normalizedLinks.map(e=>({from:'comfy-'+e.from,to:'comfy-'+e.to,...(Number.isInteger(e.outputIndex)?{outputIndex:e.outputIndex}:{}),...(Number.isInteger(e.inputIndex)?{inputIndex:e.inputIndex}:{}),...(e.connectionType?{connectionType:e.connectionType}:{})}));
     return {nodes:converted,links:edges};
   }
   function previewGraphFrom(source){
