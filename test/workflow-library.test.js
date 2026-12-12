@@ -109,7 +109,7 @@ test("source preview uses actual node type labels rather than generic Code label
   assert.match(library, /title=String\(n\.title\|\|n\.nodeType\)/);
   assert.match(library, /type=String\(n\.nodeType\)/);
   assert.match(library, /esc\(type\)/);
-  assert.match(library, /Cards show original node types and socket labels/);
+  assert.match(library, /Edges connect the original output and input ports/);
 });
 
 test("workflow preview uses the approved large dialog and separate close/import actions", () => {
