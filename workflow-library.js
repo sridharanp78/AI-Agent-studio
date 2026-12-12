@@ -64,7 +64,7 @@
     const models=(x.models||[]).slice(0,2).join(', ')||'Not specified';
     const usage=x.usage?count(x.usage)+' uses':'Community template';
     const category=String(x.category||'Workflow');
-    const initials=category.split(/\\s+/).filter(Boolean).slice(0,2).map(v=>v.charAt(0).toUpperCase()).join('')||'WF';
+    const initials=category.split(/\s+/).filter(Boolean).slice(0,2).map(v=>v.charAt(0).toUpperCase()).join('')||'WF';
     const palette=['#6654c8','#287e91','#a35c36','#397b59','#9a4f79','#496eaa'];
     let hash=0;for(let i=0;i<category.length;i++)hash=(hash*31+category.charCodeAt(i))>>>0;
     const brand=palette[hash%palette.length];
