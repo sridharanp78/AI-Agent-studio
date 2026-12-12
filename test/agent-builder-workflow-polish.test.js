@@ -90,7 +90,7 @@ test("Agent Builder fits the starter graph to the visible canvas once without ov
 test("node configuration panel clearly distinguishes unsaved edits from saved settings", () => {
   assert.match(app, /id="nodeConfigSaveStatus" class="panel-sub" role="status" aria-live="polite">Select a node to edit its settings/);
   assert.match(app, /Unsaved changes · select Save node to keep these settings/);
-  assert.match(app, /saveStatus\.textContent='Saved in this browser'/);
+  assert.match(app, /saveStatus\\.textContent=stored\\?'Saved in this browser'/);
   assert.match(app, /configPanel\.addEventListener\('input',markNodeConfigDirty\)/);
   assert.match(app, /configPanel\.addEventListener\('change',markNodeConfigDirty\)/);
 });
@@ -103,7 +103,7 @@ test("Agent Builder warns before switching away from a node with unsaved configu
 
 
 test("workflow export uses the current in-memory graph when browser storage is unavailable or stale", () => {
-  assert.match(app, /function exportWorkflowJson\(\)\{const data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)\|\|'null'\)\|\|\{nodes:\[\],links:\[\]\}/);
+  assert.match(app, /function exportWorkflowJson\\(\\)\\{persistWorkflow\\(\\);const data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)\|\|'null'\)\|\|\{nodes:\[\],links:\[\]\}/);
   assert.match(app, /const primaryStorageSaved=safeWorkflowStorageWrite\(WORKFLOW_STORAGE_KEY,serialized\)/);
   assert.match(app, /return primaryStorageSaved}catch\(e\)\{toast\('Workflow could not be saved in this browser'\);return false\}/);
 });
@@ -147,7 +147,7 @@ test("workflow import preserves typed AI and source connector edge metadata", ()
 
 
 test("workflow persistence retains original source workflow metadata after editing and saving", () => {
-  assert.match(app, /n8nWorkflow:window\.__activeWorkflowData\?\.n8nWorkflow/);
+  assert.match(app, /window\\.__activeWorkflowData\\?\\.n8nWorkflow&&typeof window\\.__activeWorkflowData\\.n8nWorkflow==='object'\\?\\{n8nWorkflow:window\\.__activeWorkflowData\\.n8nWorkflow\\}:\\{\\}/);
   assert.match(app, /raw\.data\.n8nWorkflow&&typeof raw\.data\.n8nWorkflow==='object'/);
   assert.match(app, /data:\{nodes,links,groups,\.\.\.\(raw\.data\.n8nWorkflow/);
 });
@@ -200,7 +200,7 @@ test("reusable single nodes preserve tool, MCP, app, Oracle and source workflow 
 });
 
 test("named workflow save uses the current in-memory graph rather than stale local storage", () => {
-  assert.match(app, /function saveNamedWorkflow\(\)\{const name=.*data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)/);
+  assert.match(app, /function saveNamedWorkflow\\(\\)\\{persistWorkflow\\(\\);const name=.*data=window\.__activeWorkflowData\|\|JSON\.parse\(localStorage\.getItem\(WORKFLOW_STORAGE_KEY\)/);
 });
 
 
@@ -246,7 +246,7 @@ test("optimized workflow edge updates preserve indexed imported socket positions
   const start = app.indexOf("function updateWorkflowLinksForNodes");
   const end = app.indexOf("function ", start + 30);
   const update = app.slice(start, end > start ? end : start + 10000);
-  assert.match(update, /outputsByIndex:new Map/);
+  assert.match(update, /outputsByIndex=new Map/);
   assert.match(update, /inputsByIndex:new Map/);
   assert.match(update, /from\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(update, /to\.inputsByIndex\.get\(link\.inputIndex\)/);
@@ -256,7 +256,7 @@ test("workflow edge rendering uses imported input and output connector indexes w
   const start = app.indexOf("function drawWorkflowLinks");
   const end = app.indexOf("function ", start + 30);
   const draw = app.slice(start, end > start ? end : start + 14000);
-  assert.match(draw, /outputsByIndex:new Map/);
+  assert.match(draw, /outputsByIndex=new Map/);
   assert.match(draw, /inputsByIndex:new Map/);
   assert.match(draw, /fm\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(draw, /tm\.inputsByIndex\.get\(link\.inputIndex\)/);
