@@ -225,3 +225,13 @@ test("workflow connections reject mismatched AI and standard ports without losin
   assert.match(source, /if\(typeMismatch\)\{toast\([\s\S]*?n\.classList\.add\('connection-invalid'\);return\}/);
   assert.match(source, /Choose the matching AI Agent/);
 });
+
+
+test("invalid workflow port attempts keep the connection picker active for correction", () => {
+  assert.match(source, /if\(typeMismatch\)\{toast\([\s\S]*?n\.classList\.add\('connection-invalid'\);return\}if\(String\(from\)===String\(to\)\)/);
+  assert.match(source, /connectHint'\)\.textContent='Select an output connector, then a destination input/);
+});
+
+test("workflow connection picker clears source and branch state after a completed connection", () => {
+  assert.match(source, /clearConnectionHighlights\(\);connectStart=null;connectBranch='';connectType='';document\.getElementById\('connectHint'\)\.textContent='Select an output connector/);
+});
