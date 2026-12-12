@@ -256,8 +256,8 @@ test("workflow edge rendering uses imported input and output connector indexes w
   const start = app.indexOf("function drawWorkflowLinks");
   const end = app.indexOf("function ", start + 30);
   const draw = app.slice(start, end > start ? end : start + 14000);
-  assert.match(draw, /outputsByIndex=new Map/);
-  assert.match(draw, /inputsByIndex=new Map/);
+  assert.match(draw, /outputsByIndex:new Map/);
+  assert.match(draw, /inputsByIndex:new Map/);
   assert.match(draw, /fm\.outputsByIndex\.get\(link\.outputIndex\)/);
   assert.match(draw, /tm\.inputsByIndex\.get\(link\.inputIndex\)/);
 });
