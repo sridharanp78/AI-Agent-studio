@@ -6,6 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
 const styles = await readFile(new URL("../workflow-editor-polish.css", import.meta.url), "utf8");
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
 
 test("Agent Builder visual refresh is loaded by both server and Pages builds", () => {
   assert.match(html, /href=["']\/workflow-editor-polish\.css["']/);
@@ -26,4 +27,29 @@ test("Agent Builder keeps graph editing and workflow controls available", () => 
   for (const control of ["id=\"canvas\"", "id=\"workflowNodeSearch\"", "id=\"connectNodes\"", "id=\"autoArrangeNodes\"", "id=\"deleteWorkflowNode\"", "id=\"nodeConfigPanel\""]) {
     assert.ok(editor.includes(control), "Missing editor control: " + control);
   }
+});
+
+test("Agent Builder applies one reference-inspired node language to agent, trigger, and socket nodes", () => {
+  assert.match(app, /node\.dataset\.nodeShape=.*?'agent'.*?'trigger'.*?'socket'/);
+  assert.match(app, /\.template-flow-node,\.store-mini-node/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="agent"\]/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="trigger"\]/);
+  assert.match(styles, /\.canvas \.node\[data-node-shape="socket"\]/);
+  assert.match(styles, /\.template-flow-node\[data-node-shape="socket"\]/);
+  assert.match(styles, /\.store-mini-node\[data-node-shape="agent"\]/);
+});
+
+test("Workflow Library preview uses distinct AI Agent, trigger, and circular tool/model shapes", () => {
+  assert.match(library, /shape==='socket'/);
+  assert.match(library, /shape==='trigger'/);
+  assert.match(library, /shape==='agent'/);
+  assert.match(library, /<circle cx=/);
+  assert.match(library, /<rect x="10" y="8"/);
+});
+
+test("Agent detail workflow steps use the shared agent, trigger, and socket shapes", () => {
+  assert.match(app, /all\('\.agent-detail-step'\)/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="agent"\]/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="trigger"\]/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="socket"\]/);
 });

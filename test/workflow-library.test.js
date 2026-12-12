@@ -84,3 +84,56 @@ test("imported graphs are arranged by dependency layers and duplicate or self li
   assert.match(library, /40\+col\*310/);
   assert.match(library, /40\+row\*170/);
 });
+
+test("read-only previews preserve source node identities, socket labels, and source coordinates", () => {
+  assert.match(library, /function previewGraphFrom\(source\)/);
+  assert.match(library, /nodeType=String\(n\.type\|\|n\.class_type\|\|'Node'\)/);
+  assert.match(library, /const inputs=\(Array\.isArray\(n\.inputs\)/);
+  assert.match(library, /const outputs=\(Array\.isArray\(n\.outputs\)/);
+  assert.match(library, /Array\.isArray\(n\.pos\)/);
+  assert.match(library, /sourceHeight:size\.h,inputs,outputs/);
+  assert.match(library, /type:String\(type\|\|'flow'\)/);
+});
+
+test("source preview draws edges from original output and input socket slots", () => {
+  assert.match(library, /origin_slot/);
+  assert.match(library, /target_slot/);
+  assert.match(library, /const socketY=/);
+  assert.match(library, /a\.outputs\[edge\.outSlot\]/);
+  assert.match(library, /b\.inputs\[edge\.inSlot\]/);
+  assert.match(library, /stroke-width="2\.3"/);
+  assert.match(library, /source nodes · /);
+});
+
+test("source preview uses actual node type labels rather than generic Code labels", () => {
+  assert.match(library, /title=String\(n\.title\|\|n\.nodeType\)/);
+  assert.match(library, /type=String\(n\.nodeType\)/);
+  assert.match(library, /esc\(type\)/);
+  assert.match(library, /Edges connect the original output and input ports/);
+});
+
+test("workflow preview uses the approved large dialog and separate close/import actions", () => {
+  assert.match(library, /width:min\(1440px,96vw\)/);
+  assert.match(library, /workflow-preview-note/);
+  assert.match(library, /data-workflow-preview-close/);
+  assert.match(library, /data-workflow-preview-import/);
+  assert.match(library, /importTemplate\(meta\.name\)/);
+});
+
+test("workflow preview uses dashed auxiliary AI links and solid main flow links", () => {
+  assert.match(library, /stroke-dasharray="8 7"/);
+  assert.match(library, /marker-end="url\(#workflowPreviewArrow\)"/);
+});
+
+test("workflow preview preserves its separate Close and Import controls after graph load", () => {
+  assert.match(library, /querySelector\('\.workflow-preview-note'\)/);
+  assert.match(library, /foot\.innerHTML=/);
+  assert.doesNotMatch(library, /foot\.textContent=graph\.nodes\.length/);
+});
+
+test("circular model and tool preview nodes render recognizable inline icons", () => {
+  assert.match(library, /iconName==='database'/);
+  assert.match(library, /iconName==='brain'/);
+  assert.match(library, /stroke-linejoin="round"/);
+  assert.doesNotMatch(library, /font-size="23" font-weight="700">⚡/);
+});

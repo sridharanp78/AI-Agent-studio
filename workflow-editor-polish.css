@@ -74,3 +74,54 @@
  .node-config-step{display:none}
  .node-config-basics{grid-template-columns:1fr}
 }
+
+
+/* Universal node language inspired by the supplied AI Agent graph reference.
+   Keep the application daylight theme while standardizing node geometry and ports. */
+.canvas .node{position:relative;min-height:96px;border:1.5px solid #aeb8ca!important;border-radius:14px!important;background:#fff!important;box-shadow:0 3px 10px rgba(29,42,67,.10)!important}
+.canvas .node[data-node-shape="agent"]{width:300px;min-height:116px;padding:18px 20px 16px 74px;border-radius:12px!important;background:linear-gradient(180deg,#fff,#f8f9fd)!important;border:2px solid #aab5c8!important}
+.canvas .node[data-node-shape="agent"] .node-visual{position:absolute;left:18px;top:29px;width:42px;height:42px;margin:0;border:0;border-radius:10px;background:#eef0f7;color:#46516a}
+.canvas .node[data-node-shape="agent"] .node-visual img{width:28px;height:28px;object-fit:contain}
+.canvas .node[data-node-shape="agent"] .node-type{margin-bottom:8px}
+.canvas .node[data-node-shape="trigger"]{width:176px;min-height:176px;padding:126px 12px 12px;border-radius:34px 10px 34px 10px!important;text-align:center;background:#fff!important}
+.canvas .node[data-node-shape="trigger"] .node-visual{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:82px;height:82px;margin:0;border:1.5px solid #aeb8ca;border-radius:22px;background:#f0f2f8}
+.canvas .node[data-node-shape="trigger"] .node-visual img{width:44px;height:44px;object-fit:contain}
+.canvas .node[data-node-shape="trigger"] .node-type{font-size:0;padding:0;margin:0;border:0;background:transparent;overflow:visible}
+.canvas .node[data-node-shape="trigger"] b{font-size:12px;text-align:center}
+.canvas .node[data-node-shape="socket"]{width:152px;min-height:152px;padding:110px 8px 10px;border-radius:50%!important;text-align:center;background:#f7f8fc!important;border:2px solid #aeb8ca!important;box-shadow:0 4px 12px rgba(29,42,67,.10)!important}
+.canvas .node[data-node-shape="socket"] .node-visual{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:72px;height:72px;margin:0;border:0;border-radius:50%;background:#e9ebf4}
+.canvas .node[data-node-shape="socket"] .node-visual img{width:40px;height:40px;object-fit:contain}
+.canvas .node[data-node-shape="socket"] .node-type{font-size:0;padding:0;margin:0;border:0;background:transparent;overflow:visible}
+.canvas .node[data-node-shape="socket"] b{font-size:11px;text-align:center;overflow-wrap:anywhere}
+.canvas .node .node-visual{display:grid;place-items:center;flex:0 0 auto}
+.canvas .node .node-type{border:0;background:transparent;padding:0;color:#69758b;font-size:8px;letter-spacing:.7px}
+.canvas .node b{color:#27334a;font-size:12px}
+.canvas .node-input-port,.canvas .node-output-port,.canvas .node-ai-input-port,.canvas .node-ai-output-port{width:12px!important;height:12px!important;border:2px solid #fff!important;box-shadow:0 0 0 1.5px #9ba8bd!important;background:#75849d!important}
+.canvas .node-output-port{background:#6755d9!important;box-shadow:0 0 0 1.5px #a99dec!important}
+.canvas .workflow-links path{stroke:#8290a7;stroke-width:2.2;stroke-linecap:round;filter:none}
+.template-flow-node,.store-mini-node{border:1.5px solid #aeb8ca!important;border-top-width:1.5px!important;border-radius:13px!important;background:#fff!important;box-shadow:0 3px 10px rgba(29,42,67,.09)!important;color:#27334a}
+.template-flow-node[data-node-shape="agent"],.store-mini-node[data-node-shape="agent"]{border-radius:12px!important;border:2px solid #aab5c8!important;background:#f8f9fd!important}
+.template-flow-node[data-node-shape="trigger"],.store-mini-node[data-node-shape="trigger"]{border-radius:28px 9px 28px 9px!important}
+.template-flow-node[data-node-shape="socket"],.store-mini-node[data-node-shape="socket"]{border-radius:50%!important;align-items:center!important;text-align:center!important;background:#f7f8fc!important;border:2px solid #aeb8ca!important}
+.template-flow-node[data-node-shape="socket"] .template-flow-node-icon,.store-mini-node[data-node-shape="socket"] .store-mini-node-icon{width:34px;height:34px;border-radius:50%;background:#e9ebf4}
+.template-flow-node-icon,.store-mini-node-icon{background:#eef0f7!important;color:#46516a!important;border:1px solid #dce1ec}
+.store-mini-port{width:10px!important;height:10px!important;border:2px solid #fff!important;background:#75849d!important;box-shadow:0 0 0 1px #9ba8bd}
+.store-mini-edge{height:2px;background:#8290a7!important}
+.store-mini-edge:after{border-color:#8290a7!important}
+@media(max-width:760px){
+ .canvas .node[data-node-shape="agent"]{width:260px;min-height:108px}
+ .canvas .node[data-node-shape="trigger"]{width:152px;min-height:152px;padding-top:108px}
+ .canvas .node[data-node-shape="socket"]{width:132px;min-height:132px;padding-top:94px}
+ .canvas .node[data-node-shape="socket"] .node-visual{width:62px;height:62px}
+}
+
+/* Agent detail diagrams share the universal Agent / Trigger / Socket node geometry. */
+.agent-detail-step{position:relative;min-height:86px;border:1.5px solid #aeb8ca!important;border-radius:13px!important;background:#fff!important;box-shadow:0 3px 10px rgba(29,42,67,.09)!important;color:#27334a}
+.agent-detail-step[data-node-shape="agent"]{width:min(100%,520px);min-height:108px;padding:18px 20px 18px 66px;border:2px solid #aab5c8!important;border-radius:12px!important;background:#f8f9fd!important}
+.agent-detail-step[data-node-shape="agent"] .agent-detail-step-num{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:10px;background:#e9ebf4;color:#46516a}
+.agent-detail-step[data-node-shape="trigger"]{width:190px;min-height:190px;padding:132px 12px 12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;border-radius:32px 10px 32px 10px!important}
+.agent-detail-step[data-node-shape="trigger"] .agent-detail-step-num{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:88px;height:88px;border-radius:24px;background:#eef0f7;color:#46516a}
+.agent-detail-step[data-node-shape="socket"]{width:154px;min-height:154px;padding:112px 10px 10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;border-radius:50%!important;background:#f7f8fc!important;border:2px solid #aeb8ca!important}
+.agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:#e9ebf4;color:#46516a}
+.agent-detail-step .agent-detail-step-num{display:grid;place-items:center;flex:0 0 27px}
+@media(max-width:560px){.agent-detail-step[data-node-shape="trigger"],.agent-detail-step[data-node-shape="socket"]{width:132px;min-height:132px;padding-top:94px}.agent-detail-step[data-node-shape="trigger"] .agent-detail-step-num,.agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{width:62px;height:62px}}
