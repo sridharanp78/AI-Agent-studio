@@ -64,7 +64,7 @@
     const models=(x.models||[]).slice(0,2).join(', ')||'Not specified';
     const usage=x.usage?count(x.usage)+' uses':'Community template';
     const category=String(x.category||'Workflow');
-    const initials=category.split(/\\s+/).filter(Boolean).slice(0,2).map(v=>v.charAt(0).toUpperCase()).join('')||'WF';
+    const initials=category.split(/\s+/).filter(Boolean).slice(0,2).map(v=>v.charAt(0).toUpperCase()).join('')||'WF';
     const palette=['#6654c8','#287e91','#a35c36','#397b59','#9a4f79','#496eaa'];
     let hash=0;for(let i=0;i<category.length;i++)hash=(hash*31+category.charCodeAt(i))>>>0;
     const brand=palette[hash%palette.length];
@@ -190,10 +190,10 @@
     else window.prompt('Copy this workflow link',url);
   }
   document.addEventListener('click',function(e){
-    const nav=e.target.closest('.nav button[data-page="workflows"]');
-    if(nav){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.app')?.classList.remove('mobile-nav-open');window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
+    const nav=e.target.closest('.nav button[data-workflow-library-nav]');
+    if(nav){e.preventDefault();e.stopImmediatePropagation();document.querySelector('.app')?.classList.remove('mobile-nav-open');history.pushState(null,'','#workflow-library');window.render('workflow-library');initialize();return;}
     const back=e.target.closest('[data-workflow-library-back]');
-    if(back){e.preventDefault();e.stopImmediatePropagation();window.__workflowLibraryOpening=true;window.workflowLibraryMode=true;window.render('workflows');window.__workflowLibraryOpening=false;initialize();return;}
+    if(back){e.preventDefault();e.stopImmediatePropagation();history.pushState(null,'','#workflow-library');window.render('workflow-library');initialize();return;}
     const create=e.target.closest('[data-workflow-library-new]');
     if(create){e.preventDefault();window.workflowLibraryMode=false;window.render('workflows');const b=document.querySelector('#view [data-action="new-workflow"]');if(b)b.click();return;}
     const imp=e.target.closest('[data-workflow-import]');if(imp){e.preventDefault();importTemplate(imp.getAttribute('data-workflow-import'));return;}
@@ -207,6 +207,23 @@
     window.workflows=function(){return window.workflowLibraryMode===false?original():libraryPage();};
   }
   const baseRender=window.render;
-  if(typeof baseRender==='function')window.render=function(page){if(page==='workflows'&&!window.__workflowLibraryOpening)window.workflowLibraryMode=false;return baseRender.apply(this,arguments);};
-  // Do not hijack hash-based workflow restoration: saved and Agent Store workflows must reopen in the editor. The library opens only from its navigation action.
+  if(typeof baseRender==='function')window.render=function(page){
+    if(page==='workflow-library'){
+      window.workflowLibraryMode=true;
+      const result=baseRender.call(this,'workflows');
+      history.replaceState(null,'','#workflow-library');
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='workflow-library'));
+      const crumb=document.getElementById('crumb');if(crumb)crumb.textContent='Workflow';
+      return result;
+    }
+    if(page==='workflows')window.workflowLibraryMode=false;
+    const result=baseRender.apply(this,arguments);
+    if(page==='workflows'){
+      history.replaceState(null,'','#workflows');
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='workflows'));
+    }
+    return result;
+  };
+  // Agent Builder and Workflow Library have separate routes. The library is never the default Agent Builder view.
+  if(location.hash.split('?')[0]==='#workflow-library')window.render('workflow-library');
 })();
