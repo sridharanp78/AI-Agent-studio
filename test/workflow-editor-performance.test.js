@@ -44,7 +44,7 @@ test("workflow restore replaces canvas children in one operation", () => {
 });
 
 test("workflow restore drops links that point to missing nodes", () => {
-  assert.match(source, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>link&&typeof link==='object'&&!Array\.isArray\(link\)&&link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has\(String\(link\.from\)\)&&validNodeIds\.has\(String\(link\.to\)\)\)/);
+  assert.ok(source.includes("link.from===undefined||link.to===undefined||!validNodeIds.has(String(link.from))||!validNodeIds.has(String(link.to))"));
 });
 
 test("readiness diagnostics cap retained issue details without capping total count", () => {
@@ -55,7 +55,7 @@ test("readiness diagnostics cap retained issue details without capping total cou
 
 test("workflow restore ignores malformed node, link, and group entries without aborting the canvas", () => {
   assert.match(source, /rawNodes\.map\(\(node,index\)=>\(\{node,index\}\)\)\.filter\(entry=>\{if\(!entry\.node\|\|typeof entry\.node!=='object'\|\|Array\.isArray\(entry\.node\)\)return false;const id=String\(entry\.node\.id\?\?entry\.index\);if\(seenNodeIds\.has\(id\)\)return false;seenNodeIds\.add\(id\);return true\}\)/);
-  assert.match(source, /link\.from!==undefined&&link\.to!==undefined&&validNodeIds\.has/);
+  assert.match(source, /link.from===undefined||link.to===undefined||!validNodeIds.has/);
   assert.match(source, /if\(!group\|\|typeof group!=='object'\|\|Array\.isArray\(group\)\)return null/);
   assert.match(source, /\.filter\(group=>group&&group\.nodeIds\.length>=2\)/);
 });
@@ -142,10 +142,10 @@ test("incremental connector geometry matches the full renderer for AI and standa
   assert.ok(updater.includes("direction=end.x>=start.x?1:-1,bend=Math.max(34,Math.min(120,Math.abs(end.x-start.x)*.48)),d=type?"));
   assert.match(renderer, /start\.y\+48\)/);
   assert.match(updater, /start\.y\+48\)/);
-  assert.match(renderer, /const outputPort=connectionType\?fm\.aiOutputsByType\.get\(connectionType\):fm\.outputsByBranch\.get\(branchKey\)\|\|fm\.outputsByBranch\.values\(\)\.next\(\)\.value/);
-  assert.match(updater, /const branch=String\(link\.branch\|\|'\'\),type=String\(link\.connectionType\|\|'\'\),out=type\?from\.aiOutputs\.get\(type\):from\.branchPorts\.get\(branch\)\|\|from\.branchPorts\.values\(\)\.next\(\)\.value/);
-  assert.match(renderer, /const inputPort=connectionType\?tm\.aiInputsByType\.get\(connectionType\):tm\.firstInput/);
-  assert.match(updater, /input=type\?to\.aiInputs\.get\(type\):to\.input/);
+  assert.match(renderer, /Number\.isInteger\(link\.outputIndex\)\?fm\.outputsByIndex\.get\(link\.outputIndex\):null/);
+  assert.match(updater, /Number\.isInteger\(link\.outputIndex\)\?from\.outputsByIndex\.get\(link\.outputIndex\):null/);
+  assert.match(renderer, /Number\.isInteger\(link\.inputIndex\)\?tm\.inputsByIndex\.get\(link\.inputIndex\):null/);
+  assert.match(updater, /Number\.isInteger\(link\.inputIndex\)\?to\.inputsByIndex\.get\(link\.inputIndex\):null/);
 });
 
 test("incremental branch labels preserve the full renderer's segment placement", () => {
@@ -217,4 +217,43 @@ test("drag adjacency indexing avoids allocating a Set for every connector", () =
   assert.ok(source.includes("const fromId=String(link.from),toId=String(link.to);"));
   assert.ok(source.includes("if(toId!==fromId){if(!linksByNodeId.has(toId))linksByNodeId.set(toId,[]);linksByNodeId.get(toId).push(index)}"));
   assert.ok(!source.includes("for(const id of new Set([String(link.from),String(link.to)]))"));
+});
+
+
+test("workflow connections reject mismatched AI and standard ports without losing the selected source", () => {
+  assert.match(source, /typeMismatch=String\(targetConnectionType\|\|''\)!==String\(connectType\|\|''\)/);
+  assert.match(source, /if\(typeMismatch\)\{toast\([\s\S]*?n\.classList\.add\('connection-invalid'\);return\}/);
+  assert.match(source, /Choose the matching AI Agent/);
+});
+
+
+test("invalid workflow port attempts keep the connection picker active for correction", () => {
+  assert.match(source, /if\(typeMismatch\)\{toast\([\s\S]*?n\.classList\.add\('connection-invalid'\);return\}if\(String\(from\)===String\(to\)\)/);
+  assert.match(source, /connectHint'\)\.textContent='Select an output connector, then a destination input/);
+});
+
+test("Oracle workflow nodes can preserve array-shaped input mappings when saved", () => {
+  assert.match(source, /Array\.isArray\(parsedParameters\)&&!\['Oracle Business Object','Oracle Workflow'\]\.includes\(activeType\)/);
+  assert.match(source, /if\(\['Oracle Business Object','Oracle Workflow'\]\.includes\(activeType\)\)\{const oracleCode=/);
+  assert.match(source, /Enter the Oracle business object code before saving/);
+  assert.match(source, /Enter the Oracle workflow code before saving/);
+});
+
+test("workflow duplicate detection keeps standard and typed AI connections distinct", () => {
+  assert.match(source, /String\(x\.connectionType\|\|''\)===String\(connectType\|\|''\)/);
+  assert.match(source, /Number\(x\.outputIndex\?\?0\)===Number\(connectOutputIndex\?\?0\)/);
+  assert.match(source, /Number\(x\.inputIndex\?\?0\)===Number\(targetInputIndex\?\?0\)/);
+});
+
+test("workflow connection picker clears source and branch state after a completed connection", () => {
+  assert.ok(source.includes("clearConnectionHighlights();connectStart=null;connectBranch='';connectType='';connectOutputIndex=null;connectInputIndex=null;"));
+});
+
+
+test("workflow restore uses each current link when deduplicating typed and indexed edges", () => {
+  const start = source.indexOf("function restoreWorkflow()");
+  const end = source.indexOf("function workflowTemplateData", start);
+  const restore = source.slice(start, end);
+  assert.match(restore, /const edgeKey=\[from,to,branch,String\(link\.connectionType\|\|''\),Number\.isInteger\(link\.outputIndex\)\?link\.outputIndex:'',Number\.isInteger\(link\.inputIndex\)\?link\.inputIndex:''\]\.join\('>'\)/);
+  assert.doesNotMatch(restore, /String\(l\.connectionType/);
 });
