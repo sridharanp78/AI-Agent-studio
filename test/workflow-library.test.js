@@ -199,3 +199,12 @@ test("ComfyUI imports retain each original source node payload for later editing
   assert.match(graph, /n8n:\{\.\.\.n,id:n\.id\?\?id,type:n\.type\?\?type\}/);
   assert.match(graph, /const detail='Imported ComfyUI step · '\+type/);
 });
+
+
+test("workflow import validator distinguishes parallel links by connection type and socket indexes", () => {
+  const start = app.indexOf("function validateImportedWorkflow(raw)");
+  const end = app.indexOf("async function importWorkflowFile", start);
+  const validator = app.slice(start, end);
+  assert.match(validator, /const edgeKey=\[from,to,branch,String\(l\.connectionType\|\|''\),Number\.isInteger\(l\.outputIndex\)\?l\.outputIndex:'',Number\.isInteger\(l\.inputIndex\)\?l\.inputIndex:''\]\.join\('>'\)/);
+  assert.match(validator, /claimedEdges\.has\(edgeKey\)/);
+});
