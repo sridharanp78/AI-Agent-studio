@@ -220,3 +220,23 @@ test("backend execution payload retains imported n8n and Oracle node metadata", 
   assert.match(block, /\{n8n:readReusableNodeMetadata\(n\.dataset\.n8nData\)\}/);
   assert.match(block, /\{oracleNode:readReusableNodeMetadata\(n\.dataset\.oracleNode\)\}/);
 });
+
+
+test("workflow import remains available in memory when browser storage is full", () => {
+  const start = app.indexOf("async function importWorkflowFile");
+  const end = app.indexOf("const REUSABLE_NODES_KEY", start);
+  const block = app.slice(start, end);
+  assert.match(block, /window\.__activeWorkflowData=checked\.data/);
+  assert.match(block, /window\.__workflowItemsMemory= getWorkflowItems\(\)|window\.__workflowItemsMemory=getWorkflowItems\(\)/);
+  assert.match(block, /Imported into this session:/);
+});
+
+test("named workflow save and open update in-memory collection and active graph", () => {
+  assert.match(app, /window\.__workflowItemsMemory=items/);
+  assert.match(app, /window\.__activeWorkflowData=item\.data\|\|\{nodes:\[\],links:\[\]\}/);
+  assert.match(app, /Saved in this session · browser storage is full; export a backup/);
+});
+
+test("workflow export first synchronizes the live canvas graph", () => {
+  assert.match(app, /function exportWorkflowJson\(\)\{persistWorkflow\(\);const data=window\.__activeWorkflowData/);
+});
