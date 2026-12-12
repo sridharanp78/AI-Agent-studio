@@ -46,3 +46,10 @@ test("Workflow Library preview uses distinct AI Agent, trigger, and circular too
   assert.match(library, /<circle cx=/);
   assert.match(library, /<rect x="10" y="8"/);
 });
+
+test("Agent detail workflow steps use the shared agent, trigger, and socket shapes", () => {
+  assert.match(app, /all\('\.agent-detail-step'\)/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="agent"\]/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="trigger"\]/);
+  assert.match(styles, /\.agent-detail-step\[data-node-shape="socket"\]/);
+});
