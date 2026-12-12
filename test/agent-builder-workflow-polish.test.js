@@ -160,3 +160,17 @@ test("workflow restore keeps typed connection metadata and source node metadata 
   assert.match(restore, /n\.dataset\.n8nData=JSON\.stringify\(x\.n8n\|\|x\.n8nData\)/);
   assert.match(restore, /n\.dataset\.oracleNode=JSON\.stringify\(x\.oracleNode\)/);
 });
+
+
+test("workflow restore rejects corrupt, duplicate, and invalid branch links without discarding valid typed edges", () => {
+  const start = app.indexOf("function restoreWorkflow()");
+  const end = app.indexOf("function workflowTemplateData", start);
+  const restore = app.slice(start, end);
+  assert.match(restore, /const restoredEdges=new Set\(\),restoredBranches=new Set\(\)/);
+  assert.match(restore, /validNodeIds\.has\(String\(link\.from\)\)/);
+  assert.match(restore, /conditional&&!\['true','false'\]\.includes\(branch\)/);
+  assert.match(restore, /restoredEdges\.has\(edgeKey\)/);
+  assert.match(restore, /restoredBranches\.has\(branchKey\)/);
+  assert.match(restore, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>/);
+  assert.match(restore, /return true\}\);const claimedGroupNodes/);
+});
