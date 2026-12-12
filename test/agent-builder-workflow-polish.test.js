@@ -174,3 +174,15 @@ test("workflow restore rejects corrupt, duplicate, and invalid branch links with
   assert.match(restore, /workflowLinks=\(Array\.isArray\(saved\.links\)\?saved\.links:\[\]\)\.filter\(link=>/);
   assert.match(restore, /return true\}\);const claimedGroupNodes/);
 });
+
+
+test("reusable workflow blocks retain integration, Oracle, source-node and typed edge metadata", () => {
+  const start = app.indexOf("function saveReusableSubflow()");
+  const end = app.indexOf("function getReusableNodes()", start);
+  const block = app.slice(start, end);
+  for (const field of ["appResource", "appOperation", "appCredential", "appResourceId", "appParameters", "oracleNode", "n8n", "connectionType", "n8nConnectionType", "outputIndex", "inputIndex", "oracleOutcome"]) {
+    assert.ok(block.includes(field), "expected reusable block to preserve " + field);
+  }
+  assert.match(block, /if\(data\.n8n\)node\.dataset\.n8nData=JSON\.stringify\(data\.n8n\)/);
+  assert.match(block, /if\(data\.oracleNode\)node\.dataset\.oracleNode=JSON\.stringify\(data\.oracleNode\)/);
+});
