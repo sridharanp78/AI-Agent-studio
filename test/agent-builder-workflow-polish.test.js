@@ -362,3 +362,15 @@ test("final global daylight authority removes dark surfaces and orange accents a
   assert.match(html, /background:#765be8!important/);
   assert.match(html, /--node-brand:#765be8!important/);
 });
+test("legacy workspace surfaces stay daylight across canvas and chat controls", () => {
+  const html = read("index.html");
+  const start = html.indexOf('id="studio-legacy-surface-daylight-167"');
+  assert.notEqual(start, -1);
+  const daylight = html.slice(start, html.indexOf("</style>", start));
+  for (const selector of [".canvas#canvas", ".workflow-mini", ".chat-stage", ".chat-compose", ".mode-switch", ".palette-backdrop", ".command-palette"]) {
+    assert.ok(daylight.includes(selector), `missing daylight override for ${selector}`);
+  }
+  assert.match(daylight, /background:#fff!important/);
+  assert.match(daylight, /background-color:#fbfcff!important/);
+});
+
