@@ -166,7 +166,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
       for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
         if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
-          return { x, y };
+          return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
         }
       }
     }
@@ -213,6 +213,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
   assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics, dragMarkup }));
 
+  for (let zoomStep = 0; zoomStep < 5; zoomStep++) await page.locator("#zoomWorkflowIn").click();
   const secondBlankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
     const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
@@ -229,6 +230,20 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   const targetNode = page.locator("#canvas .node").last();
+  const zoomedPlacement = await targetNode.evaluate((node, point) => {
+    const canvas = document.getElementById("canvas");
+    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1;
+    return {
+      zoom,
+      left: Number.parseFloat(node.style.left),
+      top: Number.parseFloat(node.style.top),
+      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - 90,
+      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - 42
+    };
+  }, secondBlankPoint);
+  assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.left - zoomedPlacement.expectedLeft) < 2, "node x-position should track the context-menu pointer at zoom: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node y-position should track the context-menu pointer at zoom: " + JSON.stringify(zoomedPlacement));
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
