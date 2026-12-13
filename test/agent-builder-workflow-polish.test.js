@@ -374,3 +374,10 @@ test("legacy workspace surfaces stay daylight across canvas and chat controls", 
   assert.match(daylight, /background-color:#fbfcff!important/);
 });
 
+
+test("final workflow canvas cleanup overrides dark connector ports and centers arranged node columns", () => {
+  assert.match(html, /studio-final-daylight-and-grid-167/);
+  assert.match(html, /node-input-port[^}]*background:#fff!important/);
+  assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
+  assert.match(html, /app-main\.js\?v=20261213-grid-daylight-167/);
+});
