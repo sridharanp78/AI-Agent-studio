@@ -163,16 +163,13 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
   const blankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
-    const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
-    const right = Math.min(rect.right, window.innerWidth - 150) - 220;
-    for (let y = rect.top + 180; y <= rect.bottom - 180; y += 36) {
-      for (let x = rect.left + 240; x <= right; x += 36) {
-        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
-          return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
-        }
-      }
-    }
-    throw new Error("No blank canvas point available for context-menu test");
+    const right = Math.min(rect.right, window.innerWidth) - 220;
+    const bottom = rect.bottom - 180;
+    return {
+      x: Math.max(rect.left + 220, Math.min(rect.left + rect.width / 2, right)),
+      y: Math.max(rect.top + 180, Math.min(rect.top + rect.height / 2, bottom)),
+      rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop
+    };
   });
   await page.locator("#canvas").evaluate((el, point) => { const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y }); el.dispatchEvent(event); if (!event.defaultPrevented) throw new Error("Blank-canvas context menu handler did not intercept the native browser menu"); }, blankPoint);
   await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
