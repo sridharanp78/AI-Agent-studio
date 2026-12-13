@@ -334,3 +334,14 @@
  .workflow-builder-stage .canvas{height:620px!important;min-height:520px!important}
  .workflow-builder-layout #nodeConfigPanel{grid-column:auto!important;max-height:none!important}
 }
+
+/* High-specificity reset for legacy dock rules. */
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{
+ display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;inset:auto!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;max-height:calc(100vh - 210px)!important;
+ margin:0!important;grid-template-columns:minmax(0,1fr)!important;overflow:auto!important;box-sizing:border-box!important;
+}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock[hidden]{display:flex!important}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock:before{grid-column:auto!important}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock details[open]{grid-column:auto!important}
+.workflow-builder-layout #nodeConfigPanel{position:relative!important;inset:auto!important;float:none!important}
