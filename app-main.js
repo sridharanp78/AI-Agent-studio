@@ -429,8 +429,8 @@ function workflowNodeImageElement(label){
  const spec=workflowNodeImageSpec(label),img=document.createElement('img');
  img.alt=String(label||'Workflow node')+' logo';
  img.loading='lazy';img.decoding='async';img.draggable=false;
- img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%23dbe4f0';
- img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%23dbe4f0'};
+ img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%2364758b';
+ img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%2364758b'};
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
@@ -455,6 +455,8 @@ function applyRealWorkflowNodeImages(root=document){
   }
   if(!visual.querySelector('img')){
    const label=node.dataset.nodeType||node.querySelector('b')?.textContent||type.textContent||node.dataset.kind||'Workflow node';
+   node.dataset.nodeShape=workflowNodeShape(label);
+   node.querySelectorAll(':scope > .node-visual-icon').forEach(legacy=>legacy.remove());
    visual.replaceChildren(workflowNodeImageElement(label));
   }
   node.querySelectorAll(':scope > .node-visual').forEach(duplicate=>duplicate.remove());
