@@ -173,6 +173,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     throw new Error("No blank canvas point available for context-menu test");
   });
   await page.mouse.click(blankPoint.x, blankPoint.y, { button: "right" });
+  await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
   await page.locator("#workflowContextNodeSearch").fill("Chat Trigger");
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
