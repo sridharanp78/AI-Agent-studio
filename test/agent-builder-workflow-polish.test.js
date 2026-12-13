@@ -9,7 +9,7 @@ const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
 
 test("Agent Builder visual refresh is loaded by both server and Pages builds", () => {
-  assert.match(html, /href=["']\/workflow-editor-polish\.css["']/);
+  assert.match(html, /href=["\']\/workflow-editor-polish\.css(?:\?v=[a-zA-Z0-9._-]+)?["\']/);
   assert.match(build, /"workflow-editor-polish\.css"/);
 });
 
