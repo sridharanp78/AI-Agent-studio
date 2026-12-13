@@ -523,3 +523,307 @@
  .workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{max-height:280px!important}
  .workflow-builder-stage>.canvas{height:620px!important;min-height:520px!important}
 }
+
+
+/* Root-cause correction: the Agent Builder is rendered inside #view.content
+   and its outer .panel was retaining the page's centered/narrow content sizing.
+   Scope the full-width workspace from the actual application view, then size
+   its three lanes from the available viewport width. */
+#view.content:has(#canvas){
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:18px clamp(14px,1.6vw,28px) 36px!important;
+  box-sizing:border-box!important;
+}
+#view.content:has(#canvas) > .panel:has(#canvas){
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:16px!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+}
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout{
+  display:grid!important;
+  grid-template-columns:minmax(220px,250px) minmax(0,1fr) minmax(280px,320px)!important;
+  gap:16px!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  align-items:stretch!important;
+  box-sizing:border-box!important;
+}
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-palette,
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-stage,
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > #nodeConfigPanel{
+  display:block!important;
+  position:relative!important;
+  inset:auto!important;
+  float:none!important;
+  grid-row:1!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  max-height:calc(100vh - 175px)!important;
+  margin:0!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+}
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-palette{grid-column:1!important}
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-stage{grid-column:2!important;display:flex!important;flex-direction:column!important}
+#view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > #nodeConfigPanel{grid-column:3!important;overflow:auto!important}
+#view.content:has(#canvas) .workflow-builder-stage #canvas{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:calc(100vh - 230px)!important;
+  min-height:620px!important;
+  max-height:1000px!important;
+  flex:1 1 auto!important;
+  box-sizing:border-box!important;
+}
+#view.content:has(#canvas) .workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{
+  display:flex!important;
+  position:relative!important;
+  inset:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  max-height:calc(100vh - 190px)!important;
+  overflow:auto!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:1050px){
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout{
+  grid-template-columns:minmax(190px,220px) minmax(0,1fr)!important;
+ }
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > #nodeConfigPanel{
+  grid-column:1/-1!important;grid-row:2!important;max-height:none!important;
+ }
+}
+@media(max-width:700px){
+ #view.content:has(#canvas){padding:10px!important}
+ #view.content:has(#canvas) > .panel:has(#canvas){padding:10px!important}
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout{
+  grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+ }
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-palette,
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-stage,
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > #nodeConfigPanel{
+  grid-column:1!important;grid-row:auto!important;max-height:none!important;
+ }
+ #view.content:has(#canvas) .workflow-builder-stage #canvas{height:620px!important;min-height:520px!important}
+}
+
+
+/* Light-only Agent Builder surfaces: no dark panels or dark node-library dock. */
+#view.content:has(#canvas) > .panel:has(#canvas),
+#view.content:has(#canvas) .workflow-builder-layout,
+#view.content:has(#canvas) .workflow-builder-stage,
+#view.content:has(#canvas) .workflow-builder-palette,
+#view.content:has(#canvas) #nodeConfigPanel{
+  color:#25324a!important;
+  background:#ffffff!important;
+}
+#view.content:has(#canvas) .workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{
+  color:#26344d!important;
+  background:#ffffff!important;
+  border:1px solid #dce3ef!important;
+  box-shadow:0 2px 10px rgba(35,55,85,.06)!important;
+}
+#view.content:has(#canvas) .workflow-builder-palette #n8nNodeLibrary details,
+#view.content:has(#canvas) .workflow-builder-palette #n8nNodeLibrary details[open]{
+  color:#26344d!important;
+  background:#f7f9fd!important;
+  border:1px solid #e3e8f1!important;
+  border-radius:9px!important;
+}
+#view.content:has(#canvas) .workflow-builder-palette #n8nNodeLibrary button,
+#view.content:has(#canvas) .workflow-builder-layout #nodeConfigPanel button,
+#view.content:has(#canvas) .workflow-builder-layout #nodeConfigPanel input,
+#view.content:has(#canvas) .workflow-builder-layout #nodeConfigPanel textarea,
+#view.content:has(#canvas) .workflow-builder-layout #nodeConfigPanel select{
+  color:#26344d!important;
+  background:#ffffff!important;
+  border-color:#d7dfeb!important;
+}
+#view.content:has(#canvas) .workflow-builder-stage #canvas{
+  background-color:#ffffff!important;
+  background-image:radial-gradient(#dce3ef 1px,transparent 1px)!important;
+  border:1px solid #dce3ef!important;
+  border-radius:12px!important;
+}
+#view.content:has(#canvas) .workflow-builder-layout #nodeConfigPanel{
+  border:1px solid #dce3ef!important;
+  border-radius:12px!important;
+  box-shadow:0 2px 10px rgba(35,55,85,.05)!important;
+}
+#view.content:has(#canvas) .workflow-builder-layout .panel-sub,
+#view.content:has(#canvas) .workflow-builder-layout label,
+#view.content:has(#canvas) .workflow-builder-layout .node-config-section-label{
+  color:#64748b!important;
+}
+
+
+/* Final correction from the supplied live screenshot and Playwright geometry:
+   the editor's containing .panel is nested (not a direct child of #view),
+   so release every layout ancestor instead of styling only a guessed parent. */
+#view:has(#canvas){
+ display:block!important;position:relative!important;
+ width:calc(100vw - 72px)!important;max-width:none!important;min-width:0!important;
+ margin:0!important;padding:18px 20px 36px!important;box-sizing:border-box!important;
+}
+#view:has(#canvas) .panel:has(> .workflow-builder-layout){
+ display:block!important;position:relative!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ margin:0!important;padding:14px!important;box-sizing:border-box!important;
+ overflow:visible!important;
+}
+#view:has(#canvas) .workflow-builder-layout{
+ display:grid!important;
+ grid-template-columns:220px minmax(480px,1fr) 300px!important;
+ gap:14px!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ margin:0!important;align-items:stretch!important;box-sizing:border-box!important;
+}
+#view:has(#canvas) .workflow-builder-layout>.workflow-builder-palette,
+#view:has(#canvas) .workflow-builder-layout>.workflow-builder-stage,
+#view:has(#canvas) .workflow-builder-layout>#nodeConfigPanel{
+ display:block!important;position:relative!important;inset:auto!important;
+ float:none!important;width:auto!important;max-width:none!important;min-width:0!important;
+ margin:0!important;transform:none!important;grid-row:1!important;
+ color:#29364b!important;background:#fff!important;
+ border:1px solid #e0e6ef!important;border-radius:12px!important;
+ box-sizing:border-box!important;z-index:1!important;
+}
+#view:has(#canvas) .workflow-builder-layout>.workflow-builder-palette{grid-column:1!important}
+#view:has(#canvas) .workflow-builder-layout>.workflow-builder-stage{grid-column:2!important;display:flex!important;flex-direction:column!important;gap:10px!important}
+#view:has(#canvas) .workflow-builder-layout>#nodeConfigPanel{
+ grid-column:3!important;max-height:calc(100vh - 170px)!important;overflow:auto!important;
+}
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools{
+ position:relative!important;z-index:5!important;flex:0 0 auto!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+}
+#view:has(#canvas) .workflow-builder-stage>#canvas{
+ position:relative!important;z-index:1!important;
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ height:calc(100vh - 250px)!important;min-height:620px!important;max-height:1000px!important;
+ flex:1 1 auto!important;overflow:hidden!important;
+ background:#fff!important;color:#29364b!important;
+ border:1px solid #dfe5ee!important;border-radius:12px!important;
+}
+#view:has(#canvas) #nodeConfigPanel,
+#view:has(#canvas) #nodeConfigPanel *{
+ color:#29364b!important;
+}
+#view:has(#canvas) #nodeConfigPanel,
+#view:has(#canvas) #nodeConfigPanel .node-config-intro,
+#view:has(#canvas) #nodeConfigPanel .node-config-basics,
+#view:has(#canvas) #nodeConfigPanel [id$="Settings"]{
+ background:#fff!important;
+}
+#view:has(#canvas) #nodeConfigPanel input,
+#view:has(#canvas) #nodeConfigPanel textarea,
+#view:has(#canvas) #nodeConfigPanel select,
+#view:has(#canvas) #nodeConfigPanel button{
+ color:#29364b!important;background:#fff!important;border-color:#dce3ed!important;
+}
+#view:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock,
+#view:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock *{
+ color:#29364b!important;
+}
+#view:has(#canvas) #n8nNodeLibrary.workflow-node-library-dock,
+#view:has(#canvas) #n8nNodeLibrary details,
+#view:has(#canvas) #n8nNodeLibrary details[open]{
+ background:#fff!important;border-color:#e0e6ef!important;
+}
+@media(max-width:1100px){
+ #view:has(#canvas) .workflow-builder-layout{grid-template-columns:200px minmax(0,1fr)!important}
+ #view:has(#canvas) .workflow-builder-layout>#nodeConfigPanel{grid-column:1/-1!important;grid-row:2!important;max-height:none!important}
+}
+@media(max-width:700px){
+ #view:has(#canvas){width:100%!important;padding:10px!important}
+ #view:has(#canvas) .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
+ #view:has(#canvas) .workflow-builder-layout>.workflow-builder-palette,
+ #view:has(#canvas) .workflow-builder-layout>.workflow-builder-stage,
+ #view:has(#canvas) .workflow-builder-layout>#nodeConfigPanel{grid-column:1!important;grid-row:auto!important;max-height:none!important}
+ #view:has(#canvas) .workflow-builder-stage>#canvas{height:620px!important;min-height:520px!important}
+}
+
+
+/* Keep the toolbar in normal flow and prevent its wrapper from intercepting
+   canvas pointer input. Actual toolbar controls remain interactive. */
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+ bottom:auto!important;left:auto!important;transform:none!important;
+ flex:0 0 auto!important;height:auto!important;min-height:0!important;
+ pointer-events:none!important;z-index:2!important;
+}
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools button,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools input,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools select,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools a,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools [role="button"]{
+ pointer-events:auto!important;
+}
+#view:has(#canvas) .workflow-builder-stage>#canvas{
+ position:relative!important;z-index:3!important;isolation:isolate!important;
+}
+
+
+/* The browser hit-test proves .canvas-tools is painting over workflow nodes.
+   Move it into a compact strip above the canvas; never let its container cover
+   the graph. Keep actual controls clickable. */
+#view:has(#canvas) .workflow-builder-stage{position:relative!important;padding-top:0!important}
+#view:has(#canvas) .workflow-builder-stage .canvas-tools{
+ position:absolute!important;
+ top:-54px!important;left:0!important;right:0!important;
+ width:100%!important;height:44px!important;min-height:44px!important;
+ max-height:44px!important;overflow:visible!important;
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:center!important;gap:6px!important;
+ padding:4px 8px!important;margin:0!important;
+ background:#fff!important;border:1px solid #e1e7f0!important;
+ border-radius:9px!important;box-sizing:border-box!important;
+ pointer-events:none!important;z-index:8!important;
+}
+#view:has(#canvas) .workflow-builder-stage .canvas-tools>*{
+ pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
+}
+#view:has(#canvas) .workflow-builder-stage .canvas-tools #n8nNodeLibrary,
+#view:has(#canvas) .workflow-builder-stage .canvas-tools .workflow-node-library-dock{
+ display:none!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas{
+ margin-top:0!important;position:relative!important;z-index:1!important;
+}
+
+
+/* Toolbar now lives inside the canvas stage in the DOM. Keep it in normal
+   flow above the graph; no absolute positioning or pointer-event suppression. */
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools,
+#view:has(#canvas) .workflow-builder-stage .canvas-tools{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+ bottom:auto!important;left:auto!important;transform:none!important;
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;gap:6px!important;padding:8px!important;margin:0 0 8px!important;
+ background:#fff!important;border:1px solid #e1e7f0!important;border-radius:9px!important;
+ box-sizing:border-box!important;pointer-events:auto!important;z-index:2!important;
+}
+#view:has(#canvas) .workflow-builder-stage .canvas-tools>*{
+ pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
+}
+#view:has(#canvas) .workflow-builder-stage .canvas-tools #n8nNodeLibrary,
+#view:has(#canvas) .workflow-builder-stage .canvas-tools .workflow-node-library-dock{
+ display:none!important;
+}
