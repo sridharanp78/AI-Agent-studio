@@ -156,7 +156,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
-  const canvasChannels = canvasBackground.match(/\\d+/g)?.map(Number) || [];
+  const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
