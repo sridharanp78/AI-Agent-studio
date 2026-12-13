@@ -3049,6 +3049,28 @@ body.daylight-catalog .store-filter.active,
 body.daylight-catalog .store-filter:hover{
   background:#f0edff!important;border-color:#d8cffb!important;color:#6248cb!important;
 }
+
+/* Final node palette: keep legacy daylight overrides from tinting the approved universal node system orange. */
+body.daylight-catalog .canvas#canvas .node,
+body.daylight-catalog .canvas .node{background:#fff!important;color:#182235!important;border-color:#d8e0ec!important;box-shadow:0 5px 16px rgba(35,49,74,.10)!important}
+body.daylight-catalog .canvas#canvas .node[data-node-shape="agent"],
+body.daylight-catalog .canvas .node[data-node-shape="agent"]{background:linear-gradient(180deg,#fff,#f8f9fd)!important;border-color:#aab5c8!important}
+body.daylight-catalog .canvas#canvas .node[data-node-shape="trigger"],
+body.daylight-catalog .canvas .node[data-node-shape="trigger"]{background:#fff!important;border-color:#aeb8ca!important}
+body.daylight-catalog .canvas#canvas .node[data-node-shape="socket"],
+body.daylight-catalog .canvas .node[data-node-shape="socket"]{background:#f7f8fc!important;border-color:#aeb8ca!important}
+body.daylight-catalog .canvas#canvas .node .node-type,
+body.daylight-catalog .canvas .node .node-type{background:transparent!important;color:#68758a!important;border-color:transparent!important}
+body.daylight-catalog .canvas#canvas .node-input-port,
+body.daylight-catalog .canvas .node-input-port{background:#75849d!important;border-color:#fff!important}
+body.daylight-catalog .canvas#canvas .node-output-port,
+body.daylight-catalog .canvas .node-output-port{background:#6755d9!important;border-color:#fff!important}
+body.daylight-catalog .canvas#canvas .node-ai-input-port,
+body.daylight-catalog .canvas#canvas .node-ai-output-port,
+body.daylight-catalog .canvas .node-ai-input-port,
+body.daylight-catalog .canvas .node-ai-output-port{background:#9a73c7!important;border-color:#fff!important}
+body.daylight-catalog .canvas#canvas .node.node-selected,
+body.daylight-catalog .canvas .node.node-selected{background:#fff!important;border-color:#6755d9!important;box-shadow:0 0 0 3px rgba(103,85,217,.13),0 8px 22px rgba(53,45,120,.12)!important}
 </style>
 </body></html>
 
