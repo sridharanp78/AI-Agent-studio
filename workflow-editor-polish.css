@@ -758,3 +758,23 @@
  #view:has(#canvas) .workflow-builder-layout>#nodeConfigPanel{grid-column:1!important;grid-row:auto!important;max-height:none!important}
  #view:has(#canvas) .workflow-builder-stage>#canvas{height:620px!important;min-height:520px!important}
 }
+
+
+/* Keep the toolbar in normal flow and prevent its wrapper from intercepting
+   canvas pointer input. Actual toolbar controls remain interactive. */
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools{
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+ bottom:auto!important;left:auto!important;transform:none!important;
+ flex:0 0 auto!important;height:auto!important;min-height:0!important;
+ pointer-events:none!important;z-index:2!important;
+}
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools button,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools input,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools select,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools a,
+#view:has(#canvas) .workflow-builder-stage>.canvas-tools [role="button"]{
+ pointer-events:auto!important;
+}
+#view:has(#canvas) .workflow-builder-stage>#canvas{
+ position:relative!important;z-index:3!important;isolation:isolate!important;
+}
