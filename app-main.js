@@ -453,9 +453,9 @@ function applyRealWorkflowNodeImages(root=document){
    if(visual)type.insertBefore(visual,type.firstChild);
    else{visual=document.createElement('span');visual.className='node-visual';visual.setAttribute('aria-hidden','true');type.insertBefore(visual,type.firstChild);}
   }
+  const label=node.dataset.nodeType||node.querySelector('b')?.textContent||type.textContent||node.dataset.kind||'Workflow node';
+  node.dataset.nodeShape=workflowNodeShape(label);
   if(!visual.querySelector('img')){
-   const label=node.dataset.nodeType||node.querySelector('b')?.textContent||type.textContent||node.dataset.kind||'Workflow node';
-   node.dataset.nodeShape=workflowNodeShape(label);
    node.querySelectorAll(':scope > .node-visual-icon').forEach(legacy=>legacy.remove());
    visual.replaceChildren(workflowNodeImageElement(label));
   }
