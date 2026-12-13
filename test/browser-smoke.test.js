@@ -152,6 +152,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }));
     throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". State: " + JSON.stringify(state) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
   }
+  const builderGeometry = await page.evaluate(() => {
+    const stage = document.querySelector(".workflow-builder-fullscreen>.workflow-builder-stage");
+    const inspector = document.querySelector(".workflow-builder-fullscreen>#nodeConfigPanel");
+    const stageRect = stage.getBoundingClientRect(), inspectorRect = inspector.getBoundingClientRect();
+    return { stageWidth: stageRect.width, inspectorWidth: inspectorRect.width, stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
+  });
+  assert.ok(builderGeometry.stageWidth > 600, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.inspectorWidth >= 300 && builderGeometry.inspectorWidth <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
+  assert.equal(builderGeometry.stageColumn, "1", "canvas must occupy the first grid column");
+  assert.equal(builderGeometry.inspectorColumn, "2", "inspector must occupy the second grid column");
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\bn8n\b/i, "visible workflow editor text should use the Studio product language");
