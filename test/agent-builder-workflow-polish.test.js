@@ -383,6 +383,12 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
 });
 
 
+test("final HTML cascade pins fullscreen builder canvas and inspector to their intended grid tracks", () => {
+  assert.match(html, /workflow-fullscreen-grid-track-override/);
+  assert.match(html, /workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+  assert.match(html, /workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+});
+
 test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the two visible tracks", () => {
   assert.match(styles, /\.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(styles, /\.workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
