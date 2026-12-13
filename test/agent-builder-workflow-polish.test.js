@@ -349,7 +349,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-165-asset-refresh/);
-  assert.match(html, /app-main\.js\?v=20261213-context-centered-171/);
+  assert.match(html, /app-main\.js\?v=20261213-context-centered-172/);
 });
 
 test("final global daylight authority removes dark surfaces and orange accents across the application", () => {
@@ -379,7 +379,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.match(html, /app-main\.js\?v=20261213-context-centered-171/);
+  assert.match(html, /app-main\.js\?v=20261213-context-centered-172/);
 });
 
 
