@@ -255,26 +255,32 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(point => {
     const canvas = document.getElementById("canvas"), node = [...canvas.querySelectorAll(".node")].at(-1);
     if (!node) return false;
-    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1, rect = canvas.getBoundingClientRect(), nodeRect = node.getBoundingClientRect();
-    const expectedLeft = (point.x - rect.left) / zoom + canvas.scrollLeft - nodeRect.width / zoom / 2;
-    const expectedTop = (point.y - rect.top) / zoom + canvas.scrollTop - nodeRect.height / zoom / 2;
+    const pointer = window.__lastWorkflowContextPointer;
+    if (!pointer) return false;
+    const expectedLeft = (pointer.x - pointer.rectLeft) / pointer.zoom + pointer.scrollLeft - node.offsetWidth / 2;
+    const expectedTop = (pointer.y - pointer.rectTop) / pointer.zoom + pointer.scrollTop - node.offsetHeight / 2;
     return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
   }, secondBlankPoint);
   const targetNode = page.locator("#canvas .node").last();
   const zoomedPlacement = await targetNode.evaluate((node, point) => {
-    const canvas = document.getElementById("canvas");
-    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1;
+    const pointer = window.__lastWorkflowContextPointer, rect = node.getBoundingClientRect();
     return {
-      zoom,
+      zoom: pointer?.zoom,
       left: Number.parseFloat(node.style.left),
       top: Number.parseFloat(node.style.top),
-      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - node.getBoundingClientRect().width / zoom / 2,
-      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - node.getBoundingClientRect().height / zoom / 2
+      centerX: rect.left + rect.width / 2,
+      centerY: rect.top + rect.height / 2,
+      pointerX: pointer?.x,
+      pointerY: pointer?.y,
+      expectedLeft: pointer ? (pointer.x - pointer.rectLeft) / pointer.zoom + pointer.scrollLeft - node.offsetWidth / 2 : NaN,
+      expectedTop: pointer ? (pointer.y - pointer.rectTop) / pointer.zoom + pointer.scrollTop - node.offsetHeight / 2 : NaN
     };
   }, secondBlankPoint);
   assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
-  assert.ok(Math.abs(zoomedPlacement.left - zoomedPlacement.expectedLeft) < 2, "node x-position should track the context-menu pointer at zoom: " + JSON.stringify(zoomedPlacement));
-  assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node y-position should track the context-menu pointer at zoom: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.left - zoomedPlacement.expectedLeft) < 2, "node layout x-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
+  assert.ok(Math.abs(zoomedPlacement.centerY - zoomedPlacement.pointerY) <= 4, "node should be visually centered on the original pointer y-coordinate: " + JSON.stringify(zoomedPlacement));
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
