@@ -381,3 +381,15 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
   assert.match(html, /app-main\.js\?v=20261213-grid-daylight-167/);
 });
+
+
+test("Agent Builder uses a full-screen canvas with right-click node search and a right-side inspector", () => {
+  assert.match(app, /workflow-builder-layout workflow-builder-fullscreen/);
+  assert.match(app, /workflowNodeLibrary\.hidden=true;workflowNodeLibrary\.style\.display='none'/);
+  assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
+  assert.match(app, /workflowContextNodeSearch/);
+  assert.match(app, /const left=e\.clientX-rect\.left\+workflowCanvasContext\.scrollLeft/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
+  assert.match(css, /height:calc\(100vh - 178px\)!important/);
+  assert.match(css, /#workflowNodeContextMenu\.workflow-node-context-menu/);
+});
