@@ -432,3 +432,21 @@
  .workflow-builder-layout>.workflow-builder-stage>.canvas{width:100%!important;min-width:420px!important}
  .workflow-builder-layout>#nodeConfigPanel{grid-column:1/-1!important;width:100%!important}
 }
+
+
+/* The legacy viewport-fixed inspector overlaps the canvas at desktop widths.
+   Re-anchor it as the third grid lane with specificity above legacy selectors. */
+@media(min-width:761px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout) .workflow-builder-layout > #nodeConfigPanel{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  grid-column:3!important;grid-row:1/-1!important;align-self:stretch!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:auto!important;max-height:calc(100vh - 190px)!important;
+  margin:0!important;transform:none!important;z-index:2!important;
+ }
+}
+@media(min-width:761px) and (max-width:1180px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout) .workflow-builder-layout > #nodeConfigPanel{
+  grid-column:1/-1!important;grid-row:auto!important;max-height:none!important;
+ }
+}
