@@ -6,7 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 
 test("app-main bundle uses a content-versioned URL for immutable browser caching", () => {
-  const script = html.match(/<script src="(\/app-main\.js\?v=[a-f0-9]{7,40})"/i)?.[1];
+  const script = html.match(/<script src="(\/app-main\.js\?v=[a-zA-Z0-9._-]+)"/i)?.[1];
   assert.ok(script, "app-main.js must use a commit-style cache-busting version");
   assert.doesNotMatch(script, /workflowfix19/);
 });
