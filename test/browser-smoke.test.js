@@ -172,7 +172,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }
     throw new Error("No blank canvas point available for context-menu test");
   });
-  await page.locator("#canvas").evaluate((el, point) => { const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y }); el.dispatchEvent(event); assert.ok(event.defaultPrevented, "blank-canvas context menu handler should intercept the native browser menu"); }, blankPoint);
+  await page.locator("#canvas").evaluate((el, point) => { const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y }); el.dispatchEvent(event); if (!event.defaultPrevented) throw new Error("Blank-canvas context menu handler did not intercept the native browser menu"); }, blankPoint);
   await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
   await page.locator("#workflowContextNodeSearch").fill("Chat Trigger");
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
