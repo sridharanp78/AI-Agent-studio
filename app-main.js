@@ -766,6 +766,26 @@ if(page==='workflows'){
   stage.appendChild(workflowCanvas);
   layout.append(stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+  /* Legacy stylesheet layers still declare a three-track grid. Set the active
+     two-track geometry on the actual layout node so hidden palette rules cannot
+     reserve a phantom column or squeeze the canvas. */
+  const applyWorkflowBuilderGrid=()=>{
+   const compact=window.matchMedia('(max-width:980px)').matches;
+   layout.style.setProperty('display','grid','important');
+   layout.style.setProperty('grid-template-columns',compact?'minmax(0,1fr)':'minmax(0,1fr) minmax(300px,340px)','important');
+   layout.style.setProperty('min-width','0','important');
+   stage.style.setProperty('grid-column','1','important');
+   stage.style.setProperty('grid-row','1','important');
+   stage.style.setProperty('min-width','0','important');
+   workflowConfig.style.setProperty('grid-column',compact?'1':'2','important');
+   workflowConfig.style.setProperty('grid-row',compact?'2':'1','important');
+   workflowConfig.style.setProperty('max-width',compact?'none':'340px','important');
+  };
+  applyWorkflowBuilderGrid();
+  if(!layout.dataset.gridResizeBound){
+   layout.dataset.gridResizeBound='true';
+   window.addEventListener('resize',applyWorkflowBuilderGrid,{passive:true});
+  }
  }
 }window.__workflowRenderStage='render:'+page+':mounted';
 if(page==='store')hydrateOracleWorkflowPreviews();
