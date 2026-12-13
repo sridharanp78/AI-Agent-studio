@@ -335,3 +335,13 @@ test("page rendering safely guards the unified node catalog and preserves its im
   assert.match(app, /window\.mountUnifiedNodeCatalog\s*=\s*function\(page\)/);
   assert.match(app, /if\(typeof window\.mountUnifiedNodeCatalog==='function'\)window\.mountUnifiedNodeCatalog\(page\);applyRealWorkflowNodeImages\(view\)/);
 });
+
+
+test("existing workflow node images do not skip the node shape classification", () => {
+  const start = app.indexOf("function applyRealWorkflowNodeImages");
+  const end = app.indexOf("\\nif(!window.__realWorkflowNodeImagesObserver", start);
+  const renderer = app.slice(start, end);
+  const shape = renderer.indexOf("node.dataset.nodeShape=workflowNodeShape(label)");
+  const imageGuard = renderer.indexOf("if(!visual.querySelector('img'))");
+  assert.ok(shape >= 0 && imageGuard >= 0 && shape < imageGuard, "classify every node before the existing-image check");
+});
