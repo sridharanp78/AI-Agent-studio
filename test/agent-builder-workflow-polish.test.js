@@ -383,6 +383,12 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
 });
 
 
+test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the two visible tracks", () => {
+  assert.match(styles, /\.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+  assert.match(styles, /\.workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
+});
+
 test("Agent Builder uses a full-screen canvas with right-click node search and a right-side inspector", () => {
   assert.match(app, /workflow-builder-layout workflow-builder-fullscreen/);
   assert.match(app, /workflowNodeLibrary\.hidden=true;workflowNodeLibrary\.style\.display='none'/);
