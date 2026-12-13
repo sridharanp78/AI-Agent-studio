@@ -268,8 +268,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       zoom,
       left: Number.parseFloat(node.style.left),
       top: Number.parseFloat(node.style.top),
-      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - node.getBoundingClientRect().width / zoom / 2,
-      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - node.getBoundingClientRect().height / zoom / 2
+      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - node.offsetWidth / 2,
+      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - node.offsetHeight / 2
     };
   }, secondBlankPoint);
   assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
