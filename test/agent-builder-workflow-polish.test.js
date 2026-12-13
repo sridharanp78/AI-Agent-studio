@@ -313,3 +313,19 @@ test("application-wide theme overrides legacy dark palette with light neutral su
   assert.match(styles, /color-scheme:light!important/);
   assert.doesNotMatch(styles.slice(styles.indexOf("Application-wide light theme")), /background:#000|background:#090b10|background:#10131b/);
 });
+
+
+test("workflow canvas nodes receive explicit Agent, Trigger, Socket, Logic, Data or Integration shapes and visible fallback icons", () => {
+  assert.match(app, /node\.dataset\.nodeShape=workflowNodeShape\(label\)/);
+  assert.match(app, /color=%2364758b/);
+  assert.match(app, /node\.querySelectorAll\(':scope > \.node-visual-icon'\)\.forEach\(legacy=>legacy\.remove\(\)\)/);
+});
+
+test("final Agent Builder node surfaces override legacy dark node styling with light readable surfaces", () => {
+  const finalRules = styles.slice(styles.lastIndexOf("Final node rendering authority"));
+  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="agent"\][\s\S]*?background:#fbfaff!important/);
+  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="trigger"\][\s\S]*?background:#f8fbff!important/);
+  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="socket"\][\s\S]*?background:#f8f9fd!important/);
+  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="logic"\][\s\S]*?background:#faf9ff!important/);
+  assert.match(finalRules, /color:#26344b!important/);
+});
