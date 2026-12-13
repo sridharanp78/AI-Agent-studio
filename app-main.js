@@ -929,9 +929,9 @@ const nodeSearch=document.getElementById('workflowNodeSearch');if(nodeSearch){co
 const nodeLibraryDock=document.getElementById('n8nNodeLibrary');
 const workflowCanvasContext=document.getElementById('canvas');
 if(nodeLibraryDock&&workflowCanvasContext){
- const toolbar=nodeLibraryDock.parentElement?.querySelector('.canvas-tools')||document.querySelector('.canvas-tools');
- if(toolbar&&nodeLibraryDock.parentElement!==toolbar.parentElement)toolbar.insertAdjacentElement('afterend',nodeLibraryDock);
- nodeLibraryDock.hidden=false;nodeLibraryDock.style.display='grid';nodeLibraryDock.style.visibility='visible';
+ /* Keep the searchable catalog mounted for contextual search, but never reserve
+    canvas space for a permanent node-library column. */
+ nodeLibraryDock.hidden=true;nodeLibraryDock.style.display='none';nodeLibraryDock.style.visibility='hidden';
 }
 const closeWorkflowNodeMenu=()=>{document.getElementById('workflowNodeContextMenu')?.remove()};
 const showWorkflowNodeMenu=(x,y,html)=>{
