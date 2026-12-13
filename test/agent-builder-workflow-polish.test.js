@@ -351,3 +351,14 @@ test("production entrypoint refreshes both Agent Builder assets after the latest
   assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-165-asset-refresh/);
   assert.match(html, /app-main\.js\?v=20261213-builder-165-asset-refresh/);
 });
+
+test("final global daylight authority removes dark surfaces and orange accents across the application", () => {
+  assert.match(html, /studio-global-daylight-final-166/);
+  assert.match(html, /color-scheme:light!important/);
+  for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
+    assert.ok(html.includes(selector), "expected daylight override for " + selector);
+  }
+  assert.match(html, /background:#f5f7fb!important/);
+  assert.match(html, /background:#765be8!important/);
+  assert.match(html, /--node-brand:#765be8!important/);
+});
