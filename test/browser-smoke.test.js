@@ -195,7 +195,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     handlePointerEvents: getComputedStyle(node.querySelector("b")).pointerEvents
   }));
   const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
-  assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics }));
+  assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics, dragMarkup }));
 
   const integrationGroup = page.locator("#n8nNodeLibrary details").filter({ has: page.locator("button[data-node='HTTP Request']") });
   await integrationGroup.locator("summary").click();
