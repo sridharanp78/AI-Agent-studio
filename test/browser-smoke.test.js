@@ -219,7 +219,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
     for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
       for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
-        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) return { x, y };
+        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
       }
     }
     throw new Error("No blank canvas point available for second contextual insertion");
