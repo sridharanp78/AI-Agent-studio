@@ -180,7 +180,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const insertedNode = page.locator("#canvas .node").last();
   const insertionAlignment = await insertedNode.evaluate((node, point) => {
     const rect = node.getBoundingClientRect();
-    return { centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2, pointerX: point.x, pointerY: point.y, zoom: getComputedStyle(document.getElementById("canvas")).zoom };
+    const canvas = document.getElementById("canvas"), canvasRect = canvas.getBoundingClientRect(), zoom = getComputedStyle(canvas).zoom;
+    return { centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2, pointerX: point.x, pointerY: point.y, zoom, canvasLeft: canvasRect.left, canvasWidth: canvasRect.width, scrollLeft: canvas.scrollLeft, scrollTop: canvas.scrollTop, nodeLeft: node.style.left, nodeTop: node.style.top, nodeOffsetWidth: node.offsetWidth, nodeOffsetHeight: node.offsetHeight, nodeRectWidth: rect.width, nodeRectHeight: rect.height };
   }, blankPoint);
   assert.equal(insertionAlignment.zoom, "1.5", "context insertion regression must run at 150% canvas zoom");
   assert.ok(Math.abs(insertionAlignment.centerX - insertionAlignment.pointerX) <= 4 && Math.abs(insertionAlignment.centerY - insertionAlignment.pointerY) <= 4,
