@@ -348,7 +348,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-165-asset-refresh/);
+  assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-166-fullscreen-grid/);
   assert.match(html, /app-main\.js\?v=20261213-context-centered-172/);
 });
 
