@@ -377,3 +377,30 @@
 .workflow-builder-stage #canvas .node{position:absolute!important;z-index:5!important;pointer-events:auto!important;touch-action:none!important}
 .workflow-builder-stage #canvas .node>*{pointer-events:auto}
 .workflow-builder-stage #canvas .workflow-alignment-guides{z-index:2!important;pointer-events:none!important}
+
+
+/* Correct grid item sizing: the three lanes must stay inside their assigned tracks. */
+.workflow-builder-layout{
+ display:grid!important;
+ grid-template-columns:minmax(190px,230px) minmax(0,1fr) minmax(270px,310px)!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+}
+.workflow-builder-layout>*{
+ width:auto!important;max-width:100%!important;min-width:0!important;
+}
+.workflow-builder-layout .workflow-builder-palette,
+.workflow-builder-layout .workflow-builder-stage,
+.workflow-builder-layout #nodeConfigPanel{
+ min-width:0!important;max-width:100%!important;
+}
+.workflow-builder-layout .workflow-builder-stage .canvas{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+}
+@media(max-width:1180px){
+ .workflow-builder-layout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important}
+ .workflow-builder-layout #nodeConfigPanel{width:auto!important}
+}
+@media(max-width:760px){
+ .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
+ .workflow-builder-layout>*{width:auto!important;max-width:100%!important}
+}
