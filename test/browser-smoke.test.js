@@ -255,9 +255,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(point => {
     const canvas = document.getElementById("canvas"), node = [...canvas.querySelectorAll(".node")].at(-1);
     if (!node) return false;
-    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1, rect = canvas.getBoundingClientRect();
-    const expectedLeft = (point.x - rect.left) / zoom + canvas.scrollLeft - 90;
-    const expectedTop = (point.y - rect.top) / zoom + canvas.scrollTop - 42;
+    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1, rect = canvas.getBoundingClientRect(), nodeRect = node.getBoundingClientRect();
+    const expectedLeft = (point.x - rect.left) / zoom + canvas.scrollLeft - nodeRect.width / zoom / 2;
+    const expectedTop = (point.y - rect.top) / zoom + canvas.scrollTop - nodeRect.height / zoom / 2;
     return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
   }, secondBlankPoint);
   const targetNode = page.locator("#canvas .node").last();
@@ -268,8 +268,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       zoom,
       left: Number.parseFloat(node.style.left),
       top: Number.parseFloat(node.style.top),
-      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - 90,
-      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - 42
+      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - node.getBoundingClientRect().width / zoom / 2,
+      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - node.getBoundingClientRect().height / zoom / 2
     };
   }, secondBlankPoint);
   assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
