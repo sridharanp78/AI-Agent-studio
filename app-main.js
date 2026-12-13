@@ -751,6 +751,18 @@ if(page==='workflows'){
   if(workflowNodeLibrary.parentElement!==workflowEditorPanel)
    workflowEditorPanel.insertBefore(workflowNodeLibrary,workflowCanvas);
  }
+ const workflowConfig=document.getElementById('nodeConfigPanel');
+ if(workflowEditorPanel&&workflowNodeLibrary&&workflowCanvas&&workflowConfig&&!workflowEditorPanel.querySelector('.workflow-builder-layout')){
+  const workflowHeading=workflowCanvas.previousElementSibling?.classList.contains('workflow-section-heading')?workflowCanvas.previousElementSibling:null;
+  const layout=document.createElement('div');layout.className='workflow-builder-layout';
+  const palette=document.createElement('aside');palette.className='workflow-builder-palette';palette.setAttribute('aria-label','Workflow node library');
+  const stage=document.createElement('section');stage.className='workflow-builder-stage';
+  palette.appendChild(workflowNodeLibrary);
+  if(workflowHeading)stage.appendChild(workflowHeading);
+  stage.appendChild(workflowCanvas);
+  layout.append(palette,stage,workflowConfig);
+  workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+ }
 }window.__workflowRenderStage='render:'+page+':mounted';
 if(page==='store')hydrateOracleWorkflowPreviews();
 if(page==='agent-detail'){const a=agents.find(x=>String(x.id)===String(selectedAgentId));if(a){view.querySelector('[data-agent-detail-share]')?.addEventListener('click',async()=>{const url=location.origin+location.pathname+'#agent-detail?agent='+encodeURIComponent(a.id||a.name);try{await navigator.clipboard.writeText(url);toast('Agent link copied')}catch(e){toast(url)}});view.querySelector('[data-agent-detail-edit]')?.addEventListener('click',()=>{editingAgentId=a.id;render('editor')});view.querySelector('[data-agent-detail-play]')?.addEventListener('click',()=>{render('playground');setPlaygroundAgent(a.id)});const openWorkflow=()=>{if(!loadAgentWorkflow(a)){activeWorkflowId='agent-wf-'+String(a.id||'').replace(/[^a-z0-9_-]/gi,'-');const emptyWorkflow=defaultAgentWorkspaceWorkflowData();safeWorkflowStorageWrite(WORKFLOW_STORAGE_KEY,JSON.stringify(emptyWorkflow));safeWorkflowStorageWrite('ai-studio-active-workflow-id',activeWorkflowId);const items=getWorkflowItems().filter(x=>x.id!==activeWorkflowId);items.unshift({id:activeWorkflowId,name:(a.name||'Agent')+' · Workflow',data:emptyWorkflow,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});safeWorkflowStorageWrite(WORKFLOW_COLLECTION_KEY,JSON.stringify(items))}render('workflows')};const flow=document.getElementById('agentDetailFlow');if(flow){enableWorkflowNodeMoving(flow,'.template-flow-node','ai-studio-agent-flow-'+String(a.id),'resetAgentFlowLayout');flow.querySelectorAll('[data-template-flow-step]').forEach(node=>{const activate=()=>{flow.querySelectorAll('[data-template-flow-step]').forEach(x=>x.classList.toggle('is-active',x===node));const title=node.querySelector('b')?.textContent||'Workflow step',detail=node.querySelector('small')?.textContent||'Configured workflow step',box=document.getElementById('agentFlowStepExplanation');if(box)box.innerHTML='<b>'+escapeHtml(title)+'</b><p>'+escapeHtml(detail)+'</p>'};node.addEventListener('click',activate);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}})})}}}
