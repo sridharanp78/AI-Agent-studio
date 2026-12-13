@@ -152,16 +152,32 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }));
     throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". State: " + JSON.stringify(state) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
   }
-  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
-  assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
+  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
+  assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
+  assert.doesNotMatch(await page.locator("#view").innerText(), /\bn8n\b/i, "visible workflow editor text should use the Studio product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
-  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
+  const blankPoint = await page.locator("#canvas").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
+    for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
+      for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
+        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
+          return { x, y };
+        }
+      }
+    }
+    throw new Error("No blank canvas point available for context-menu test");
+  });
+  await page.locator("#canvas").evaluate((el, point) => { const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y }); el.dispatchEvent(event); if (!event.defaultPrevented) throw new Error("Blank-canvas context menu handler did not intercept the native browser menu"); }, blankPoint);
+  await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
+  await page.locator("#workflowContextNodeSearch").fill("Chat Trigger");
+  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
-  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "contextual node search should add the selected node to the canvas");
 
   const sourceNodeId = await page.locator("#canvas .node").last().getAttribute("data-node-id");
   const sourceNode = page.locator(`#canvas .node[data-node-id="${sourceNodeId}"]`);
@@ -197,9 +213,20 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const dragDistance = sourceAfterDrag ? Math.hypot(sourceAfterDrag.x - sourceBeforeDrag.x, sourceAfterDrag.y - sourceBeforeDrag.y) : 0;
   assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics, dragMarkup }));
 
-  const integrationGroup = page.locator("#n8nNodeLibrary details").filter({ has: page.locator("button[data-node='HTTP Request']") });
-  await integrationGroup.locator("summary").click();
-  await page.locator("#n8nNodeLibrary button[data-node='HTTP Request']").click();
+  const secondBlankPoint = await page.locator("#canvas").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
+    for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
+      for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
+        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) return { x, y };
+      }
+    }
+    throw new Error("No blank canvas point available for second contextual insertion");
+  });
+  await page.locator("#canvas").evaluate((el, point) => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y })), secondBlankPoint);
+  await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
+  await page.locator("#workflowContextNodeSearch").fill("HTTP Request");
+  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   const targetNode = page.locator("#canvas .node").last();
   await sourceNode.locator(".node-output-port").click();

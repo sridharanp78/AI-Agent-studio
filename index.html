@@ -1956,6 +1956,93 @@ body.daylight-catalog .app-node-advanced summary,body.daylight-catalog .field la
 body.daylight-catalog .btn:hover,body.daylight-catalog .icon-btn:hover{background:#f5f3ff!important;border-color:#c8bef5!important;color:#6248cb!important}
 body.daylight-catalog .logo{background:#fff!important;border-color:#e2e7f0!important;box-shadow:none!important}
 </style>
+
+<style id="studio-legacy-surface-daylight-167">
+/* Final cleanup for legacy components whose original declarations used dark surfaces. */
+body.daylight-catalog .canvas,
+body.daylight-catalog .canvas#canvas,
+body.daylight-catalog .workflow-mini{
+  background-color:#fbfcff!important;
+  background-image:radial-gradient(#dfe4ee 1px,transparent 1px)!important;
+  border-color:#e2e7f0!important;color:#26344b!important;
+}
+body.daylight-catalog .canvas .node,
+body.daylight-catalog .workflow-mini .node{
+  background:#fff!important;border:1px solid #dfe4ee!important;
+  color:#26344b!important;box-shadow:0 5px 16px rgba(38,52,75,.09)!important;
+}
+body.daylight-catalog .canvas .node[data-family="trigger"],
+body.daylight-catalog .canvas .node[data-kind*="trigger"]{background:#eff8ff!important;border-color:#b9d9f5!important}
+body.daylight-catalog .canvas .node[data-family="ai"],
+body.daylight-catalog .canvas .node[data-kind*="agent"],
+body.daylight-catalog .canvas .node[data-kind*="model"]{background:#f4f0ff!important;border-color:#d5c9fa!important}
+body.daylight-catalog .canvas .node[data-family="data"],
+body.daylight-catalog .canvas .node[data-kind*="database"],
+body.daylight-catalog .canvas .node[data-kind*="sheet"]{background:#f0f8f4!important;border-color:#c6e4d2!important}
+body.daylight-catalog .canvas .node:after,
+body.daylight-catalog .canvas .node .node-input-port,
+body.daylight-catalog .canvas .node .node-output-port{background:#fff!important;box-shadow:0 0 0 3px rgba(118,91,232,.10)!important}
+body.daylight-catalog .canvas-tools,
+body.daylight-catalog .canvas-zoom-controls,
+body.daylight-catalog .node-palette-search,
+body.daylight-catalog .n8n-node-library,
+body.daylight-catalog .n8n-node-library details,
+body.daylight-catalog .n8n-node-grid button,
+body.daylight-catalog .workflow-node-library-dock,
+body.daylight-catalog .workflow-node-library-dock details{
+  background:#fff!important;border-color:#e2e7f0!important;color:#39465d!important;
+}
+body.daylight-catalog .n8n-node-grid button:hover,
+body.daylight-catalog .workflow-node-library-dock button:hover{background:#f3f0ff!important;border-color:#c8bef5!important;color:#6248cb!important}
+body.daylight-catalog .chat-stage,
+body.daylight-catalog .chatbox,
+body.daylight-catalog .chat-compose,
+body.daylight-catalog .chat-compose-wrap,
+body.daylight-catalog .mode-switch,
+body.daylight-catalog .model-card,
+body.daylight-catalog .kb-agent,
+body.daylight-catalog .dropzone{
+  background:#fff!important;border-color:#e2e7f0!important;color:#26344b!important;
+}
+body.daylight-catalog .chat-stage .bubble,
+body.daylight-catalog .chat-messages .bubble,
+body.daylight-catalog .bubble,
+body.daylight-catalog .message-action{
+  background:#f7f8fc!important;border-color:#e2e7f0!important;color:#39465d!important;
+}
+body.daylight-catalog .chat-stage .bubble.user,
+body.daylight-catalog .bubble.user{background:#f0edff!important;border-color:#d8cffb!important;color:#403477!important}
+body.daylight-catalog .chat-compose input,
+body.daylight-catalog .chat-compose textarea,
+body.daylight-catalog .search,
+body.daylight-catalog .field input,
+body.daylight-catalog .field textarea,
+body.daylight-catalog .field select,
+body.daylight-catalog .node-palette-search input{
+  background:#fff!important;border-color:#dfe4ed!important;color:#26344b!important;
+}
+body.daylight-catalog .chat-compose input::placeholder,
+body.daylight-catalog .chat-compose textarea::placeholder,
+body.daylight-catalog input::placeholder,
+body.daylight-catalog textarea::placeholder{color:#8994a7!important}
+body.daylight-catalog .palette-backdrop{background:rgba(39,49,69,.22)!important;backdrop-filter:blur(4px)}
+body.daylight-catalog .palette-modal,
+body.daylight-catalog .command-palette,
+body.daylight-catalog .toast,
+body.daylight-catalog .workflow-node-context-menu{
+  background:#fff!important;border-color:#e2e7f0!important;color:#26344b!important;
+  box-shadow:0 12px 36px rgba(38,52,75,.14)!important;
+}
+body.daylight-catalog .tabs button.active,
+body.daylight-catalog .mode-switch button.active,
+body.daylight-catalog .btn.primary,
+body.daylight-catalog .canvas-tools .btn.primary{
+  background:#765be8!important;border-color:#765be8!important;color:#fff!important;
+}
+body.daylight-catalog .section-kicker,
+body.daylight-catalog .node .node-type{color:#7057d4!important}
+</style>
+
 </head>
 <body class="daylight-catalog"><div class="app">
 <aside class="sidebar"><div class="brand"><div class="logo"><img src="/public/brand/ai-agent-studio-mark.webp?v=logo-20261129" alt="AI Agent Studio logo"></div><span>AI Agent Studio</span></div>
@@ -1997,7 +2084,7 @@ body.daylight-catalog .logo{background:#fff!important;border-color:#e2e7f0!impor
 </section>
 </div></main></div><div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Workspace search"><div class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteInput" placeholder="Search pages, tools and agents..." autocomplete="off"><kbd>ESC</kbd></div><div class="palette-label">QUICK NAVIGATION</div><div id="paletteResults" class="palette-results"></div><div class="palette-footer"><span>↑↓ Navigate</span><span>Enter Open</span><span>Esc Close</span></div></div></div><div id="toast" class="toast hidden"></div>
 
-<script src="/workspace-auth-ui.js?v=20261208-auth1" defer></script><script src="/app-main.js?v=20261213-builder-165-asset-refresh" defer></script>
+<script src="/workspace-auth-ui.js?v=20261208-auth1" defer></script><script src="/app-main.js?v=20261213-grid-daylight-167" defer></script>
 <script src="/workflow-library.js?v=graph-preview-1" defer></script><script id="workflow-connector-delegation" src="/workflow-connector-delegation.js?v=bbbf2b7" defer></script>
 
 <style id="agent-workflow-interaction-hotfix">
@@ -3103,5 +3190,19 @@ body.daylight-catalog .store-filter:hover{
 </style>
 
 
+<style id="studio-final-daylight-and-grid-167">
+html,body,body.daylight-catalog,.app,.main,.content,#view{background:#f6f8fc!important;color:#26344b!important;color-scheme:light!important}
+body.daylight-catalog #canvas,body.daylight-catalog .workflow-builder-stage #canvas,body.daylight-catalog .workflow-mini{background-color:#fff!important;background-image:radial-gradient(#dce3ef 1px,transparent 1px)!important;border-color:#dce3ed!important}
+body.daylight-catalog #canvas .node,body.daylight-catalog .workflow-mini .node{background:#fff!important;color:#26344b!important;border:1px solid #d8e0eb!important;box-shadow:0 4px 14px rgba(35,55,85,.09)!important}
+body.daylight-catalog #canvas .node b,body.daylight-catalog #canvas .node small,body.daylight-catalog #canvas .node .node-type{color:#34435b!important}
+body.daylight-catalog #canvas .node-input-port,body.daylight-catalog #canvas .node-output-port,body.daylight-catalog #canvas .node-ai-input-port,body.daylight-catalog #canvas .node-ai-output-port{background:#fff!important;color:#765be8!important;border:2px solid #9b8be4!important;box-shadow:0 0 0 3px rgba(118,91,232,.10)!important}
+body.daylight-catalog #canvas .node.connection-target-candidate .node-input-port,body.daylight-catalog #canvas .node.connection-target-candidate .node-ai-input-port{background:#eaf7f0!important;border-color:#55a77d!important;color:#246b49!important}
+body.daylight-catalog #canvas .workflow-links path{stroke:#8e82cb!important}
+body.daylight-catalog .workflow-builder-palette,body.daylight-catalog .workflow-builder-stage,body.daylight-catalog #nodeConfigPanel,body.daylight-catalog .canvas-tools,body.daylight-catalog #n8nNodeLibrary,body.daylight-catalog #n8nNodeLibrary details,body.daylight-catalog #n8nNodeLibrary button{background:#fff!important;color:#34435b!important;border-color:#e1e7f0!important}
+body.daylight-catalog .chat-stage,body.daylight-catalog .chat-compose,body.daylight-catalog .chatbox,body.daylight-catalog .chat-compose-wrap,body.daylight-catalog .command-palette,body.daylight-catalog .palette-modal,body.daylight-catalog .workflow-node-context-menu,body.daylight-catalog .toast,body.daylight-catalog .modal,body.daylight-catalog .modal-content{background:#fff!important;color:#34435b!important;border-color:#e1e7f0!important}
+body.daylight-catalog input,body.daylight-catalog textarea,body.daylight-catalog select{background:#fff!important;color:#26344b!important;border-color:#d8e0eb!important}
+body.daylight-catalog .bubble{background:#f3f5fa!important;color:#34435b!important}body.daylight-catalog .bubble.user{background:#f0edff!important;color:#49358f!important}
+@media(min-width:1121px){#view:has(#canvas) .workflow-builder-layout{grid-template-columns:minmax(190px,220px) minmax(0,1fr) minmax(260px,290px)!important;align-items:stretch!important}}
+</style>
 </body></html>
 

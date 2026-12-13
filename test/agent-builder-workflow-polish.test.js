@@ -349,7 +349,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-165-asset-refresh/);
-  assert.match(html, /app-main\.js\?v=20261213-builder-165-asset-refresh/);
+  assert.match(html, /app-main\.js\?v=20261213-grid-daylight-167/);
 });
 
 test("final global daylight authority removes dark surfaces and orange accents across the application", () => {
@@ -361,4 +361,35 @@ test("final global daylight authority removes dark surfaces and orange accents a
   assert.match(html, /background:#f5f7fb!important/);
   assert.match(html, /background:#765be8!important/);
   assert.match(html, /--node-brand:#765be8!important/);
+});
+test("legacy workspace surfaces stay daylight across canvas and chat controls", () => {
+  const pageHtml = html;
+  const start = pageHtml.indexOf('id="studio-legacy-surface-daylight-167"');
+  assert.notEqual(start, -1);
+  const daylight = pageHtml.slice(start, pageHtml.indexOf("</style>", start));
+  for (const selector of [".canvas#canvas", ".workflow-mini", ".chat-stage", ".chat-compose", ".mode-switch", ".palette-backdrop", ".command-palette"]) {
+    assert.ok(daylight.includes(selector), `missing daylight override for ${selector}`);
+  }
+  assert.match(daylight, /background:#fff!important/);
+  assert.match(daylight, /background-color:#fbfcff!important/);
+});
+
+
+test("final workflow canvas cleanup overrides dark connector ports and centers arranged node columns", () => {
+  assert.match(html, /studio-final-daylight-and-grid-167/);
+  assert.match(html, /node-input-port[^}]*background:#fff!important/);
+  assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
+  assert.match(html, /app-main\.js\?v=20261213-grid-daylight-167/);
+});
+
+
+test("Agent Builder uses a full-screen canvas with right-click node search and a right-side inspector", () => {
+  assert.match(app, /workflow-builder-layout workflow-builder-fullscreen/);
+  assert.match(app, /workflowNodeLibrary\.hidden=true;workflowNodeLibrary\.style\.display='none'/);
+  assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
+  assert.match(app, /workflowContextNodeSearch/);
+  assert.match(app, /const left=e\.clientX-rect\.left\+workflowCanvasContext\.scrollLeft/);
+  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
+  assert.match(styles, /height:calc\(100vh - 178px\)!important/);
+  assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
 });
