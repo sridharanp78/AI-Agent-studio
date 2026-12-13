@@ -748,8 +748,6 @@ if(page==='workflows'){
  const workflowNodeLibrary=document.getElementById('n8nNodeLibrary');
  if(workflowEditorPanel&&workflowNodeLibrary){
   workflowNodeLibrary.classList.add('workflow-node-library-dock');
-  if(workflowNodeLibrary.parentElement!==workflowEditorPanel)
-   workflowEditorPanel.insertBefore(workflowNodeLibrary,workflowCanvas);
  }
  const workflowConfig=document.getElementById('nodeConfigPanel');
  if(workflowEditorPanel&&workflowNodeLibrary&&workflowCanvas&&workflowConfig&&!workflowEditorPanel.querySelector('.workflow-builder-layout')){
