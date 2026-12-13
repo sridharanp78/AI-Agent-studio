@@ -393,3 +393,10 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
 });
+
+
+test("contextual node insertion converts screen coordinates into canvas coordinates at every zoom level", () => {
+  assert.match(app, /const rect=workflowCanvasContext\.getBoundingClientRect\(\),zoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
+  assert.match(app, /const left=\(e\.clientX-rect\.left\)\/zoom\+workflowCanvasContext\.scrollLeft/);
+  assert.match(app, /const top=\(e\.clientY-rect\.top\)\/zoom\+workflowCanvasContext\.scrollTop/);
+});
