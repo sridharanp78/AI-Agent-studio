@@ -345,3 +345,9 @@ test("existing workflow node images do not skip the node shape classification", 
   const imageGuard = renderer.indexOf("if(!visual.querySelector('img'))");
   assert.ok(shape >= 0 && imageGuard >= 0 && shape < imageGuard, "classify every node before the existing-image check");
 });
+
+
+test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
+  assert.match(html, /workflow-editor-polish\.css\?v=20261213-builder-165-asset-refresh/);
+  assert.match(html, /app-main\.js\?v=20261213-builder-165-asset-refresh/);
+});
