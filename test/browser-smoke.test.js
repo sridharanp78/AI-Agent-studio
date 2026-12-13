@@ -152,15 +152,21 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }));
     throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". State: " + JSON.stringify(state) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
   }
-  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "visible" });
+  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
+  assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\\bn8n\\b/i, "visible workflow editor text should use the Studio's own product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
-  const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
+  const canvasChannels = canvasBackground.match(/\\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
-  await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().click();
+  const canvasBox = await page.locator("#canvas").boundingBox();
+  await page.mouse.click(canvasBox.x + Math.min(180, canvasBox.width - 30), canvasBox.y + Math.min(180, canvasBox.height - 30), { button: "right" });
+  await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
+  await page.locator("#workflowContextNodeSearch").fill("Chat Trigger");
+  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
+  assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "contextual node search should add the selected node to the canvas");
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "node library should add a node to the canvas");
 
   const sourceNodeId = await page.locator("#canvas .node").last().getAttribute("data-node-id");
