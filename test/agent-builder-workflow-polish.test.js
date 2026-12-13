@@ -388,7 +388,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowNodeLibrary\.hidden=true;workflowNodeLibrary\.style\.display='none'/);
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
-  assert.match(app, /const left=\(canvasPointerX-canvasRect\.left\)\/canvasZoom\+canvasScrollLeft/);
+  assert.match(app, /const left=\(canvasPointerX-currentCanvasRect\.left\)\/currentCanvasZoom\+currentScrollLeft/);
   assert.match(styles, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
@@ -396,7 +396,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
 
 
 test("contextual node insertion converts screen coordinates into canvas coordinates at every zoom level", () => {
-  assert.match(app, /const canvasRect=workflowCanvasContext\.getBoundingClientRect\(\),canvasZoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
-  assert.match(app, /const left=\(canvasPointerX-canvasRect\.left\)\/canvasZoom\+canvasScrollLeft/);
-  assert.match(app, /const top=\(canvasPointerY-canvasRect\.top\)\/canvasZoom\+canvasScrollTop/);
+  assert.match(app, /const currentCanvasRect=workflowCanvasContext\.getBoundingClientRect\(\),currentCanvasZoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
+  assert.match(app, /const left=\(canvasPointerX-currentCanvasRect\.left\)\/currentCanvasZoom\+currentScrollLeft/);
+  assert.match(app, /const top=\(canvasPointerY-currentCanvasRect\.top\)\/currentCanvasZoom\+currentScrollTop/);
 });
