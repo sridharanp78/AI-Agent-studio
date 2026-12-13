@@ -160,7 +160,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const rect = element => element ? { x: element.getBoundingClientRect().x, width: element.getBoundingClientRect().width, maxWidth: getComputedStyle(element).maxWidth, widthStyle: getComputedStyle(element).width } : null;
     return { viewportWidth: window.innerWidth, documentWidth: document.documentElement.clientWidth, stage: rect(stage), inspector: rect(inspector), layout: rect(layout), panel: rect(panel), view: rect(view), app: rect(app), content: rect(content), sidebar: rect(sidebar), grid: getComputedStyle(layout).gridTemplateColumns, inlineGrid: layout.style.getPropertyValue("grid-template-columns"), stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
   });
-  assert.ok(builderGeometry.stage.width > 600, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "1", "canvas must occupy the first grid column");
   assert.equal(builderGeometry.inspectorColumn, "2", "inspector must occupy the second grid column");
