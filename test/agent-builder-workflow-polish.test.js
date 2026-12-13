@@ -17,7 +17,7 @@ test("workflow canvas and node library use the light Studio palette", () => {
   assert.match(styles, /\.canvas\{[^}]*background-color:#fbfcff!important/s);
   assert.match(styles, /\.canvas \.node\{[^}]*background:#fff!important/s);
   assert.match(styles, /\.n8n-node-library\{[^}]*background:#f8faff/s);
-  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
 });
 
 test("Agent Builder keeps graph editing and workflow controls available", () => {
@@ -75,7 +75,7 @@ test("Agent Builder default workspace keeps the canvas dominant and node library
   assert.match(styles, /\.workflow-node-library-dock\{[^}]*max-height:220px[^}]*overflow:auto/s);
   assert.match(styles, /\.canvas\{height:clamp\(560px,72vh,820px\)/);
   assert.match(styles, /\.canvas:focus-visible/);
-  assert.match(styles, /@media\(max-width:760px\)/);
+  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
   assert.doesNotMatch(styles, /\.canvas \.workflow-links\{pointer-events:none\}/);
 });
 
@@ -385,14 +385,14 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
 
 test("final HTML cascade pins fullscreen builder canvas and inspector to their intended grid tracks", () => {
   assert.match(html, /workflow-fullscreen-grid-track-override/);
-  assert.match(html, /workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
-  assert.match(html, /workflow-builder-layout\\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
 });
 
 test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the two visible tracks", () => {
-  assert.match(styles, /\.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
-  assert.match(styles, /\.workflow-builder-layout\\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
-  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-layout\\.workflow-builder-fullscreen > #nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
+  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
 });
 
 test("Agent Builder uses a full-screen canvas with right-click node search and a right-side inspector", () => {
