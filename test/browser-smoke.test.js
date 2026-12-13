@@ -160,9 +160,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
-  const canvasBox = await page.locator("#canvas").boundingBox();
-  await page.mouse.click(canvasBox.x + Math.min(180, canvasBox.width - 30), canvasBox.y + Math.min(180, canvasBox.height - 30), { button: "right" });
-  await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
+  const blankPoint = await page.locator("#canvas").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
+    for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
+      for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
+        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
+          return { x, y };
+        }
+      }
+    }
+    throw new Error("No blank canvas point available for context-menu test");
+  });
+  await page.mouse.click(blankPoint.x, blankPoint.y, { button: "right" });
   await page.locator("#workflowContextNodeSearch").fill("Chat Trigger");
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
