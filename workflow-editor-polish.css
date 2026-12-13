@@ -1125,3 +1125,5 @@ button,input,textarea,select{color:#34435b}
 @media(max-width:700px){
  #view:has(#canvas) .workflow-builder-fullscreen #canvas{height:64vh!important;min-height:460px!important}
 }
+
+#view:has(#canvas) #n8nNodeLibrary[hidden]{display:none!important;visibility:hidden!important}
