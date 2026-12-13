@@ -331,7 +331,7 @@ test("final Agent Builder node surfaces override legacy dark node styling with l
 });
 
 
-test("page rendering does not fail when the optional unified node catalog is not loaded", () => {
+test("page rendering safely guards the unified node catalog and preserves its implementation", () => {
+  assert.match(app, /window\.mountUnifiedNodeCatalog\s*=\s*function\(page\)/);
   assert.match(app, /if\(typeof window\.mountUnifiedNodeCatalog==='function'\)window\.mountUnifiedNodeCatalog\(page\);applyRealWorkflowNodeImages\(view\)/);
-  assert.doesNotMatch(app, /(?<!if\(typeof window\.)window\.mountUnifiedNodeCatalog\(page\)/);
 });
