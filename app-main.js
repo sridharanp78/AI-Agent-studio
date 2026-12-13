@@ -752,10 +752,14 @@ if(page==='workflows'){
  const workflowConfig=document.getElementById('nodeConfigPanel');
  if(workflowEditorPanel&&workflowNodeLibrary&&workflowCanvas&&workflowConfig&&!workflowEditorPanel.querySelector('.workflow-builder-layout')){
   const workflowHeading=workflowCanvas.previousElementSibling?.classList.contains('workflow-section-heading')?workflowCanvas.previousElementSibling:null;
+  const workflowToolbar=workflowEditorPanel.querySelector('.canvas-tools')||workflowCanvas.parentElement?.querySelector('.canvas-tools');
   const layout=document.createElement('div');layout.className='workflow-builder-layout';
   const palette=document.createElement('aside');palette.className='workflow-builder-palette';palette.setAttribute('aria-label','Workflow node library');
   const stage=document.createElement('section');stage.className='workflow-builder-stage';
   palette.appendChild(workflowNodeLibrary);
+  /* Put toolbar in the canvas stage's normal document flow. It must not remain
+     as a floating sibling that can overlay and intercept graph pointer events. */
+  if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
   layout.append(palette,stage,workflowConfig);
