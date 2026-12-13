@@ -1007,3 +1007,64 @@ body{color-scheme:light!important}
 .sidebar-bottom .profile{border-color:#e1e7f0!important}
 button,input,textarea,select{color:#34435b}
 @media(max-width:700px){.topbar{background:#fff!important}.content{padding:18px!important}}
+
+
+/* Final node rendering authority: keep every Agent Builder node readable in daylight. */
+#view .workflow-builder-stage #canvas .node,
+#view .workflow-builder-stage #canvas .node[data-node-shape],
+#view .workflow-builder-stage #canvas .node .node-type,
+#view .workflow-builder-stage #canvas .node b,
+#view .workflow-builder-stage #canvas .node small{
+  color:#26344b!important;
+}
+#view .workflow-builder-stage #canvas .node,
+#view .workflow-builder-stage #canvas .node[data-node-shape="agent"],
+#view .workflow-builder-stage #canvas .node[data-node-shape="trigger"],
+#view .workflow-builder-stage #canvas .node[data-node-shape="socket"],
+#view .workflow-builder-stage #canvas .node[data-node-shape="integration"],
+#view .workflow-builder-stage #canvas .node[data-node-shape="data"],
+#view .workflow-builder-stage #canvas .node[data-node-shape="logic"]{
+  background:#fff!important;border-color:#d8e0eb!important;
+  box-shadow:0 4px 14px rgba(35,55,85,.09)!important;
+}
+#view .workflow-builder-stage #canvas .node[data-node-shape="agent"]{
+  border:2px solid #a99be8!important;background:#fbfaff!important;
+}
+#view .workflow-builder-stage #canvas .node[data-node-shape="trigger"]{
+  border:1.5px solid #9db7d5!important;background:#f8fbff!important;
+}
+#view .workflow-builder-stage #canvas .node[data-node-shape="socket"]{
+  border:1.5px solid #a9b6cb!important;background:#f8f9fd!important;
+}
+#view .workflow-builder-stage #canvas .node[data-node-shape="logic"]{
+  border:1.5px solid #9b8de4!important;background:#faf9ff!important;
+}
+#view .workflow-builder-stage #canvas .node .node-type{
+  color:#64748b!important;background:transparent!important;border-color:transparent!important;
+}
+#view .workflow-builder-stage #canvas .node .node-visual{
+  display:grid!important;place-items:center!important;
+}
+#view .workflow-builder-stage #canvas .node .node-visual img{
+  display:block!important;width:26px!important;height:26px!important;object-fit:contain!important;
+}
+#view .workflow-builder-stage #canvas .node .node-visual-icon{display:none!important}
+#view .workflow-builder-palette #n8nNodeLibrary,
+#view .workflow-builder-palette #n8nNodeLibrary details,
+#view .workflow-builder-palette #n8nNodeLibrary button{
+  background:#fff!important;color:#34435b!important;border-color:#e1e7f0!important;
+}
+#view .workflow-builder-palette #n8nNodeLibrary summary,
+#view .workflow-builder-palette #n8nNodeLibrary button span{color:#34435b!important}
+#view .workflow-builder-palette #n8nNodeLibrary button:hover{
+  background:#f3f0ff!important;border-color:#b9aaf5!important;
+}
+#view #nodeConfigPanel,#view #nodeConfigPanel *{
+  color:#34435b!important;
+}
+#view #nodeConfigPanel{
+  background:#fff!important;border-color:#e1e7f0!important;
+}
+#view #nodeConfigPanel input,#view #nodeConfigPanel textarea,#view #nodeConfigPanel select{
+  color:#26344b!important;background:#fff!important;border-color:#d8e0eb!important;
+}
