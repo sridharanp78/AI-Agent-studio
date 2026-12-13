@@ -144,3 +144,21 @@
  .canvas{height:620px;min-height:520px}
  .canvas-tools{position:relative}
 }
+
+/* Every node category receives an explicit universal shape; no legacy generic cards. */
+.canvas .node[data-node-shape="integration"]{width:244px;min-height:104px;padding:14px 16px 13px 62px;border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.canvas .node[data-node-shape="integration"] .node-visual{position:absolute;left:14px;top:24px;width:36px;height:36px;border-radius:10px;background:#edf1f7}
+.canvas .node[data-node-shape="integration"] .node-visual img{width:25px;height:25px;object-fit:contain}
+.canvas .node[data-node-shape="data"]{width:236px;min-height:100px;padding:14px 16px 13px 60px;border-radius:10px 18px 10px 18px!important;border:1.5px solid #a9b8cb!important;background:#f9fbff!important}
+.canvas .node[data-node-shape="data"] .node-visual{position:absolute;left:14px;top:24px;width:34px;height:34px;border-radius:9px;background:#eaf1f8}
+.canvas .node[data-node-shape="data"] .node-visual img{width:24px;height:24px;object-fit:contain}
+.canvas .node[data-node-shape="logic"]{width:218px;min-height:106px;padding:14px 16px 13px 58px;border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+.canvas .node[data-node-shape="logic"] .node-visual{position:absolute;left:13px;top:27px;width:32px;height:32px;border-radius:9px;background:#eeeaff}
+.canvas .node[data-node-shape="logic"] .node-visual img{width:23px;height:23px;object-fit:contain}
+.template-flow-node[data-node-shape="integration"],.store-mini-node[data-node-shape="integration"]{border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.template-flow-node[data-node-shape="data"],.store-mini-node[data-node-shape="data"]{border-radius:10px 18px 10px 18px!important;background:#f9fbff!important}
+.template-flow-node[data-node-shape="logic"],.store-mini-node[data-node-shape="logic"]{border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+.agent-detail-step[data-node-shape="integration"]{border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.agent-detail-step[data-node-shape="data"]{border-radius:10px 18px 10px 18px!important;background:#f9fbff!important}
+.agent-detail-step[data-node-shape="logic"]{border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+@media(max-width:760px){.canvas .node[data-node-shape="integration"],.canvas .node[data-node-shape="data"]{width:220px}.canvas .node[data-node-shape="logic"]{width:204px}}
