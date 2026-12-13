@@ -363,7 +363,7 @@ test("final global daylight authority removes dark surfaces and orange accents a
   assert.match(html, /--node-brand:#765be8!important/);
 });
 test("legacy workspace surfaces stay daylight across canvas and chat controls", () => {
-  const html = read("index.html");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const start = html.indexOf('id="studio-legacy-surface-daylight-167"');
   assert.notEqual(start, -1);
   const daylight = html.slice(start, html.indexOf("</style>", start));
