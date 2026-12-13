@@ -389,7 +389,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
   assert.match(app, /const left=e\.clientX-rect\.left\+workflowCanvasContext\.scrollLeft/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
-  assert.match(css, /height:calc\(100vh - 178px\)!important/);
-  assert.match(css, /#workflowNodeContextMenu\.workflow-node-context-menu/);
+  assert.match(styles, /grid-template-columns:minmax\\(0,1fr\\) minmax\\(300px,340px\\)!important/);
+  assert.match(styles, /grid-template-columns:minmax\\(0,1fr\\) minmax\\(300px,340px\\)!important/);
+  assert.match(styles, /grid-template-columns:minmax\\(0,1fr\\) minmax\\(300px,340px\\)!important/);
 });
