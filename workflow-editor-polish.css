@@ -404,3 +404,31 @@
  .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
  .workflow-builder-layout>*{width:auto!important;max-width:100%!important}
 }
+
+
+/* Desktop canvas recovery: reserve real width for the three editor lanes.
+   The canvas must never collapse when the legacy panel grid is present. */
+@media(min-width:1181px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout){
+  width:100%!important;max-width:none!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:visible!important;
+ }
+ .workflow-builder-layout{
+  display:grid!important;
+  grid-template-columns:minmax(200px,220px) minmax(440px,1fr) minmax(280px,300px)!important;
+  width:100%!important;min-width:940px!important;max-width:none!important;
+  align-items:stretch!important;gap:12px!important;
+ }
+ .workflow-builder-layout>.workflow-builder-palette,
+ .workflow-builder-layout>.workflow-builder-stage,
+ .workflow-builder-layout>#nodeConfigPanel{min-width:0!important;width:auto!important;max-width:none!important}
+ .workflow-builder-layout>.workflow-builder-stage{min-width:440px!important;display:flex!important;flex-direction:column!important}
+ .workflow-builder-layout>.workflow-builder-stage>.canvas{display:block!important;width:100%!important;min-width:440px!important;max-width:none!important;flex:1 1 auto!important}
+ .workflow-builder-layout>#nodeConfigPanel{grid-column:auto!important;grid-row:auto!important;width:100%!important}
+}
+@media(min-width:761px) and (max-width:1180px){
+ .workflow-builder-layout{display:grid!important;grid-template-columns:minmax(190px,220px) minmax(420px,1fr)!important;min-width:640px!important;align-items:start!important}
+ .workflow-builder-layout>.workflow-builder-stage{min-width:420px!important}
+ .workflow-builder-layout>.workflow-builder-stage>.canvas{width:100%!important;min-width:420px!important}
+ .workflow-builder-layout>#nodeConfigPanel{grid-column:1/-1!important;width:100%!important}
+}
