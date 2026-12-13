@@ -287,3 +287,17 @@ test("saving Oracle node settings synchronizes edited input mappings into source
   assert.match(app, /workflowCode:document\.getElementById\('appNodeResource'\)/);
   assert.match(app, /Oracle source metadata could not be updated/);
 });
+
+
+test("Agent Builder final layout overrides legacy dark and fixed-width workspace rules", () => {
+  const finalRules = css.slice(css.lastIndexOf("/* Final Agent Builder layout authority."));
+  assert.ok(finalRules.length > 0, "final workspace rules must exist at the end of the stylesheet");
+  assert.match(finalRules, /grid-template-columns:minmax\(190px,220px\) minmax\(0,1fr\) minmax\(260px,290px\)/);
+  assert.match(finalRules, /background:#fff!important/);
+  assert.match(finalRules, /color:#26344b!important/);
+  assert.match(finalRules, /@media\(max-width:1120px\)/);
+  assert.match(finalRules, /@media\(max-width:700px\)/);
+  assert.doesNotMatch(finalRules, /min-width:1000px!important|width:calc\(100vw - 72px\)!important|position:absolute!important/);
+  assert.match(finalRules, /\.workflow-builder-stage \.canvas-tools\{[\s\S]*?position:relative!important/);
+  assert.match(finalRules, /\.workflow-builder-stage #canvas\{[\s\S]*?background-color:#fff!important/);
+});
