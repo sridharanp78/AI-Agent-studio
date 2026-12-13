@@ -329,3 +329,9 @@ test("final Agent Builder node surfaces override legacy dark node styling with l
   assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="logic"\][\s\S]*?background:#faf9ff!important/);
   assert.match(finalRules, /color:#26344b!important/);
 });
+
+
+test("page rendering does not fail when the optional unified node catalog is not loaded", () => {
+  assert.match(app, /if\(typeof window\.mountUnifiedNodeCatalog==='function'\)window\.mountUnifiedNodeCatalog\(page\);applyRealWorkflowNodeImages\(view\)/);
+  assert.doesNotMatch(app, /(?<!if\(typeof window\.)window\.mountUnifiedNodeCatalog\(page\)/);
+});
