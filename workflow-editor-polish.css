@@ -299,3 +299,154 @@
 }
 .canvas:focus-visible{outline-color:rgba(146,116,255,.38)!important}
 
+
+
+/* Agent Builder workspace correction: compact palette, dominant canvas, usable inspector. */
+.workflow-builder-layout{
+ display:grid!important;grid-template-columns:minmax(205px,250px) minmax(420px,1fr) minmax(290px,330px)!important;
+ align-items:stretch!important;gap:12px!important;width:100%!important;min-width:0!important;margin:12px 0 0!important;
+}
+.workflow-builder-palette,.workflow-builder-stage{min-width:0!important;min-height:0!important}
+.workflow-builder-palette{position:relative!important;align-self:stretch!important}
+.workflow-builder-palette .workflow-node-library-dock{
+ display:flex!important;flex-direction:column!important;gap:8px!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;max-height:calc(100vh - 210px)!important;
+ overflow:auto!important;margin:0!important;padding:10px!important;box-sizing:border-box!important;
+ background:#f8f9fc!important;border:1px solid #dce2ec!important;border-radius:12px!important;
+}
+.workflow-builder-palette .workflow-node-library-dock:before{content:"NODE LIBRARY  ·  Search and add"!important;display:block!important;grid-column:auto!important}
+.workflow-builder-palette .workflow-node-library-dock details{flex:0 0 auto!important}
+.workflow-builder-palette .workflow-node-library-dock details[open]{grid-column:auto!important}
+.workflow-builder-palette .workflow-node-library-dock .n8n-node-grid{grid-template-columns:minmax(0,1fr)!important;padding:0 8px 9px!important}
+.workflow-builder-palette .workflow-node-library-dock .n8n-node-grid button{min-height:38px!important;width:100%!important}
+.workflow-builder-stage{display:flex!important;flex-direction:column!important;gap:8px!important}
+.workflow-builder-stage .workflow-section-heading{margin:0!important}
+.workflow-builder-stage .canvas{width:100%!important;height:calc(100vh - 265px)!important;min-height:560px!important;max-height:900px!important}
+.workflow-builder-layout #nodeConfigPanel{width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;align-self:stretch!important;max-height:calc(100vh - 190px)!important;overflow:auto!important;position:relative!important;top:auto!important}
+.workflow-builder-layout #nodeConfigPanel .node-config-basics{min-width:0!important}
+@media(max-width:1180px){
+ .workflow-builder-layout{grid-template-columns:minmax(190px,220px) minmax(360px,1fr)!important}
+ .workflow-builder-layout #nodeConfigPanel{grid-column:1/-1!important;max-height:none!important}
+}
+@media(max-width:760px){
+ .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
+ .workflow-builder-palette .workflow-node-library-dock{max-height:260px!important}
+ .workflow-builder-stage .canvas{height:620px!important;min-height:520px!important}
+ .workflow-builder-layout #nodeConfigPanel{grid-column:auto!important;max-height:none!important}
+}
+
+/* High-specificity reset for legacy dock rules. */
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{
+ display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;inset:auto!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;max-height:calc(100vh - 210px)!important;
+ margin:0!important;grid-template-columns:minmax(0,1fr)!important;overflow:auto!important;box-sizing:border-box!important;
+}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock[hidden]{display:flex!important}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock:before{grid-column:auto!important}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock details[open]{grid-column:auto!important}
+.workflow-builder-layout #nodeConfigPanel{position:relative!important;inset:auto!important;float:none!important}
+
+
+/* The new three-lane builder owns its own layout; disable the legacy panel grid
+   which otherwise retains wide implicit columns after the canvas is reparented. */
+.content:has(#canvas) .panel:has(.workflow-builder-layout){
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;overflow-x:clip!important;
+}
+.workflow-builder-layout,
+.workflow-builder-layout>*,
+.workflow-builder-layout .workflow-node-library-dock,
+.workflow-builder-layout .canvas,
+.workflow-builder-layout #nodeConfigPanel{
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+}
+.workflow-builder-layout .workflow-node-library-dock{min-width:0!important;flex:0 1 auto!important}
+@media(max-width:760px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout){padding:10px!important}
+ .workflow-builder-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;gap:10px!important}
+ .workflow-builder-layout>*{grid-column:1!important;min-width:0!important;width:100%!important}
+ .workflow-builder-stage,.workflow-builder-palette{min-width:0!important;width:100%!important}
+ .workflow-builder-stage .canvas{width:100%!important;min-width:0!important}
+ .workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{width:100%!important;min-width:0!important}
+}
+
+
+/* Keep editable workflow cards above the decorative connector SVG hit layer. */
+.workflow-builder-stage #canvas{position:relative!important;isolation:isolate!important}
+.workflow-builder-stage #canvas .workflow-links{z-index:1!important;pointer-events:none!important}
+.workflow-builder-stage #canvas .node{position:absolute!important;z-index:5!important;pointer-events:auto!important;touch-action:none!important}
+.workflow-builder-stage #canvas .node>*{pointer-events:auto}
+.workflow-builder-stage #canvas .workflow-alignment-guides{z-index:2!important;pointer-events:none!important}
+
+
+/* Correct grid item sizing: the three lanes must stay inside their assigned tracks. */
+.workflow-builder-layout{
+ display:grid!important;
+ grid-template-columns:minmax(190px,230px) minmax(0,1fr) minmax(270px,310px)!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+}
+.workflow-builder-layout>*{
+ width:auto!important;max-width:100%!important;min-width:0!important;
+}
+.workflow-builder-layout .workflow-builder-palette,
+.workflow-builder-layout .workflow-builder-stage,
+.workflow-builder-layout #nodeConfigPanel{
+ min-width:0!important;max-width:100%!important;
+}
+.workflow-builder-layout .workflow-builder-stage .canvas{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+}
+@media(max-width:1180px){
+ .workflow-builder-layout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)!important}
+ .workflow-builder-layout #nodeConfigPanel{width:auto!important}
+}
+@media(max-width:760px){
+ .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
+ .workflow-builder-layout>*{width:auto!important;max-width:100%!important}
+}
+
+
+/* Desktop canvas recovery: reserve real width for the three editor lanes.
+   The canvas must never collapse when the legacy panel grid is present. */
+@media(min-width:1181px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout){
+  width:100%!important;max-width:none!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:visible!important;
+ }
+ .workflow-builder-layout{
+  display:grid!important;
+  grid-template-columns:minmax(200px,220px) minmax(440px,1fr) minmax(280px,300px)!important;
+  width:100%!important;min-width:940px!important;max-width:none!important;
+  align-items:stretch!important;gap:12px!important;
+ }
+ .workflow-builder-layout>.workflow-builder-palette,
+ .workflow-builder-layout>.workflow-builder-stage,
+ .workflow-builder-layout>#nodeConfigPanel{min-width:0!important;width:auto!important;max-width:none!important}
+ .workflow-builder-layout>.workflow-builder-stage{min-width:440px!important;display:flex!important;flex-direction:column!important}
+ .workflow-builder-layout>.workflow-builder-stage>.canvas{display:block!important;width:100%!important;min-width:440px!important;max-width:none!important;flex:1 1 auto!important}
+ .workflow-builder-layout>#nodeConfigPanel{grid-column:auto!important;grid-row:auto!important;width:100%!important}
+}
+@media(min-width:761px) and (max-width:1180px){
+ .workflow-builder-layout{display:grid!important;grid-template-columns:minmax(190px,220px) minmax(420px,1fr)!important;min-width:640px!important;align-items:start!important}
+ .workflow-builder-layout>.workflow-builder-stage{min-width:420px!important}
+ .workflow-builder-layout>.workflow-builder-stage>.canvas{width:100%!important;min-width:420px!important}
+ .workflow-builder-layout>#nodeConfigPanel{grid-column:1/-1!important;width:100%!important}
+}
+
+
+/* The legacy viewport-fixed inspector overlaps the canvas at desktop widths.
+   Re-anchor it as the third grid lane with specificity above legacy selectors. */
+@media(min-width:761px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout) .workflow-builder-layout > #nodeConfigPanel{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  grid-column:3!important;grid-row:1/-1!important;align-self:stretch!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:auto!important;max-height:calc(100vh - 190px)!important;
+  margin:0!important;transform:none!important;z-index:2!important;
+ }
+}
+@media(min-width:761px) and (max-width:1180px){
+ .content:has(#canvas) .panel:has(.workflow-builder-layout) .workflow-builder-layout > #nodeConfigPanel{
+  grid-column:1/-1!important;grid-row:auto!important;max-height:none!important;
+ }
+}
