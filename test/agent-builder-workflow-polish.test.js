@@ -301,3 +301,15 @@ test("Agent Builder final layout overrides legacy dark and fixed-width workspace
   assert.match(finalRules, /\.workflow-builder-stage \.canvas-tools\{[\s\S]*?position:relative!important/);
   assert.match(finalRules, /\.workflow-builder-stage #canvas\{[\s\S]*?background-color:#fff!important/);
 });
+
+
+test("application-wide theme overrides legacy dark palette with light neutral surfaces", () => {
+  assert.match(styles, /Application-wide light theme/);
+  for (const selector of ["html,body", ".sidebar", ".topbar", ".stat,.panel,.agent-card", ".node"]) {
+    assert.ok(styles.includes(selector), "expected global light styling for " + selector);
+  }
+  assert.match(styles, /--bg:#f6f8fc!important/);
+  assert.match(styles, /--panel:#ffffff!important/);
+  assert.match(styles, /color-scheme:light!important/);
+  assert.doesNotMatch(styles.slice(styles.indexOf("Application-wide light theme")), /background:#000|background:#090b10|background:#10131b/);
+});
