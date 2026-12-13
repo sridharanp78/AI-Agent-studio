@@ -1127,3 +1127,9 @@ button,input,textarea,select{color:#34435b}
 }
 
 #view:has(#canvas) #n8nNodeLibrary[hidden]{display:none!important;visibility:hidden!important}
+
+/* Toasts are passive status announcements. They must never intercept a
+   pointer gesture on the workflow canvas or cover a node's drag handle. */
+#toast.toast:not(.hidden){
+  pointer-events:none!important;
+}
