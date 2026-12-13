@@ -156,10 +156,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const stage = document.querySelector(".workflow-builder-fullscreen>.workflow-builder-stage");
     const inspector = document.querySelector(".workflow-builder-fullscreen>#nodeConfigPanel");
     const stageRect = stage.getBoundingClientRect(), inspectorRect = inspector.getBoundingClientRect();
-    return { stageWidth: stageRect.width, inspectorWidth: inspectorRect.width, stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
+    const layout = stage.parentElement, panel = layout.parentElement, view = document.getElementById("view"), app = document.querySelector(".app"), content = document.querySelector(".content"), sidebar = document.querySelector(".sidebar");
+    const rect = element => element ? { x: element.getBoundingClientRect().x, width: element.getBoundingClientRect().width, maxWidth: getComputedStyle(element).maxWidth, widthStyle: getComputedStyle(element).width } : null;
+    return { viewportWidth: window.innerWidth, documentWidth: document.documentElement.clientWidth, stage: rect(stage), inspector: rect(inspector), layout: rect(layout), panel: rect(panel), view: rect(view), app: rect(app), content: rect(content), sidebar: rect(sidebar), grid: getComputedStyle(layout).gridTemplateColumns, stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
   });
-  assert.ok(builderGeometry.stageWidth > 600, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
-  assert.ok(builderGeometry.inspectorWidth >= 300 && builderGeometry.inspectorWidth <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.stage.width > 600, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "1", "canvas must occupy the first grid column");
   assert.equal(builderGeometry.inspectorColumn, "2", "inspector must occupy the second grid column");
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
