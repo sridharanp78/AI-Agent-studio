@@ -144,3 +144,158 @@
  .canvas{height:620px;min-height:520px}
  .canvas-tools{position:relative}
 }
+
+/* Every node category receives an explicit universal shape; no legacy generic cards. */
+.canvas .node[data-node-shape="integration"]{width:244px;min-height:104px;padding:14px 16px 13px 62px;border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.canvas .node[data-node-shape="integration"] .node-visual{position:absolute;left:14px;top:24px;width:36px;height:36px;border-radius:10px;background:#edf1f7}
+.canvas .node[data-node-shape="integration"] .node-visual img{width:25px;height:25px;object-fit:contain}
+.canvas .node[data-node-shape="data"]{width:236px;min-height:100px;padding:14px 16px 13px 60px;border-radius:10px 18px 10px 18px!important;border:1.5px solid #a9b8cb!important;background:#f9fbff!important}
+.canvas .node[data-node-shape="data"] .node-visual{position:absolute;left:14px;top:24px;width:34px;height:34px;border-radius:9px;background:#eaf1f8}
+.canvas .node[data-node-shape="data"] .node-visual img{width:24px;height:24px;object-fit:contain}
+.canvas .node[data-node-shape="logic"]{width:218px;min-height:106px;padding:14px 16px 13px 58px;border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+.canvas .node[data-node-shape="logic"] .node-visual{position:absolute;left:13px;top:27px;width:32px;height:32px;border-radius:9px;background:#eeeaff}
+.canvas .node[data-node-shape="logic"] .node-visual img{width:23px;height:23px;object-fit:contain}
+.template-flow-node[data-node-shape="integration"],.store-mini-node[data-node-shape="integration"]{border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.template-flow-node[data-node-shape="data"],.store-mini-node[data-node-shape="data"]{border-radius:10px 18px 10px 18px!important;background:#f9fbff!important}
+.template-flow-node[data-node-shape="logic"],.store-mini-node[data-node-shape="logic"]{border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+.agent-detail-step[data-node-shape="integration"]{border-radius:13px!important;border:1.5px solid #b8c4d6!important;background:#fff!important}
+.agent-detail-step[data-node-shape="data"]{border-radius:10px 18px 10px 18px!important;background:#f9fbff!important}
+.agent-detail-step[data-node-shape="logic"]{border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
+@media(max-width:760px){.canvas .node[data-node-shape="integration"],.canvas .node[data-node-shape="data"]{width:220px}.canvas .node[data-node-shape="logic"]{width:204px}}
+
+/* Theme alignment: use the existing AI Agent Studio dark palette, not a separate light editor theme. */
+:root{
+  --workflow-ink:#edf1f8;
+  --workflow-muted:#8791a5;
+  --workflow-line:#252b39;
+  --workflow-surface:#10131b;
+  --workflow-soft:#141925;
+  --workflow-violet:#9274ff;
+  --workflow-red:#f17b85;
+  --workflow-cyan:#65d8d0;
+  --workflow-green:#53cf9a;
+}
+.workflow-settings-drawer,.workflow-input-drawer,
+.canvas-tools,#nodeConfigPanel,.n8n-node-library,
+.workflow-node-library-dock{
+  color:var(--workflow-ink)!important;
+  background:var(--workflow-surface)!important;
+  border-color:var(--workflow-line)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.workflow-settings-drawer>summary,.workflow-input-drawer>summary,
+.n8n-node-library summary,.workflow-node-library-dock summary,
+.workflow-section-heading{color:var(--workflow-ink)!important}
+.canvas-tools>.btn,.canvas-zoom-controls .btn,
+.n8n-node-grid button,.workflow-node-library-dock details{
+  color:#dce3ef!important;background:#171d29!important;border-color:#30394b!important
+}
+.canvas-tools>.btn:hover,.canvas-zoom-controls .btn:hover,
+.n8n-node-grid button:hover{
+  color:#fff!important;background:#211d34!important;border-color:#9274ff!important
+}
+.canvas-tools>.btn.primary{background:#765be8!important;border-color:#9274ff!important;color:#fff!important}
+.canvas-tools>.btn.danger{background:#2a171d!important;border-color:#63313b!important;color:#ff9ca5!important}
+.canvas-tools .node-palette-search,.node-palette-search,
+.canvas-zoom-controls{background:#0e131d!important;border-color:#30394b!important}
+.canvas-tools .node-palette-search input,.node-palette-search input,
+.canvas-tools input{color:#edf1f8!important}
+.canvas-tools .node-palette-search input::placeholder,
+.node-palette-search input::placeholder{color:#78869d!important}
+.canvas-tools .palette-hint,.n8n-node-library summary small{color:#8791a5!important}
+.canvas-tools #connectHint{background:#211d34!important;color:#c6baff!important}
+.n8n-node-library details,.workflow-node-library-dock details{background:#141925!important}
+.n8n-node-grid button:before{background:#9274ff!important}
+.canvas{
+  background-color:#0b1018!important;
+  background-image:radial-gradient(#30394a 1px,transparent 1px)!important;
+  border-color:#252b39!important;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.28)!important;
+  scrollbar-color:#39465d #101722!important
+}
+.canvas .node,.template-flow-node,.store-mini-node,.agent-detail-step{
+  color:#edf1f8!important;
+  background:#171e2a!important;
+  border-color:#39445a!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important
+}
+.canvas .node b,.agent-detail-step b{color:#edf1f8!important}
+.canvas .node small,.agent-detail-step small{color:#a2aec2!important}
+.canvas .node .node-type{color:#aeb9cb!important;background:#20283a!important;border-color:#30394b!important}
+.canvas .node .node-visual-icon{background:color-mix(in srgb,var(--node-brand,#9274ff) 18%,#171e2a)!important;border-color:color-mix(in srgb,var(--node-brand,#9274ff) 42%,#30394b)!important}
+.canvas .node[data-node-shape="agent"],.template-flow-node[data-node-shape="agent"],
+.store-mini-node[data-node-shape="agent"],.agent-detail-step[data-node-shape="agent"]{
+  background:linear-gradient(145deg,#201b34,#171e2a)!important;
+  border-color:#7560c8!important
+}
+.canvas .node[data-node-shape="agent"] .node-visual,
+.agent-detail-step[data-node-shape="agent"] .agent-detail-step-num{
+  background:#30264b!important;color:#c7b9ff!important;border:1px solid #514477!important
+}
+.canvas .node[data-node-shape="trigger"],.template-flow-node[data-node-shape="trigger"],
+.store-mini-node[data-node-shape="trigger"],.agent-detail-step[data-node-shape="trigger"]{
+  background:linear-gradient(145deg,#142a2d,#171e2a)!important;border-color:#397d7c!important
+}
+.canvas .node[data-node-shape="trigger"] .node-visual,
+.agent-detail-step[data-node-shape="trigger"] .agent-detail-step-num{
+  background:#1d3b3d!important;color:#81e2dc!important;border:1px solid #397d7c!important
+}
+.canvas .node[data-node-shape="socket"],.template-flow-node[data-node-shape="socket"],
+.store-mini-node[data-node-shape="socket"],.agent-detail-step[data-node-shape="socket"]{
+  background:#191a2a!important;border-color:#6655a6!important
+}
+.canvas .node[data-node-shape="socket"] .node-visual,
+.agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{
+  background:#292442!important;color:#c0b3ff!important
+}
+.canvas .node[data-node-shape="logic"],.template-flow-node[data-node-shape="logic"],
+.store-mini-node[data-node-shape="logic"],.agent-detail-step[data-node-shape="logic"]{
+  background:#14232a!important;border-color:#397c8a!important
+}
+.canvas .node[data-node-shape="logic"] .node-visual{background:#1c3942!important;color:#83d9e5!important}
+.canvas .node[data-node-shape="data"],.template-flow-node[data-node-shape="data"],
+.store-mini-node[data-node-shape="data"],.agent-detail-step[data-node-shape="data"]{
+  background:#17251f!important;border-color:#3c785f!important
+}
+.canvas .node[data-node-shape="data"] .node-visual{background:#203d30!important;color:#8be0b6!important}
+.canvas .node[data-node-shape="integration"],.template-flow-node[data-node-shape="integration"],
+.store-mini-node[data-node-shape="integration"],.agent-detail-step[data-node-shape="integration"]{
+  background:#171e2a!important;border-color:#394b64!important
+}
+.canvas .node[data-node-shape="integration"] .node-visual{background:#222d40!important;color:#a9c0e2!important}
+.canvas .node .node-visual img{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.canvas .node-input-port,.canvas .node-output-port,
+.canvas .node-ai-input-port,.canvas .node-ai-output-port,
+.store-mini-port{
+  border-color:#171e2a!important;background:#8998b2!important;
+  box-shadow:0 0 0 1.5px #53627a!important
+}
+.canvas .node-output-port{background:#9274ff!important;box-shadow:0 0 0 1.5px #6f5bc4!important}
+.canvas .node-ai-output-port,.canvas .node-ai-input-port{background:#65d8d0!important;box-shadow:0 0 0 1.5px #397d7c!important}
+.canvas .node:hover{border-color:#7665bb!important;box-shadow:0 12px 30px rgba(0,0,0,.38)!important}
+.canvas .node.node-selected,.canvas .node.node-multi-selected{
+  border-color:#a995ff!important;
+  box-shadow:0 0 0 3px rgba(146,116,255,.22),0 14px 32px rgba(0,0,0,.38)!important
+}
+.canvas .workflow-links path{stroke:#7d8ba5!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.template-flow-node-icon,.store-mini-node-icon{background:#242039!important;color:#c7b9ff!important;border-color:#514477!important}
+.store-mini-edge{background:#7d8ba5!important}
+.store-mini-edge:after{border-color:#7d8ba5!important}
+#nodeConfigPanel>.panel-head{border-color:#252b39!important}
+.node-config-intro{background:linear-gradient(110deg,#211d34,#141925)!important;border-color:#40365f!important}
+.node-config-icon{background:#292342!important;border-color:#514477!important;color:#c7b9ff!important}
+.node-config-intro strong{color:#edf1f8!important}
+.node-config-intro p,.node-config-step{color:#a2aec2!important}
+.node-config-basics,#conditionNodeSettings,#toolNodeSettings,#agentNodeSettings{
+  background:#141925!important;border-color:#30394b!important
+}
+.node-config-section-label,#nodeConfigPanel .field label{color:#aeb9cb!important}
+#nodeConfigPanel input,#nodeConfigPanel textarea,#nodeConfigPanel select{
+  background:#0c111a!important;color:#edf1f8!important;border-color:#30394b!important
+}
+#nodeConfigPanel input:disabled,#nodeConfigPanel textarea:disabled,#nodeConfigPanel select:disabled{background:#171d29!important;color:#78869d!important}
+#nodeConfigPanel input:not(:disabled):focus,#nodeConfigPanel textarea:not(:disabled):focus,#nodeConfigPanel select:not(:disabled):focus{
+  border-color:#9274ff!important;box-shadow:0 0 0 3px rgba(146,116,255,.16)!important
+}
+.canvas:focus-visible{outline-color:rgba(146,116,255,.38)!important}
+
