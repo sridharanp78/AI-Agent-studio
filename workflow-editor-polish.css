@@ -299,3 +299,38 @@
 }
 .canvas:focus-visible{outline-color:rgba(146,116,255,.38)!important}
 
+
+
+/* Agent Builder workspace correction: compact palette, dominant canvas, usable inspector. */
+.workflow-builder-layout{
+ display:grid!important;grid-template-columns:minmax(205px,250px) minmax(420px,1fr) minmax(290px,330px)!important;
+ align-items:stretch!important;gap:12px!important;width:100%!important;min-width:0!important;margin:12px 0 0!important;
+}
+.workflow-builder-palette,.workflow-builder-stage{min-width:0!important;min-height:0!important}
+.workflow-builder-palette{position:relative!important;align-self:stretch!important}
+.workflow-builder-palette .workflow-node-library-dock{
+ display:flex!important;flex-direction:column!important;gap:8px!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;max-height:calc(100vh - 210px)!important;
+ overflow:auto!important;margin:0!important;padding:10px!important;box-sizing:border-box!important;
+ background:#f8f9fc!important;border:1px solid #dce2ec!important;border-radius:12px!important;
+}
+.workflow-builder-palette .workflow-node-library-dock:before{content:"NODE LIBRARY  ·  Search and add"!important;display:block!important;grid-column:auto!important}
+.workflow-builder-palette .workflow-node-library-dock details{flex:0 0 auto!important}
+.workflow-builder-palette .workflow-node-library-dock details[open]{grid-column:auto!important}
+.workflow-builder-palette .workflow-node-library-dock .n8n-node-grid{grid-template-columns:minmax(0,1fr)!important;padding:0 8px 9px!important}
+.workflow-builder-palette .workflow-node-library-dock .n8n-node-grid button{min-height:38px!important;width:100%!important}
+.workflow-builder-stage{display:flex!important;flex-direction:column!important;gap:8px!important}
+.workflow-builder-stage .workflow-section-heading{margin:0!important}
+.workflow-builder-stage .canvas{width:100%!important;height:calc(100vh - 265px)!important;min-height:560px!important;max-height:900px!important}
+.workflow-builder-layout #nodeConfigPanel{width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;align-self:stretch!important;max-height:calc(100vh - 190px)!important;overflow:auto!important;position:relative!important;top:auto!important}
+.workflow-builder-layout #nodeConfigPanel .node-config-basics{min-width:0!important}
+@media(max-width:1180px){
+ .workflow-builder-layout{grid-template-columns:minmax(190px,220px) minmax(360px,1fr)!important}
+ .workflow-builder-layout #nodeConfigPanel{grid-column:1/-1!important;max-height:none!important}
+}
+@media(max-width:760px){
+ .workflow-builder-layout{grid-template-columns:minmax(0,1fr)!important}
+ .workflow-builder-palette .workflow-node-library-dock{max-height:260px!important}
+ .workflow-builder-stage .canvas{height:620px!important;min-height:520px!important}
+ .workflow-builder-layout #nodeConfigPanel{grid-column:auto!important;max-height:none!important}
+}
