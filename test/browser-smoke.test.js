@@ -152,25 +152,36 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }));
     throw new Error("Agent Store full-workflow handoff did not render the canvas. Button: " + JSON.stringify(openWorkflowDiagnostics) + ". State: " + JSON.stringify(state) + ". Current page: " + detail + ". Browser errors: " + pageErrors.join(" | ") + ". Cause: " + error.message);
   }
+  const builderGeometry = await page.evaluate(() => {
+    const stage = document.querySelector(".workflow-builder-fullscreen>.workflow-builder-stage");
+    const inspector = document.querySelector(".workflow-builder-fullscreen>#nodeConfigPanel");
+    const stageRect = stage.getBoundingClientRect(), inspectorRect = inspector.getBoundingClientRect();
+    const layout = stage.parentElement, panel = layout.parentElement, view = document.getElementById("view"), app = document.querySelector(".app"), content = document.querySelector(".content"), sidebar = document.querySelector(".sidebar");
+    const rect = element => element ? { x: element.getBoundingClientRect().x, width: element.getBoundingClientRect().width, maxWidth: getComputedStyle(element).maxWidth, widthStyle: getComputedStyle(element).width } : null;
+    return { viewportWidth: window.innerWidth, documentWidth: document.documentElement.clientWidth, stage: rect(stage), inspector: rect(inspector), layout: rect(layout), panel: rect(panel), view: rect(view), app: rect(app), content: rect(content), sidebar: rect(sidebar), grid: getComputedStyle(layout).gridTemplateColumns, inlineGrid: layout.style.getPropertyValue("grid-template-columns"), stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
+  });
+  assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
+  assert.equal(builderGeometry.stageColumn, "1", "canvas must occupy the first grid column");
+  assert.equal(builderGeometry.inspectorColumn, "2", "inspector must occupy the second grid column");
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\bn8n\b/i, "visible workflow editor text should use the Studio product language");
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1.5"; });
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
   const blankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
-    const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
-    for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
-      for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
-        if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
-          return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
-        }
-      }
-    }
-    throw new Error("No blank canvas point available for context-menu test");
+    const right = Math.min(rect.right, window.innerWidth) - 220;
+    const bottom = rect.bottom - 180;
+    return {
+      x: Math.max(rect.left + 220, Math.min(rect.left + rect.width / 2, right)),
+      y: Math.max(rect.top + 180, Math.min(rect.top + rect.height / 2, bottom)),
+      rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop
+    };
   });
   await page.locator("#canvas").evaluate((el, point) => { const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y }); el.dispatchEvent(event); if (!event.defaultPrevented) throw new Error("Blank-canvas context menu handler did not intercept the native browser menu"); }, blankPoint);
   await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
@@ -178,6 +189,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "contextual node search should add the selected node to the canvas");
+  const insertedNode = page.locator("#canvas .node").last();
+  const insertionAlignment = await insertedNode.evaluate((node, point) => {
+    const rect = node.getBoundingClientRect();
+    const canvas = document.getElementById("canvas"), canvasRect = canvas.getBoundingClientRect(), zoom = getComputedStyle(canvas).zoom;
+    return { centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2, pointerX: point.x, pointerY: point.y, zoom, canvasLeft: canvasRect.left, canvasWidth: canvasRect.width, scrollLeft: canvas.scrollLeft, scrollTop: canvas.scrollTop, nodeLeft: node.style.left, nodeTop: node.style.top, nodeOffsetWidth: node.offsetWidth, nodeOffsetHeight: node.offsetHeight, nodeRectWidth: rect.width, nodeRectHeight: rect.height };
+  }, blankPoint);
+  assert.equal(insertionAlignment.zoom, "1.5", "context insertion regression must run at 150% canvas zoom");
+  assert.ok(Math.abs(insertionAlignment.centerX - insertionAlignment.pointerX) <= 4 && Math.abs(insertionAlignment.centerY - insertionAlignment.pointerY) <= 4,
+    "new node should be centered on the original right-click position at 150% zoom: " + JSON.stringify(insertionAlignment));
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1"; });
 
   const sourceNodeId = await page.locator("#canvas .node").last().getAttribute("data-node-id");
   const sourceNode = page.locator(`#canvas .node[data-node-id="${sourceNodeId}"]`);
@@ -229,6 +250,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#workflowContextNodeSearch").fill("HTTP Request");
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
+  /* The catalog action inserts synchronously and positions on the next animation
+     frame; wait for the frame before asserting pointer alignment. */
+  await page.waitForFunction(point => {
+    const canvas = document.getElementById("canvas"), node = [...canvas.querySelectorAll(".node")].at(-1);
+    if (!node) return false;
+    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1, rect = canvas.getBoundingClientRect(), nodeRect = node.getBoundingClientRect();
+    const expectedLeft = (point.x - rect.left) / zoom + canvas.scrollLeft - nodeRect.width / zoom / 2;
+    const expectedTop = (point.y - rect.top) / zoom + canvas.scrollTop - nodeRect.height / zoom / 2;
+    return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
+  }, secondBlankPoint);
   const targetNode = page.locator("#canvas .node").last();
   const zoomedPlacement = await targetNode.evaluate((node, point) => {
     const canvas = document.getElementById("canvas");
@@ -237,8 +268,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       zoom,
       left: Number.parseFloat(node.style.left),
       top: Number.parseFloat(node.style.top),
-      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - 90,
-      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - 42
+      expectedLeft: (point.x - point.rectLeft) / zoom + point.scrollLeft - node.getBoundingClientRect().width / zoom / 2,
+      expectedTop: (point.y - point.rectTop) / zoom + point.scrollTop - node.getBoundingClientRect().height / zoom / 2
     };
   }, secondBlankPoint);
   assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));

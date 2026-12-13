@@ -766,6 +766,26 @@ if(page==='workflows'){
   stage.appendChild(workflowCanvas);
   layout.append(stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+  /* Legacy stylesheet layers still declare a three-track grid. Set the active
+     two-track geometry on the actual layout node so hidden palette rules cannot
+     reserve a phantom column or squeeze the canvas. */
+  const applyWorkflowBuilderGrid=()=>{
+   const compact=window.matchMedia('(max-width:980px)').matches;
+   layout.style.setProperty('display','grid','important');
+   layout.style.setProperty('grid-template-columns',compact?'minmax(0,1fr)':'minmax(0,1fr) minmax(300px,340px)','important');
+   layout.style.setProperty('min-width','0','important');
+   stage.style.setProperty('grid-column','1','important');
+   stage.style.setProperty('grid-row','1','important');
+   stage.style.setProperty('min-width','0','important');
+   workflowConfig.style.setProperty('grid-column',compact?'1':'2','important');
+   workflowConfig.style.setProperty('grid-row',compact?'2':'1','important');
+   workflowConfig.style.setProperty('max-width',compact?'none':'340px','important');
+  };
+  applyWorkflowBuilderGrid();
+  if(!layout.dataset.gridResizeBound){
+   layout.dataset.gridResizeBound='true';
+   window.addEventListener('resize',applyWorkflowBuilderGrid,{passive:true});
+  }
  }
 }window.__workflowRenderStage='render:'+page+':mounted';
 if(page==='store')hydrateOracleWorkflowPreviews();
@@ -951,13 +971,13 @@ if(workflowCanvasContext){
    menu.querySelector('[data-node-action="delete"]').onclick=()=>{closeWorkflowNodeMenu();document.getElementById('deleteWorkflowNode')?.click()};
    return;
   }
-  const canvasRect=workflowCanvasContext.getBoundingClientRect(),canvasZoom=Number.parseFloat(getComputedStyle(workflowCanvasContext).zoom)||1,canvasScrollLeft=workflowCanvasContext.scrollLeft,canvasScrollTop=workflowCanvasContext.scrollTop,canvasPointerX=e.clientX,canvasPointerY=e.clientY;
+  const canvasPointerX=e.clientX,canvasPointerY=e.clientY,canvasPointerRect=workflowCanvasContext.getBoundingClientRect(),canvasPointerZoom=Number.parseFloat(getComputedStyle(workflowCanvasContext).zoom)||1,canvasPointerScrollLeft=workflowCanvasContext.scrollLeft,canvasPointerScrollTop=workflowCanvasContext.scrollTop;
   const buttons=[...document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]')];
   const nodeName=b=>b.dataset.node||b.dataset.sharedNodeType||'';
   const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
   showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" autocomplete="off"><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
   const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results');
-  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{const before=new Set([...workflowCanvasContext.querySelectorAll('.node')]);closeWorkflowNodeMenu();b.click();requestAnimationFrame(()=>{const added=[...workflowCanvasContext.querySelectorAll('.node')].find(n=>!before.has(n));if(!added)return;const left=(canvasPointerX-canvasRect.left)/canvasZoom+canvasScrollLeft;const top=(canvasPointerY-canvasRect.top)/canvasZoom+canvasScrollTop;added.style.left=Math.max(12,left-90)+'px';added.style.top=Math.max(12,top-42)+'px';added.scrollIntoView({block:'nearest',inline:'nearest'});})};results.appendChild(item)})};
+  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{const before=new Set([...workflowCanvasContext.querySelectorAll('.node')]);closeWorkflowNodeMenu();b.click();const added=[...workflowCanvasContext.querySelectorAll('.node')].find(n=>!before.has(n));if(!added)return;const addedRect=added.getBoundingClientRect(),nodeWidth=addedRect.width/canvasPointerZoom,nodeHeight=addedRect.height/canvasPointerZoom;const left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft;const top=(canvasPointerY-canvasPointerRect.top)/canvasPointerZoom+canvasPointerScrollTop;/* Use the canvas geometry and scroll offsets captured at right-click time: selecting the catalog node can scroll the canvas before insertion returns. Position synchronously and let the scrollable canvas extend beyond the visible edge. */added.style.left=Math.max(canvasPointerScrollLeft+12,left-nodeWidth/2)+'px';added.style.top=Math.max(canvasPointerScrollTop+12,top-nodeHeight/2)+'px';};results.appendChild(item)})};
   input.addEventListener('input',renderResults);renderResults();input.focus();
  });
  if(!window.__workflowNodeMenuGlobalListeners){window.__workflowNodeMenuGlobalListeners=true;document.addEventListener('click',e=>{if(!e.target.closest('#workflowNodeContextMenu'))document.getElementById('workflowNodeContextMenu')?.remove()});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('workflowNodeContextMenu')?.remove()})}
