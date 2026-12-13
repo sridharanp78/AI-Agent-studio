@@ -164,8 +164,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const blankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
     const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
-    const right = Math.min(rect.right, window.innerWidth - 150);
-    for (let y = rect.top + 180; y <= rect.bottom - 150; y += 36) {
+    const right = Math.min(rect.right, window.innerWidth - 150) - 220;
+    for (let y = rect.top + 180; y <= rect.bottom - 180; y += 36) {
       for (let x = rect.left + 240; x <= right; x += 36) {
         if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
           return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
