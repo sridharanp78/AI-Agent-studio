@@ -743,7 +743,7 @@ if(page==='store')html=storePage();if(page==='store-agent-detail')html=storeTemp
 if(page==='analytics')html=analyticsPage();
 if(page==='settings')html=settingsPage();
 
-window.__workflowRenderStage='render:'+page+':mount';view.innerHTML=html;window.mountUnifiedNodeCatalog(page);applyRealWorkflowNodeImages(view);if(!knowledgeDocumentsLoaded&&['knowledge','agent-detail','editor'].includes(page))loadKnowledgeDocuments({renderAfterLoad:true});
+window.__workflowRenderStage='render:'+page+':mount';view.innerHTML=html;if(typeof window.mountUnifiedNodeCatalog==='function')window.mountUnifiedNodeCatalog(page);applyRealWorkflowNodeImages(view);if(!knowledgeDocumentsLoaded&&['knowledge','agent-detail','editor'].includes(page))loadKnowledgeDocuments({renderAfterLoad:true});
 if(page==='workflows'){
  const workflowCanvas=document.getElementById('canvas');
  const workflowEditorPanel=workflowCanvas?.parentElement;
