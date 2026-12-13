@@ -158,13 +158,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1.5"; });
   const nodesBefore = await page.locator("#canvas .node").count();
   const linksBefore = await page.locator("#canvas .workflow-link-visible").count();
   const blankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
     const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
-    for (let y = rect.bottom - 36; y >= rect.top + 36; y -= 36) {
-      for (let x = rect.right - 36; x >= rect.left + 36; x -= 36) {
+    const right = Math.min(rect.right, window.innerWidth - 150);
+    for (let y = rect.top + 180; y <= rect.bottom - 150; y += 36) {
+      for (let x = rect.left + 240; x <= right; x += 36) {
         if (!nodes.some(node => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)) {
           return { x, y, rectLeft: rect.left, rectTop: rect.top, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop };
         }
@@ -178,6 +180,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Chat Trigger" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore);
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "contextual node search should add the selected node to the canvas");
+  const insertedNode = page.locator("#canvas .node").last();
+  const insertionAlignment = await insertedNode.evaluate((node, point) => {
+    const rect = node.getBoundingClientRect();
+    return { centerX: rect.left + rect.width / 2, centerY: rect.top + rect.height / 2, pointerX: point.x, pointerY: point.y, zoom: getComputedStyle(document.getElementById("canvas")).zoom };
+  }, blankPoint);
+  assert.equal(insertionAlignment.zoom, "1.5", "context insertion regression must run at 150% canvas zoom");
+  assert.ok(Math.abs(insertionAlignment.centerX - insertionAlignment.pointerX) <= 4 && Math.abs(insertionAlignment.centerY - insertionAlignment.pointerY) <= 4,
+    "new node should be centered on the original right-click position at 150% zoom: " + JSON.stringify(insertionAlignment));
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1"; });
 
   const sourceNodeId = await page.locator("#canvas .node").last().getAttribute("data-node-id");
   const sourceNode = page.locator(`#canvas .node[data-node-id="${sourceNodeId}"]`);
