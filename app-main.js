@@ -755,16 +755,16 @@ if(page==='workflows'){
  if(workflowEditorPanel&&workflowNodeLibrary&&workflowCanvas&&workflowConfig&&!workflowEditorPanel.querySelector('.workflow-builder-layout')){
   const workflowHeading=workflowCanvas.previousElementSibling?.classList.contains('workflow-section-heading')?workflowCanvas.previousElementSibling:null;
   const workflowToolbar=workflowEditorPanel.querySelector('.canvas-tools')||workflowCanvas.parentElement?.querySelector('.canvas-tools');
-  const layout=document.createElement('div');layout.className='workflow-builder-layout';
-  const palette=document.createElement('aside');palette.className='workflow-builder-palette';palette.setAttribute('aria-label','Workflow node library');
+  const layout=document.createElement('div');layout.className='workflow-builder-layout workflow-builder-fullscreen';
   const stage=document.createElement('section');stage.className='workflow-builder-stage';
-  palette.appendChild(workflowNodeLibrary);
-  /* Put toolbar in the canvas stage's normal document flow. It must not remain
-     as a floating sibling that can overlay and intercept graph pointer events. */
+  /* The canvas is the primary workspace. Keep the catalog mounted but hidden:
+     right-click search can still reuse its canonical node actions. */
+  workflowNodeLibrary.hidden=true;workflowNodeLibrary.style.display='none';
+  /* Keep controls in normal flow so they never cover the graph or steal drag events. */
   if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
-  layout.append(palette,stage,workflowConfig);
+  layout.append(stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
  }
 }window.__workflowRenderStage='render:'+page+':mounted';
@@ -956,7 +956,7 @@ if(workflowCanvasContext){
   const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
   showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" autocomplete="off"><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
   const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results');
-  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{closeWorkflowNodeMenu();b.click()};results.appendChild(item)})};
+  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{const before=new Set([...workflowCanvasContext.querySelectorAll('.node')]);closeWorkflowNodeMenu();b.click();requestAnimationFrame(()=>{const added=[...workflowCanvasContext.querySelectorAll('.node')].find(n=>!before.has(n));if(!added)return;const rect=workflowCanvasContext.getBoundingClientRect();const left=e.clientX-rect.left+workflowCanvasContext.scrollLeft;const top=e.clientY-rect.top+workflowCanvasContext.scrollTop;added.style.left=Math.max(12,left-90)+'px';added.style.top=Math.max(12,top-42)+'px';added.scrollIntoView({block:'nearest',inline:'nearest'});})};results.appendChild(item)})};
   input.addEventListener('input',renderResults);renderResults();input.focus();
  });
  if(!window.__workflowNodeMenuGlobalListeners){window.__workflowNodeMenuGlobalListeners=true;document.addEventListener('click',e=>{if(!e.target.closest('#workflowNodeContextMenu'))document.getElementById('workflowNodeContextMenu')?.remove()});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('workflowNodeContextMenu')?.remove()})}
