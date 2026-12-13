@@ -250,6 +250,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#workflowContextNodeSearch").fill("HTTP Request");
   await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
+  /* The catalog action inserts synchronously and positions on the next animation
+     frame; wait for the frame before asserting pointer alignment. */
+  await page.waitForFunction(point => {
+    const canvas = document.getElementById("canvas"), node = [...canvas.querySelectorAll(".node")].at(-1);
+    if (!node) return false;
+    const zoom = Number.parseFloat(getComputedStyle(canvas).zoom) || 1, rect = canvas.getBoundingClientRect();
+    const expectedLeft = (point.x - rect.left) / zoom + canvas.scrollLeft - 90;
+    const expectedTop = (point.y - rect.top) / zoom + canvas.scrollTop - 42;
+    return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
+  }, secondBlankPoint);
   const targetNode = page.locator("#canvas .node").last();
   const zoomedPlacement = await targetNode.evaluate((node, point) => {
     const canvas = document.getElementById("canvas");
