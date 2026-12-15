@@ -1328,7 +1328,7 @@ button,input,textarea,select{color:#34435b}
 /* Backend save feedback stays visible after the legacy settings drawer is tucked away. */
 #view:has(#canvas) .workflow-builder-stage{position:relative!important}
 #view:has(#canvas) .workflow-builder-stage #workflowSaveStatus.workflow-save-status-float{
-  position:absolute!important;right:16px!important;bottom:16px!important;z-index:19!important;
+  position:fixed!important;right:16px!important;bottom:16px!important;z-index:90!important;
   display:block!important;visibility:visible!important;opacity:1!important;
   max-width:min(340px,48%)!important;margin:0!important;padding:7px 10px!important;
   border:1px solid #e2e7f0!important;border-radius:9px!important;background:#fff!important;
