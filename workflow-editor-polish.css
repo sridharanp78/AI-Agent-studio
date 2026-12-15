@@ -1135,3 +1135,104 @@ button,input,textarea,select{color:#34435b}
 #toast.toast:not(.hidden){
   pointer-events:none!important;
 }
+
+
+/* In-place refinement of the existing Studio canvas.
+   Keep the established canvas + right inspector layout; use one compact,
+   rectangular node card for every node type instead of changing node geometry. */
+#view:has(#canvas) .workflow-builder-stage #canvas .node,
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape]{
+  box-sizing:border-box!important;
+  width:228px!important;
+  min-width:228px!important;
+  min-height:104px!important;
+  height:auto!important;
+  padding:13px 15px 12px 17px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:3px!important;
+  text-align:left!important;
+  border:1px solid #d8e0eb!important;
+  border-radius:11px!important;
+  background:#fff!important;
+  box-shadow:0 3px 10px rgba(35,55,85,.075)!important;
+  color:#26344b!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="agent"]{
+  border:1.5px solid #aa9be9!important;
+  background:#fcfbff!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="trigger"]{
+  border:1px solid #a9c4df!important;
+  background:#fbfdff!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="logic"]{
+  border:1px solid #b8afe9!important;
+  background:#fdfcff!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="socket"],
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="integration"],
+#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="data"]{
+  border:1px solid #d8e0eb!important;
+  background:#fff!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node .node-visual{
+  position:static!important;
+  inset:auto!important;
+  transform:none!important;
+  width:30px!important;
+  height:30px!important;
+  min-width:30px!important;
+  margin:0 0 5px!important;
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid #e4e8f1!important;
+  border-radius:8px!important;
+  background:#f5f6fb!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node .node-visual img{
+  width:21px!important;height:21px!important;max-width:21px!important;
+  max-height:21px!important;object-fit:contain!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node .node-type{
+  display:block!important;width:auto!important;max-width:100%!important;
+  margin:0 0 2px!important;padding:0!important;border:0!important;
+  background:transparent!important;color:#77849a!important;
+  font-size:8px!important;line-height:1.25!important;letter-spacing:.55px!important;
+  text-align:left!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node b{
+  display:block!important;width:100%!important;
+  color:#26344b!important;font-size:12px!important;line-height:1.35!important;
+  text-align:left!important;overflow-wrap:anywhere!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node small{
+  display:block!important;width:100%!important;margin-top:3px!important;
+  color:#718096!important;font-size:10px!important;line-height:1.4!important;
+  text-align:left!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node-input-port,
+#view:has(#canvas) .workflow-builder-stage #canvas .node-output-port,
+#view:has(#canvas) .workflow-builder-stage #canvas .node-ai-input-port,
+#view:has(#canvas) .workflow-builder-stage #canvas .node-ai-output-port{
+  width:11px!important;height:11px!important;border:2px solid #fff!important;
+  box-shadow:0 0 0 1px #aab5c7!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node-output-port{
+  background:#7657df!important;box-shadow:0 0 0 1px #a99be9!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .workflow-links path{
+  stroke:#8b98ad!important;stroke-width:2.2!important;
+  stroke-linecap:round!important;filter:none!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node:hover{
+  border-color:#afa3e9!important;
+  box-shadow:0 5px 15px rgba(67,58,130,.11)!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node.node-selected,
+#view:has(#canvas) .workflow-builder-stage #canvas .node.node-multi-selected{
+  border-color:#7657df!important;
+  box-shadow:0 0 0 3px rgba(118,87,223,.12),0 5px 14px rgba(35,55,85,.09)!important;
+}
