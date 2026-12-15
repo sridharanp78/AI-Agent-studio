@@ -175,7 +175,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(nodeCardStyle.width, "228px", "every workflow node should use the unified compact card width: " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.minHeight, "104px", "workflow nodes should share a consistent minimum card height: " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.radius, "11px", "workflow nodes should share the same rounded card geometry");
-  const nodeSurface = nodeCardStyle.background.match(/\\d+/g)?.map(Number) || [];
+  const nodeSurface = nodeCardStyle.background.match(/[0-9]+/g)?.map(Number) || [];
   assert.ok(nodeSurface.length >= 3 && nodeSurface.slice(0, 3).every(channel => channel >= 245), "node surfaces should stay light: " + JSON.stringify(nodeCardStyle));
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
