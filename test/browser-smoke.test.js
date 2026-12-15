@@ -367,7 +367,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   assert.equal(createdAgent.status, 201, "browser test should create an agent through the authenticated API");
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.locator(".nav button[data-page='agents']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='agents']").click();
   const qaAgentCard = page.locator(".agent-card").filter({ hasText: "Browser workflow QA agent" });
   await qaAgentCard.waitFor({ state: "visible" });
   await qaAgentCard.locator("[data-agent-open-detail]").click();
