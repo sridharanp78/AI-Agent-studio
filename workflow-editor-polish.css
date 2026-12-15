@@ -1300,3 +1300,26 @@ button,input,textarea,select{color:#34435b}
 }
 
 #workflowNodeBrowser .wnb-section{margin:12px 8px 4px!important;padding-top:10px!important;border-top:1px solid #e9edf4!important;color:#8b96a9!important;font-size:9px!important;font-weight:800!important;letter-spacing:.7px!important;text-transform:uppercase!important}
+
+
+/* Mobile canvas: keep the editor and its inspector inside the viewport. */
+@media(max-width:760px){
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+   grid-template-rows:minmax(0,1fr) minmax(140px,28vh)!important;
+   height:calc(100vh - 72px)!important;min-height:0!important;gap:8px!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+   grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
+   min-height:0!important;height:100%!important;overflow:hidden!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen #canvas{
+   flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:230px!important;
+   max-height:none!important;overflow:auto!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{
+   grid-column:2!important;grid-row:2!important;width:100%!important;max-width:none!important;
+   min-height:140px!important;max-height:28vh!important;overflow:auto!important;margin:0!important;
+ }
+ #view:has(#canvas) .agent-builder-tool-rail{position:fixed!important;left:7px!important;top:88px!important;bottom:8px!important;max-height:none!important}
+ #workflowNodeBrowser{left:90px!important;right:8px!important;top:80px!important;bottom:8px!important;width:auto!important}
+}
