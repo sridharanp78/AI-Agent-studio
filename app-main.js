@@ -863,6 +863,7 @@ if(page==='workflows'){
   draw();search.focus({preventScroll:true});
  };
  toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;openNodeBrowser(b.dataset.railCategory||'')});
+}
 
   /* The canvas is the whole workspace: legacy diagnostics and the old multi-row
      toolbar are deliberately kept out of the primary editor surface. */
