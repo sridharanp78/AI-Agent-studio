@@ -746,7 +746,7 @@ if(page==='settings')html=settingsPage();
 window.__workflowRenderStage='render:'+page+':mount';view.innerHTML=html;if(typeof window.mountUnifiedNodeCatalog==='function')window.mountUnifiedNodeCatalog(page);applyRealWorkflowNodeImages(view);if(!knowledgeDocumentsLoaded&&['knowledge','agent-detail','editor'].includes(page))loadKnowledgeDocuments({renderAfterLoad:true});
 if(page==='workflows'){
  const workflowCanvas=document.getElementById('canvas');
- const workflowEditorPanel=workflowCanvas?.parentElement;
+ const workflowEditorPanel=workflowCanvas?.closest('.panel');
  const workflowNodeLibrary=document.getElementById('n8nNodeLibrary');
  if(workflowEditorPanel&&workflowNodeLibrary){
   workflowNodeLibrary.classList.add('workflow-node-library-dock');
@@ -766,6 +766,51 @@ if(page==='workflows'){
   stage.appendChild(workflowCanvas);
   layout.append(stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+  /* The canvas is the whole workspace: legacy diagnostics and the old multi-row
+     toolbar are deliberately kept out of the primary editor surface. */
+  const readiness=document.getElementById('workflowReadiness');
+  const runHistory=document.getElementById('workflowRunLog');
+  if(readiness)readiness.hidden=true;
+  if(runHistory)runHistory.hidden=true;
+  if(workflowToolbar)workflowToolbar.hidden=true;
+  const runHeader=workflowEditorPanel.querySelector(':scope > .panel-head:has(#runFlow)');
+  if(runHeader)runHeader.hidden=true;
+  const canvasStyleId='agent-builder-reference-canvas-style';
+  if(!document.getElementById(canvasStyleId)){
+   const style=document.createElement('style');style.id=canvasStyleId;
+   style.textContent=`
+    #view:has(#canvas)>.panel:has(.workflow-builder-fullscreen){width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+    #view:has(#canvas) .workflow-builder-fullscreen{display:grid!important;grid-template-columns:minmax(0,1fr) 326px!important;gap:14px!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+    #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{display:flex!important;flex-direction:column!important;grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;min-height:calc(100vh - 116px)!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas{width:100%!important;height:calc(100vh - 150px)!important;min-height:620px!important;max-height:none!important;overflow:auto!important;box-sizing:border-box!important;background:#fff!important;background-image:radial-gradient(#dce3ef 1px,transparent 1px)!important;background-size:20px 20px!important;border:1px solid #dce3ed!important;border-radius:14px!important}
+    #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{grid-column:2!important;grid-row:1!important;width:326px!important;max-width:326px!important;min-width:0!important;max-height:calc(100vh - 116px)!important;overflow:auto!important;margin:0!important;background:#fff!important;border:1px solid #e2e7f0!important;border-radius:14px!important}
+    #view:has(#canvas) .workflow-builder-fullscreen .canvas-tools{display:none!important}
+    #view:has(#canvas) #workflowReadiness[hidden],#view:has(#canvas) #workflowRunLog[hidden]{display:none!important}
+    #view:has(#canvas) .workflow-builder-fullscreen .canvas .node,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape],
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="agent"],
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="trigger"],
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="socket"]{
+      position:relative!important;display:block!important;width:224px!important;min-width:224px!important;max-width:224px!important;height:auto!important;min-height:86px!important;padding:17px 15px 14px 70px!important;border:1.5px solid #cfd6e5!important;border-radius:14px!important;background:#fff!important;color:#263247!important;text-align:left!important;box-shadow:0 4px 13px rgba(36,48,75,.09)!important;overflow:visible!important
+    }
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node:hover{border-color:#a99af0!important;box-shadow:0 7px 18px rgba(91,72,180,.13)!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node.node-selected{border:2px solid #765be8!important;box-shadow:0 0 0 3px rgba(118,91,232,.12),0 7px 18px rgba(91,72,180,.12)!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node .node-visual,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node .node-visual-icon{position:absolute!important;left:15px!important;top:50%!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important;width:40px!important;height:40px!important;margin:0!important;padding:0!important;border:1px solid #e2dcff!important;border-radius:11px!important;background:#f1eeff!important;color:#654bd1!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node .node-visual img{width:26px!important;height:26px!important;object-fit:contain!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node .node-type{display:none!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node b{display:block!important;margin:0!important;color:#222d43!important;font-size:14px!important;font-weight:750!important;line-height:1.35!important;text-align:left!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node small{display:block!important;margin-top:5px!important;color:#69758c!important;font-size:11px!important;line-height:1.4!important;text-align:left!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node-input-port,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node-output-port,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node-ai-input-port,
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .node-ai-output-port{width:12px!important;height:12px!important;border:2px solid #fff!important;background:#765be8!important;box-shadow:0 0 0 1.5px #a99af0!important}
+    #view:has(#canvas) .workflow-builder-fullscreen #canvas .workflow-links path{stroke:#765be8!important;stroke-width:2.5px!important;stroke-linecap:round!important;filter:none!important}
+    @media(max-width:980px){#view:has(#canvas) .workflow-builder-fullscreen{grid-template-columns:minmax(0,1fr)!important}#view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{grid-column:1!important;grid-row:1!important;min-height:0!important}#view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{grid-column:1!important;grid-row:2!important;width:100%!important;max-width:none!important;max-height:42vh!important}#view:has(#canvas) .workflow-builder-fullscreen #canvas{height:68vh!important;min-height:480px!important}}
+   `;
+   document.head.appendChild(style);
+  }
   /* Legacy stylesheet layers still declare a three-track grid. Set the active
      two-track geometry on the actual layout node so hidden palette rules cannot
      reserve a phantom column or squeeze the canvas. */
