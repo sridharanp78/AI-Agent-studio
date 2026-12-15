@@ -800,7 +800,7 @@ if(page==='workflows'){
   if(zoomControls)stage.appendChild(zoomDock);
   if(editDock.children.length)stage.appendChild(editDock);
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
-  toolRail.innerHTML='<button class="rail-add" type="button" title="Search and add nodes">＋</button><button type="button" data-rail-search title="Search nodes">⌕</button><button type="button" data-rail-category="AI Agents">♙<small>AI Agents</small></button><button type="button" data-rail-category="Triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models">⬡<small>Models</small></button><button type="button" data-rail-category="Logic">⌁<small>Logic</small></button><button type="button" data-rail-category="Data">▤<small>Data</small></button><button type="button" data-rail-category="Utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations">♧<small>Integrations</small></button>';
+  toolRail.innerHTML='<button class="rail-add" type="button" data-rail-search title="Search and add nodes" aria-label="Search and add nodes">＋</button><button type="button" data-rail-category="All nodes" title="All node categories">⌕<small>All</small></button><button type="button" data-rail-category="AI Agents" title="AI agents">✦<small>Agents</small></button><button type="button" data-rail-category="Triggers" title="Workflow triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models" title="AI models and memory">⬡<small>Models</small></button><button type="button" data-rail-category="Logic" title="Logic and routing">⌁<small>Logic</small></button><button type="button" data-rail-category="Data" title="Data transformation">▤<small>Data</small></button><button type="button" data-rail-category="Utilities" title="Files and utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations" title="App integrations">♧<small>Apps</small></button>';
   layout.append(toolRail,stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
   const appRoot=document.querySelector('.app'),mainRoot=document.querySelector('.main'),oldTopbar=document.querySelector('.main>.topbar');
@@ -808,7 +808,7 @@ if(page==='workflows'){
   if(oldTopbar)oldTopbar.hidden=true;
   const referenceHeader=appRoot?.querySelector('.agent-builder-reference-header')||document.querySelector('.agent-builder-reference-header');
   if(referenceHeader)referenceHeader.querySelectorAll('nav button[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page==='workflows'));
-  if(toolRail&&!toolRail.dataset.bound){toolRail.dataset.bound='1';toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const cat=b.dataset.railCategory;if(cat){const menu=document.getElementById('workflowNodeContextMenu');const search=menu?.querySelector('input');if(search){search.value=cat;search.dispatchEvent(new Event('input',{bubbles:true}))}else workflowCanvasContext?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:120,clientY:140}))}else workflowCanvasContext?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:120,clientY:140}))})}
+  if(toolRail&&!toolRail.dataset.bound){toolRail.dataset.bound='1';toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const cat=b.dataset.railCategory||'All nodes';workflowCanvasContext?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:Math.min(window.innerWidth-390,toolRail.getBoundingClientRect().right+10),clientY:Math.min(window.innerHeight-560,Math.max(90,b.getBoundingClientRect().top))}));const menu=document.getElementById('workflowNodeContextMenu');if(!menu)return;const filter=menu.querySelector('[data-node-category-filter="'+cat+'"]');if(filter)filter.click();const search=menu.querySelector('#workflowContextNodeSearch');if(b.hasAttribute('data-rail-search'))search?.focus({preventScroll:true})})}
 
   /* The canvas is the whole workspace: legacy diagnostics and the old multi-row
      toolbar are deliberately kept out of the primary editor surface. */
@@ -1085,7 +1085,7 @@ if(nodeLibraryDock&&workflowCanvasContext){
 const closeWorkflowNodeMenu=()=>{document.getElementById('workflowNodeContextMenu')?.remove()};
 const showWorkflowNodeMenu=(x,y,html)=>{
  closeWorkflowNodeMenu();const menu=document.createElement('div');menu.id='workflowNodeContextMenu';menu.className='workflow-node-context-menu';menu.innerHTML=html;
- menu.style.left=Math.max(8,Math.min(x,window.innerWidth-300))+'px';menu.style.top=Math.max(8,Math.min(y,window.innerHeight-360))+'px';document.body.appendChild(menu);
+ menu.style.left=Math.max(8,Math.min(x,window.innerWidth-390))+'px';menu.style.top=Math.max(8,Math.min(y,window.innerHeight-560))+'px';document.body.appendChild(menu);
  menu.addEventListener('click',e=>{if(e.target.closest('[data-context-close]'))closeWorkflowNodeMenu()});
 };
 if(workflowCanvasContext){
@@ -1103,10 +1103,44 @@ if(workflowCanvasContext){
   const canvasPointerX=e.clientX,canvasPointerY=e.clientY,canvasPointerRect=workflowCanvasContext.getBoundingClientRect(),canvasPointerZoom=Number.parseFloat(getComputedStyle(workflowCanvasContext).zoom)||1,canvasPointerScrollLeft=workflowCanvasContext.scrollLeft,canvasPointerScrollTop=workflowCanvasContext.scrollTop;window.__lastWorkflowContextPointer={x:canvasPointerX,y:canvasPointerY,rectLeft:canvasPointerRect.left,rectTop:canvasPointerRect.top,zoom:canvasPointerZoom,scrollLeft:canvasPointerScrollLeft,scrollTop:canvasPointerScrollTop};
   const buttons=[...document.querySelectorAll('#n8nNodeLibrary [data-node],.unified-node-catalog [data-shared-node-type]')];
   const nodeName=b=>b.dataset.node||b.dataset.sharedNodeType||'';
+  const nodeCategory=b=>{
+   const name=nodeName(b).toLowerCase(),group=(b.closest('#n8nNodeLibrary details,.unified-node-catalog details')?.querySelector('summary')?.textContent||'').toLowerCase();
+   if(group.includes('agent essentials'))return 'AI Agents';
+   if(group.includes('trigger')||/trigger$|^webhook$/.test(name))return 'Triggers';
+   if(group.includes('ai nodes')||/chat model|llm|embedding|vector store|classifier|extractor|mcp|agent/.test(name))return 'Models';
+   if(group.includes('core nodes'))return /^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name)?'Logic':'Data';
+   if(group.includes('files and utilities')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
+   if(group.includes('integration')||group.includes('connectors'))return 'Integrations';
+   if(/^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name))return 'Logic';
+   if(/^(code|edit fields)/.test(name))return 'Data';
+   return 'Integrations';
+  };
   const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
-  showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><input id="workflowContextNodeSearch" type="search" placeholder="Search nodes…" autocomplete="off"><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
-  const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results');
-  const renderResults=()=>{const q=input.value.trim().toLowerCase();const matches=uniqueButtons.filter(b=>nodeName(b).toLowerCase().includes(q)).slice(0,50);results.innerHTML='';if(!matches.length){results.textContent='No matching nodes';return}matches.forEach(b=>{const item=document.createElement('button');item.type='button';item.textContent='＋ '+nodeName(b);item.onclick=()=>{const before=new Set([...workflowCanvasContext.querySelectorAll('.node')]);closeWorkflowNodeMenu();b.click();workflowCanvasContext.scrollLeft=canvasPointerScrollLeft;workflowCanvasContext.scrollTop=canvasPointerScrollTop;const added=[...workflowCanvasContext.querySelectorAll('.node')].find(n=>!before.has(n));if(!added)return;const nodeWidth=added.offsetWidth,nodeHeight=added.offsetHeight;const left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft;const top=(canvasPointerY-canvasPointerRect.top)/canvasPointerZoom+canvasPointerScrollTop;/* Use the canvas geometry and scroll offsets captured at right-click time: selecting the catalog node can scroll the canvas before insertion returns. Position synchronously and let the scrollable canvas extend beyond the visible edge. */added.style.left=Math.max(canvasPointerScrollLeft+12,left-nodeWidth/2)+'px';added.style.top=Math.max(canvasPointerScrollTop+12,top-nodeHeight/2)+'px';persistWorkflow();drawWorkflowLinks();};results.appendChild(item)})};
+  const categories=['All nodes','AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'];
+  showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><label class="workflow-node-picker-search"><span>⌕</span><input id="workflowContextNodeSearch" type="search" placeholder="Search all nodes and integrations…" autocomplete="off"></label><div class="workflow-node-picker-categories" role="group" aria-label="Filter node categories">'+categories.map(category=>'<button type="button" data-node-category-filter="'+category+'">'+category+'</button>').join('')+'</div><div class="workflow-node-picker-count" aria-live="polite"></div><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
+  const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results'),count=menu.querySelector('.workflow-node-picker-count');
+  let activeCategory='All nodes';
+  const addNodeFromPicker=b=>{
+   const before=new Set([...workflowCanvasContext.querySelectorAll('.node')]);closeWorkflowNodeMenu();b.click();workflowCanvasContext.scrollLeft=canvasPointerScrollLeft;workflowCanvasContext.scrollTop=canvasPointerScrollTop;
+   const added=[...workflowCanvasContext.querySelectorAll('.node')].find(n=>!before.has(n));if(!added)return;
+   const nodeWidth=added.offsetWidth,nodeHeight=added.offsetHeight,left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft,top=(canvasPointerY-canvasPointerRect.top)/canvasPointerZoom+canvasPointerScrollTop;
+   added.style.left=Math.max(canvasPointerScrollLeft+12,left-nodeWidth/2)+'px';added.style.top=Math.max(canvasPointerScrollTop+12,top-nodeHeight/2)+'px';persistWorkflow();drawWorkflowLinks();
+  };
+  const renderResults=()=>{
+   const q=input.value.trim().toLowerCase(),matches=uniqueButtons.filter(b=>(activeCategory==='All nodes'||nodeCategory(b)===activeCategory)&&nodeName(b).toLowerCase().includes(q));
+   results.innerHTML='';count.textContent=matches.length+' nodes';
+   menu.querySelectorAll('[data-node-category-filter]').forEach(button=>{button.classList.toggle('active',button.dataset.nodeCategoryFilter===activeCategory);button.setAttribute('aria-pressed',String(button.dataset.nodeCategoryFilter===activeCategory))});
+   if(!matches.length){results.innerHTML='<p class="workflow-node-picker-empty">No matching nodes. Try another search or category.</p>';return}
+   matches.slice(0,100).forEach(b=>{
+    const item=document.createElement('button');item.type='button';item.className='workflow-node-picker-item';
+    const mark=document.createElement('span');mark.className='workflow-node-picker-mark';mark.textContent=nodeName(b).split(/\\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase();
+    const label=document.createElement('span');label.className='workflow-node-picker-label';label.textContent=nodeName(b);
+    const category=document.createElement('small');category.textContent=nodeCategory(b);
+    const plus=document.createElement('span');plus.className='workflow-node-picker-plus';plus.textContent='＋';
+    item.append(mark,label,category,plus);item.onclick=()=>addNodeFromPicker(b);results.appendChild(item);
+   });
+  };
+  menu.querySelectorAll('[data-node-category-filter]').forEach(button=>button.addEventListener('click',()=>{activeCategory=button.dataset.nodeCategoryFilter;renderResults()}));
   input.addEventListener('input',renderResults);renderResults();input.focus({preventScroll:true});
  });
  if(!window.__workflowNodeMenuGlobalListeners){window.__workflowNodeMenuGlobalListeners=true;document.addEventListener('click',e=>{if(!e.target.closest('#workflowNodeContextMenu'))document.getElementById('workflowNodeContextMenu')?.remove()});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('workflowNodeContextMenu')?.remove()})}
