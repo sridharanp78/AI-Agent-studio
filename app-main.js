@@ -768,10 +768,13 @@ if(page==='workflows'){
   const zoomControls=workflowToolbar?.querySelector('.canvas-zoom-controls');
   const zoomDock=document.createElement('div');zoomDock.className='workflow-zoom-float';
   if(zoomControls)zoomDock.appendChild(zoomControls);
+  const editDock=document.createElement('div');editDock.className='workflow-edit-float';editDock.setAttribute('aria-label','Workflow editing actions');
+  ['undoWorkflow','redoWorkflow','connectNodes','removeWorkflowLink','duplicateWorkflowNode','deleteWorkflowNode','autoArrangeNodes','centerWorkflowCanvas','fitWorkflowCanvas','panWorkflowCanvas','groupWorkflowNodes','ungroupWorkflowNodes'].forEach(id=>{const control=workflowToolbar?.querySelector('#'+id);if(control)editDock.appendChild(control)});
   if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
   if(zoomControls)stage.appendChild(zoomDock);
+  if(editDock.children.length)stage.appendChild(editDock);
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
   toolRail.innerHTML='<button class="rail-add" type="button" title="Search and add nodes">＋</button><button type="button" data-rail-search title="Search nodes">⌕</button><button type="button" data-rail-category="AI Agents">♙<small>AI Agents</small></button><button type="button" data-rail-category="Triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models">⬡<small>Models</small></button><button type="button" data-rail-category="Logic">⌁<small>Logic</small></button><button type="button" data-rail-category="Data">▤<small>Data</small></button><button type="button" data-rail-category="Utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations">♧<small>Integrations</small></button>';
   layout.append(toolRail,stage,workflowConfig);
@@ -810,6 +813,9 @@ if(page==='workflows'){
     body.agent-builder-reference-mode .workflow-zoom-float{position:absolute!important;left:18px!important;bottom:18px!important;z-index:15!important;display:flex!important;padding:7px!important;background:#fff!important;border:1px solid #e4e7f0!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(30,40,70,.09)!important}
     body.agent-builder-reference-mode .workflow-zoom-float .canvas-zoom-controls{display:flex!important;align-items:center!important;gap:7px!important}
     body.agent-builder-reference-mode .workflow-zoom-float button{display:inline-flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#4b5270!important;border:1px solid #e5e8f0!important;border-radius:8px!important;min-width:34px!important;min-height:34px!important}
+    body.agent-builder-reference-mode .workflow-edit-float{position:absolute!important;top:12px!important;left:12px!important;right:12px!important;z-index:14!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;pointer-events:none!important}
+    body.agent-builder-reference-mode .workflow-edit-float button{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center!important;min-height:32px!important;padding:6px 10px!important;border:1px solid #e2e7f0!important;border-radius:8px!important;background:#fff!important;color:#46516a!important;box-shadow:0 2px 8px rgba(30,40,70,.06)!important}
+    body.agent-builder-reference-mode .workflow-edit-float button:disabled{opacity:.48!important}
 
     body.agent-builder-reference-mode .workflow-builder-stage .workflow-section-heading{display:none!important}
 
