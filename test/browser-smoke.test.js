@@ -444,7 +444,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 15000 });
   assert.equal(await page.locator("#canvas .workflow-link-visible").count(), 5, "starter connections should restore after a full page reload");
 
-  await page.locator(".nav button[data-page='playground']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='playground']:visible").click();
   await page.locator(".playground-shell").waitFor({ state: "visible" });
   await page.locator("#chatInput").waitFor({ state: "visible" });
   assert.ok(await page.locator("#playAgent").count(), "Playground should expose agent selection");
