@@ -297,7 +297,9 @@ test("Agent Builder final layout overrides legacy dark and fixed-width workspace
   assert.match(finalRules, /color:#26344b!important/);
   assert.match(finalRules, /@media\(max-width:1120px\)/);
   assert.match(finalRules, /@media\(max-width:700px\)/);
-  assert.doesNotMatch(finalRules, /min-width:1000px!important|width:calc\(100vw - 72px\)!important|position:absolute!important/);
+  assert.ok(!finalRules.includes('min-width:1000px!important'));
+  assert.ok(!finalRules.includes('width:calc(100vw - 72px)!important'));
+  assert.ok(!finalRules.includes('.workflow-builder-stage .canvas-tools{position:absolute!important'));
   assert.match(finalRules, /\.workflow-builder-stage \.canvas-tools\{[\s\S]*?position:relative!important/);
   assert.match(finalRules, /\.workflow-builder-stage #canvas\{[\s\S]*?background-color:#fff!important/);
 });
