@@ -1166,6 +1166,7 @@ if(workflowCanvasContext){
    if(group.includes('memory & vector')||group.includes('databases & warehouses'))return 'Data';
    if(group.includes('core nodes'))return /^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name)?'Logic':'Data';
    if(group.includes('files and utilities')||group.includes('files, documents')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
+   if(/^(postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(name))return 'Data';
    if(group.includes('integration')||group.includes('connectors'))return 'Integrations';
    if(/^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name))return 'Logic';
    if(/^(code|edit fields|postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(name))return 'Data';
