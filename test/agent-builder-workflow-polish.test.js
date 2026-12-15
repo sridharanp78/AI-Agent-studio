@@ -438,19 +438,22 @@ test("workflow node picker keeps node cards consistent and daylight styled", () 
 });
 
 
-test("Agent Builder browser exposes every legacy node group with category search", () => {
+test("Agent Builder browser exposes canonical categories and every original node group", () => {
   for (const fragment of [
     "const openNodeBrowser=(requested='')=>",
     "library.querySelectorAll('details')",
     "const all=groups.flatMap",
-    "groups.forEach(group=>addCategory(group.name,group.buttons.length))",
-    "all.length+' nodes across '+groups.length+' categories",
-    "!selected||term||allowed.includes(item.sourceGroup)",
-    "item.onclick=()=>{dismiss();button.click()}"
+    "categories=['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations']",
+    "const categoryOf=name=>",
+    "groups.forEach(group=>addCategory(group.name,group.buttons.length,'source'))",
+    "categoryOf(item.name)===selected",
+    "item.onclick=()=>{dismiss();button.click()}",
+    "name.split(/\\s+/)"
   ]) assert.ok(app.includes(fragment), "Missing node browser behavior: " + fragment);
   for (const category of ["AI models & speech","Memory & vector databases","Google Workspace services","Microsoft 365 & Azure","Databases & warehouses","Developer tools & cloud","CRM, sales & support","Project management & knowledge","Commerce & finance","Marketing & social media","Files, documents & media","Security, identity & monitoring","HR, enterprise & automation","Weather, maps & IoT"]) {
-    assert.ok(app.includes(category), "Missing full node group: " + category);
+    assert.ok(app.includes(category), "Missing node group: " + category);
   }
   assert.ok(!app.includes("96 built-in nodes"), "Node browser count must be dynamic");
   assert.ok(css.includes("#workflowNodeBrowser .wnb-categories"));
+  assert.ok(css.includes("#workflowNodeBrowser .wnb-section"));
 });
