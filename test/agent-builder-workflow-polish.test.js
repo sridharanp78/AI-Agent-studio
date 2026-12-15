@@ -458,3 +458,12 @@ test("Agent Builder browser exposes canonical categories and every original node
   assert.ok(css.includes("#workflowNodeBrowser .wnb-categories"));
   assert.ok(css.includes("#workflowNodeBrowser .wnb-section"));
 });
+
+
+test("Agent Builder keeps the canvas and inspector usable on narrow screens", () => {
+  assert.match(app, /matchMedia\('\(max-width:760px\)'\)/);
+  assert.match(app, /grid-template-rows',compact\?'minmax\(0,1fr\) minmax\(140px,28vh\)'/);
+  assert.match(app, /max-height',compact\?'28vh'/);
+  assert.match(css, /@media\(max-width:760px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
+  assert.match(css, /#workflowNodeBrowser\{left:90px!important;right:8px!important/);
+});
