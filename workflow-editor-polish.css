@@ -1236,3 +1236,59 @@ button,input,textarea,select{color:#34435b}
   border-color:#7657df!important;
   box-shadow:0 0 0 3px rgba(118,87,223,.12),0 5px 14px rgba(35,55,85,.09)!important;
 }
+
+
+/* Agent Builder node picker: searchable categories, consistent light surfaces. */
+#view:has(#canvas) .agent-builder-tool-rail{
+  grid-column:1!important;grid-row:1!important;position:sticky!important;top:84px!important;align-self:start!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;
+  width:76px!important;min-width:76px!important;max-height:calc(100vh - 104px)!important;overflow-y:auto!important;
+  padding:9px 7px!important;background:#fff!important;border:1px solid #e6eaf2!important;border-radius:13px!important;
+  box-shadow:0 3px 12px rgba(35,55,85,.06)!important;z-index:18!important;
+}
+#view:has(#canvas) .agent-builder-tool-rail button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+  width:60px!important;min-width:60px!important;min-height:48px!important;padding:6px 3px!important;
+  border:1px solid transparent!important;border-radius:9px!important;background:#fff!important;color:#65728a!important;
+  font-size:17px!important;line-height:1!important;cursor:pointer!important;
+}
+#view:has(#canvas) .agent-builder-tool-rail button small{display:block!important;color:inherit!important;font-size:8px!important;line-height:1.2!important;white-space:nowrap!important}
+#view:has(#canvas) .agent-builder-tool-rail button:hover,
+#view:has(#canvas) .agent-builder-tool-rail button:focus-visible{background:#f3f0ff!important;border-color:#d9d0fb!important;color:#654bd1!important;outline:none!important}
+#view:has(#canvas) .agent-builder-tool-rail .rail-add{background:#7657df!important;color:#fff!important;border-color:#7657df!important;font-size:23px!important}
+#view:has(#canvas) .agent-builder-tool-rail .rail-add:hover{background:#6546d1!important;color:#fff!important}
+#workflowNodeContextMenu.workflow-node-context-menu{
+  width:370px!important;max-width:calc(100vw - 16px)!important;max-height:min(560px,calc(100vh - 16px))!important;
+  padding:13px!important;display:flex!important;flex-direction:column!important;gap:9px!important;
+  background:#fff!important;color:#26344b!important;border:1px solid #dce3ed!important;border-radius:13px!important;
+  box-shadow:0 16px 42px rgba(35,55,85,.18)!important;
+}
+#workflowNodeContextMenu>strong{display:block!important;margin:0!important;color:#26344b!important;font-size:14px!important}
+#workflowNodeContextMenu .workflow-node-picker-search{display:flex!important;align-items:center!important;gap:8px!important;padding:0 10px!important;
+  min-height:40px!important;border:1px solid #dce3ed!important;border-radius:9px!important;background:#fff!important;color:#7c8799!important}
+#workflowNodeContextMenu .workflow-node-picker-search input{width:100%!important;min-width:0!important;border:0!important;outline:0!important;background:transparent!important;
+  color:#26344b!important;font-size:12px!important;box-shadow:none!important;padding:8px 0!important}
+#workflowNodeContextMenu .workflow-node-picker-categories{display:flex!important;flex-wrap:wrap!important;gap:5px!important}
+#workflowNodeContextMenu .workflow-node-picker-categories button{width:auto!important;min-height:28px!important;padding:5px 8px!important;border:1px solid #e1e7f0!important;
+  border-radius:7px!important;background:#fff!important;color:#66738a!important;font-size:10px!important;white-space:nowrap!important}
+#workflowNodeContextMenu .workflow-node-picker-categories button.active{background:#f1edff!important;border-color:#b9aaf5!important;color:#6246c9!important;font-weight:700!important}
+#workflowNodeContextMenu .workflow-node-picker-count{color:#7b879a!important;font-size:10px!important}
+#workflowNodeContextMenu .workflow-context-node-results{display:flex!important;flex-direction:column!important;gap:4px!important;min-height:0!important;max-height:330px!important;overflow:auto!important}
+#workflowNodeContextMenu .workflow-node-picker-item{display:grid!important;grid-template-columns:30px minmax(0,1fr) auto 18px!important;align-items:center!important;gap:8px!important;
+  width:100%!important;min-height:43px!important;padding:6px 8px!important;border:1px solid transparent!important;border-radius:8px!important;background:#fff!important;text-align:left!important;color:#34435b!important}
+#workflowNodeContextMenu .workflow-node-picker-item:hover{background:#f6f4ff!important;border-color:#e1dafb!important;color:#563fc0!important}
+#workflowNodeContextMenu .workflow-node-picker-mark{display:grid!important;place-items:center!important;width:28px!important;height:28px!important;border:1px solid #e5e8f1!important;
+  border-radius:7px!important;background:#f5f6fb!important;color:#6855c8!important;font-size:9px!important;font-weight:700!important}
+#workflowNodeContextMenu .workflow-node-picker-label{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:11px!important;font-weight:650!important}
+#workflowNodeContextMenu .workflow-node-picker-item small{color:#8994a7!important;font-size:9px!important;white-space:nowrap!important}
+#workflowNodeContextMenu .workflow-node-picker-plus{color:#7657df!important;font-size:16px!important}
+#workflowNodeContextMenu .workflow-node-picker-empty{padding:18px 8px!important;margin:0!important;color:#7b879a!important;font-size:11px!important;text-align:center!important}
+#workflowNodeContextMenu [data-context-close]{width:100%!important;min-height:32px!important;border:1px solid #e1e7f0!important;border-radius:8px!important;background:#fff!important;color:#66738a!important}
+@media(max-width:980px){
+ #view:has(#canvas) .agent-builder-tool-rail{position:fixed!important;left:7px!important;top:88px!important;max-height:calc(100vh - 104px)!important}
+ #view:has(#canvas) .workflow-builder-fullscreen #canvas{min-height:460px!important}
+}
+@media(max-width:700px){
+ #workflowNodeContextMenu.workflow-node-context-menu{width:min(370px,calc(100vw - 16px))!important;left:8px!important;right:8px!important}
+ #workflowNodeContextMenu .workflow-node-picker-categories button{font-size:9px!important}
+}
