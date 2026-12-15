@@ -403,7 +403,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
 test("contextual node insertion converts screen coordinates into canvas coordinates at every zoom level", () => {
   assert.match(app, /canvasPointerRect=workflowCanvasContext\.getBoundingClientRect\(\),canvasPointerZoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
   assert.ok(app.includes('left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft'));
-  assert.match(app, /const top=\(canvasPointerY-canvasPointerRect\.top\)\/canvasPointerZoom\+canvasPointerScrollTop/);
+  assert.ok(app.includes('top=(canvasPointerY-canvasPointerRect.top)/canvasPointerZoom+canvasPointerScrollTop'));
 });
 
 
