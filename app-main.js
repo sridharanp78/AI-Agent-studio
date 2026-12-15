@@ -736,11 +736,12 @@ if(!window.__workflowRuntimeDiagnosticsInstalled){
 function mountStudioNavigation(page){
  const mainRoot=document.querySelector('.main');
  if(!mainRoot)return;
- let header=mainRoot.querySelector('.agent-builder-reference-header');
+ const appRoot=mainRoot.closest('.app')||mainRoot.parentElement;
+ let header=appRoot.querySelector('.agent-builder-reference-header');
  if(!header){
   header=document.createElement('header');header.className='agent-builder-reference-header';
   header.innerHTML='<div class="ref-brand"><span class="ref-brand-mark">✿</span><b>AI Agent Studio</b></div><nav aria-label="Studio navigation"><button data-page="overview">Overview</button><button data-page="workflows">Workflows</button><button data-page="agents">Agent Builder</button><button data-page="playground">Playground</button><button data-page="store">Agent Store</button><button data-page="workflow-library">Templates</button><button data-page="knowledge">Knowledge Base</button><button data-page="tools">Tools</button><button data-page="integrations">Integration</button><button data-page="drive">Agent Drive</button><button data-page="analytics">App Usage</button><button data-page="docs">Docs</button><button data-page="billing">Billing</button><button data-page="crews">Crews</button><button data-page="schedules">Schedules</button><button data-page="settings">Settings</button></nav><div class="ref-header-actions"><span class="ref-saved">● Saved</span><button class="ref-new-workflow" type="button" data-reference-new-workflow>＋ New workflow</button><button class="ref-publish" type="button" id="publishWorkflowReference">➤ Publish</button><span class="ref-avatar">S</span></div>';
-  const appRoot=mainRoot.closest('.app')||mainRoot.parentElement;appRoot.insertBefore(header,mainRoot);
+  appRoot.insertBefore(header,mainRoot);
   header.querySelectorAll('nav button[data-page]').forEach(button=>button.addEventListener('click',()=>{const target=button.dataset.page;document.querySelector('.app')?.classList.remove('mobile-nav-open');history.pushState(null,'','#'+target);render(target)}));
   header.addEventListener('click',event=>{if(event.target!==header)return;const x=event.clientX,y=event.clientY;const button=[...header.querySelectorAll('nav button[data-page]')].find(item=>{const r=item.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});if(button)button.click()});
   header.querySelector('[data-reference-new-workflow]')?.addEventListener('click',()=>{if(current==='workflows')view.querySelector('[data-action="new-workflow"]')?.click();else{history.pushState(null,'','#workflows');render('workflows');view.querySelector('[data-action="new-workflow"]')?.click()}});
