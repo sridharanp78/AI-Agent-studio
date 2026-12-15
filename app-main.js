@@ -815,7 +815,7 @@ if(page==='workflows'){
   document.getElementById('workflowNodeBrowser')?.remove();document.getElementById('workflowNodeBrowserBackdrop')?.remove();
   const backdrop=document.createElement('div');backdrop.id='workflowNodeBrowserBackdrop';
   const panel=document.createElement('section');panel.id='workflowNodeBrowser';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Browse workflow nodes');
-  const head=document.createElement('div');head.className='wnb-head';head.innerHTML='<div><strong>Node library</strong><small>96 built-in nodes · Browse by category or search by name.</small></div>';
+  const nodeCount=library.querySelectorAll('[data-node]').length;const head=document.createElement('div');head.className='wnb-head';head.innerHTML='<div><strong>Node library</strong><small>'+nodeCount+' built-in nodes · Browse by category or search by name.</small></div>';
   const close=document.createElement('button');close.type='button';close.className='wnb-close';close.textContent='✕';close.setAttribute('aria-label','Close node library');head.appendChild(close);
   const searchWrap=document.createElement('div');searchWrap.className='wnb-search';const search=document.createElement('input');search.type='search';search.placeholder='Search nodes, apps, models and services…';search.setAttribute('aria-label','Search all workflow nodes');searchWrap.appendChild(search);
   const body=document.createElement('div');body.className='wnb-body';const cats=document.createElement('nav');cats.className='wnb-categories';cats.setAttribute('aria-label','Node categories');const results=document.createElement('div');results.className='wnb-results';const resultsHead=document.createElement('div');resultsHead.className='wnb-results-head';const grid=document.createElement('div');grid.className='wnb-grid';results.append(resultsHead,grid);body.append(cats,results);panel.append(head,searchWrap,body);document.body.append(backdrop,panel);
@@ -828,7 +828,7 @@ if(page==='workflows'){
    if(/chat model|bedrock|openai|anthropic|gemini|llm chain|classifier|extractor|embedding|vector store|mcp client/.test(n))return 'Models';
    if(/^ai agent$|conversation memory|get weather|get news/.test(n))return 'AI Agents';
    if(/^(if|switch|merge|loop over items|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(n))return 'Logic';
-   if(/^(code|edit fields)/.test(n))return 'Data';
+   if(/^(code|edit fields|postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(n))return 'Data';
    if(/file|date & time|crypto|xml|html|respond to webhook/.test(n))return 'Utilities';
    return 'Integrations';
   };
@@ -1169,7 +1169,7 @@ if(workflowCanvasContext){
    if(group.includes('files and utilities')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
    if(group.includes('integration')||group.includes('connectors'))return 'Integrations';
    if(/^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name))return 'Logic';
-   if(/^(code|edit fields)/.test(name))return 'Data';
+   if(/^(code|edit fields|postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(name))return 'Data';
    return 'Integrations';
   };
   const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
