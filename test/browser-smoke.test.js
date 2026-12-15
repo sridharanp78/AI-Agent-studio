@@ -547,7 +547,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.match(mobileMenu.className, /mobile-nav-open/, "mobile hamburger should open the slide-out navigation: " + JSON.stringify(mobileMenu));
   const mobilePages = ["store", "workflows", "playground", "knowledge"];
   for (const pageName of mobilePages) {
-    await page.locator(`.agent-builder-reference-header nav button[data-page='${pageName}']`).click();
+    const mobileNavButton = page.locator(`.agent-builder-reference-header nav button[data-page='${pageName}']`);
+    await mobileNavButton.evaluate(button => {
+      const nav = button.closest("nav");
+      if (nav) nav.scrollTo({ left: Math.max(0, button.offsetLeft - nav.offsetLeft - 12), behavior: "instant" });
+    });
+    await mobileNavButton.click();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
