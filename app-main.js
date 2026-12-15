@@ -815,51 +815,49 @@ if(page==='workflows'){
   document.getElementById('workflowNodeBrowser')?.remove();document.getElementById('workflowNodeBrowserBackdrop')?.remove();
   const backdrop=document.createElement('div');backdrop.id='workflowNodeBrowserBackdrop';
   const panel=document.createElement('section');panel.id='workflowNodeBrowser';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Browse workflow nodes');
-  const nodeCount=library.querySelectorAll('[data-node]').length;const head=document.createElement('div');head.className='wnb-head';head.innerHTML='<div><strong>Node library</strong><small>'+nodeCount+' built-in nodes · Browse by category or search by name.</small></div>';
+  const head=document.createElement('div');head.className='wnb-head';
   const close=document.createElement('button');close.type='button';close.className='wnb-close';close.textContent='✕';close.setAttribute('aria-label','Close node library');head.appendChild(close);
   const searchWrap=document.createElement('div');searchWrap.className='wnb-search';const search=document.createElement('input');search.type='search';search.placeholder='Search nodes, apps, models and services…';search.setAttribute('aria-label','Search all workflow nodes');searchWrap.appendChild(search);
   const body=document.createElement('div');body.className='wnb-body';const cats=document.createElement('nav');cats.className='wnb-categories';cats.setAttribute('aria-label','Node categories');const results=document.createElement('div');results.className='wnb-results';const resultsHead=document.createElement('div');resultsHead.className='wnb-results-head';const grid=document.createElement('div');grid.className='wnb-grid';results.append(resultsHead,grid);body.append(cats,results);panel.append(head,searchWrap,body);document.body.append(backdrop,panel);
-  const groups=[...library.querySelectorAll('details')].map(d=>({name:d.querySelector('summary')?.childNodes[0]?.textContent?.trim()||'Other nodes',buttons:[...d.querySelectorAll('[data-node]')]}));
+  const groups=[...library.querySelectorAll('details')].map(d=>({name:d.querySelector('summary')?.childNodes[0]?.textContent?.trim()||'Other nodes',buttons:[...d.querySelectorAll('[data-node]')]})).filter(g=>g.buttons.length);
   const all=groups.flatMap(g=>g.buttons.map(button=>({button,name:button.dataset.node||'',sourceGroup:g.name})));
-  const categories=['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'];
-  const categoryOf=name=>{
-   const n=String(name||'').toLowerCase();
-   if(/trigger|^webhook$/.test(n))return 'Triggers';
-   if(/chat model|bedrock|openai|anthropic|gemini|llm chain|classifier|extractor|embedding|vector store|mcp client/.test(n))return 'Models';
-   if(/^ai agent$|conversation memory|get weather|get news/.test(n))return 'AI Agents';
-   if(/^(if|switch|merge|loop over items|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(n))return 'Logic';
-   if(/^(code|edit fields|postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(n))return 'Data';
-   if(/file|date & time|crypto|xml|html|respond to webhook/.test(n))return 'Utilities';
-   return 'Integrations';
+  const broad={
+   'AI Agents':['Agent essentials'],
+   'Triggers':['Triggers'],
+   'Models':['AI nodes','AI models & speech','Agent essentials'],
+   'Logic':['Core nodes'],
+   'Data':['Memory & vector databases','Databases & warehouses','Core nodes'],
+   'Utilities':['Files and utilities','Files, documents & media'],
+   'Integrations':groups.map(g=>g.name).filter(name=>!['Agent essentials','Triggers','Core nodes','AI nodes','Files and utilities','AI models & speech','Memory & vector databases','Databases & warehouses','Files, documents & media'].includes(name))
   };
-  const counts=Object.fromEntries(categories.map(category=>[category,all.filter(item=>categoryOf(item.name)===category).length]));
-  let selected=categories.includes(requested)?requested:'';
-  const render=()=>{
+  let selected=Object.prototype.hasOwnProperty.call(broad,requested)?requested:'';
+  const draw=()=>{
    const term=search.value.trim().toLowerCase();cats.replaceChildren();
    const addCategory=(name,count)=>{
-    const button=document.createElement('button');button.type='button';button.className='wnb-category';button.setAttribute('aria-pressed',String(selected===name));
+    const button=document.createElement('button');button.type='button';button.className='wnb-category';button.setAttribute('aria-pressed',String(selected===name||!!broad[selected]?.includes(name)));
     const label=document.createElement('span');label.textContent=name||'All nodes';const total=document.createElement('span');total.textContent=String(count);button.append(label,total);
-    button.onclick=()=>{selected=name;render()};cats.appendChild(button);
+    button.onclick=()=>{selected=name;search.value='';draw()};cats.appendChild(button);
    };
-   addCategory('',all.length);categories.forEach(category=>addCategory(category,counts[category]));
-   const list=all.filter(item=>(!selected||categoryOf(item.name)===selected)&&(!term||(item.name+' '+item.sourceGroup+' '+categoryOf(item.name)).toLowerCase().includes(term)));
-   resultsHead.textContent=(selected||'All nodes')+' · '+list.length+' nodes';grid.replaceChildren();
+   addCategory('',all.length);groups.forEach(group=>addCategory(group.name,group.buttons.length));
+   const allowed=selected?(broad[selected]||[selected]):[];
+   const list=all.filter(item=>(!selected||allowed.includes(item.sourceGroup))&&(!term||(item.name+' '+item.sourceGroup).toLowerCase().includes(term)));
+   resultsHead.textContent=(selected||'All node categories')+' · '+list.length+' of '+all.length+' nodes';grid.replaceChildren();
    if(!list.length){const empty=document.createElement('div');empty.className='wnb-empty';empty.textContent='No nodes found. Try another search or category.';grid.appendChild(empty);return}
-   list.forEach(({button,name})=>{
+   list.forEach(({button,name,sourceGroup})=>{
     const item=document.createElement('button');item.type='button';item.className='wnb-node';
-    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
     const label=document.createElement('span');label.className='wnb-label';label.textContent=name;
-    const tag=document.createElement('small');tag.className='wnb-tag';tag.textContent=categoryOf(name);
+    const tag=document.createElement('small');tag.className='wnb-tag';tag.textContent=sourceGroup;
     item.append(mark,label,tag);item.onclick=()=>{dismiss();button.click()};grid.appendChild(item);
    });
   };
+  const updateHeading=()=>{const strong=document.createElement('strong');strong.textContent='Node library';const small=document.createElement('small');small.textContent=all.length+' nodes across '+groups.length+' categories · Browse or search by name.';const copy=document.createElement('div');copy.append(strong,small);head.prepend(copy)};
   const dismiss=()=>{panel.remove();backdrop.remove();document.removeEventListener('keydown',onKeyDown)};
   const onKeyDown=e=>{if(e.key==='Escape')dismiss()};
-  close.onclick=dismiss;backdrop.onclick=dismiss;search.addEventListener('input',render);document.addEventListener('keydown',onKeyDown);
-  render();search.focus({preventScroll:true});
+  updateHeading();close.onclick=dismiss;backdrop.onclick=dismiss;search.addEventListener('input',()=>{if(search.value.trim())selected='';draw()});document.addEventListener('keydown',onKeyDown);
+  draw();search.focus({preventScroll:true});
  };
  toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;openNodeBrowser(b.dataset.railCategory||'')});
-}
 
   /* The canvas is the whole workspace: legacy diagnostics and the old multi-row
      toolbar are deliberately kept out of the primary editor surface. */
