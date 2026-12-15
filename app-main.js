@@ -797,6 +797,7 @@ if(page==='workflows'){
   if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
+  const workflowSaveStatus=document.getElementById('workflowSaveStatus');if(workflowSaveStatus){workflowSaveStatus.classList.add('workflow-save-status-float');stage.appendChild(workflowSaveStatus)}
   if(zoomControls)stage.appendChild(zoomDock);
   if(editDock.children.length)stage.appendChild(editDock);
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
