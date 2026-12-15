@@ -454,7 +454,7 @@ test("Agent Builder browser exposes canonical categories and every original node
     assert.ok(app.includes(category), "Missing node group: " + category);
   }
   assert.ok(!app.includes("96 built-in nodes"), "Node browser count must be dynamic");
-  assert.match(app, /group\\.nodes\\.split\\(\\'\\\\n\\'\\)/);
+  assert.ok(app.includes("group.nodes.split('\\n')"), "Extended categories must split into individual node buttons");
   assert.ok(css.includes("#workflowNodeBrowser .wnb-categories"));
   assert.ok(css.includes("#workflowNodeBrowser .wnb-section"));
 });
