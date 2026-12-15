@@ -322,11 +322,11 @@ test("workflow canvas nodes receive explicit Agent, Trigger, Socket, Logic, Data
 });
 
 test("final Agent Builder node surfaces override legacy dark node styling with light readable surfaces", () => {
-  const finalRules = styles.slice(styles.lastIndexOf("Final node rendering authority"));
-  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="agent"\][\s\S]*?background:#fbfaff!important/);
-  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="trigger"\][\s\S]*?background:#f8fbff!important/);
-  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="socket"\][\s\S]*?background:#f8f9fd!important/);
-  assert.match(finalRules, /#view \.workflow-builder-stage #canvas \.node\[data-node-shape="logic"\][\s\S]*?background:#faf9ff!important/);
+  const finalRules = styles.slice(styles.indexOf("In-place refinement of the existing Studio canvas"));
+  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="agent"\\][\\s\\S]*?background:#fcfbff!important/);
+  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="trigger"\\][\\s\\S]*?background:#fbfdff!important/);
+  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="logic"\\][\\s\\S]*?background:#fdfcff!important/);
+  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="socket"\\][\\s\\S]*?background:#fff!important/);
   assert.match(finalRules, /color:#26344b!important/);
 });
 
@@ -348,8 +348,8 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.match(html, /workflow-editor-polish\.css?v=20261215-node-browser-185/);
-  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-183/);
+  assert.match(html, /workflow-editor-polish\\.css\\?v=20261215-node-browser-172/);
+  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-186/);
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -376,7 +376,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-183/);
+  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-186/);
   assert.match(html, /workflow-fullscreen-grid-track-override/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
@@ -393,7 +393,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowNodeLibrary\.hidden=true;workflowNodeLibrary\.style\.display='none'/);
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
-  assert.match(app, /const left=\(canvasPointerX-canvasPointerRect\.left\)\/canvasPointerZoom\+canvasPointerScrollLeft/);
+  assert.match(app, /left=\\(canvasPointerX-canvasPointerRect\\.left\\)\\/canvasPointerZoom\\+canvasPointerScrollLeft/);
   assert.match(styles, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
@@ -402,7 +402,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
 
 test("contextual node insertion converts screen coordinates into canvas coordinates at every zoom level", () => {
   assert.match(app, /canvasPointerRect=workflowCanvasContext\.getBoundingClientRect\(\),canvasPointerZoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
-  assert.match(app, /const left=\(canvasPointerX-canvasPointerRect\.left\)\/canvasPointerZoom\+canvasPointerScrollLeft/);
+  assert.match(app, /left=\\(canvasPointerX-canvasPointerRect\\.left\\)\\/canvasPointerZoom\\+canvasPointerScrollLeft/);
   assert.match(app, /const top=\(canvasPointerY-canvasPointerRect\.top\)\/canvasPointerZoom\+canvasPointerScrollTop/);
 });
 
@@ -455,8 +455,8 @@ test("Agent Builder browser exposes canonical categories and every original node
   }
   assert.ok(!app.includes("96 built-in nodes"), "Node browser count must be dynamic");
   assert.ok(app.includes("group.nodes.split('\\n')"), "Extended categories must split into individual node buttons");
-  assert.ok(css.includes("#workflowNodeBrowser .wnb-categories"));
-  assert.ok(css.includes("#workflowNodeBrowser .wnb-section"));
+  assert.ok(styles.includes("#workflowNodeBrowser .wnb-categories"));
+  assert.ok(styles.includes("#workflowNodeBrowser .wnb-section"));
 });
 
 
