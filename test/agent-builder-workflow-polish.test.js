@@ -353,8 +353,8 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.ok(html.includes('workflow-editor-polish.css?v=20261215-node-browser-172'));
-  assert.ok(html.includes('app-main.js?v=20261215-node-browser-186'));
+  assert.ok(html.includes('workflow-editor-polish.css?v=20261215-node-browser-173'));
+  assert.ok(html.includes('app-main.js?v=20261215-node-browser-187'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -381,7 +381,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.ok(html.includes('app-main.js?v=20261215-node-browser-186'));
+  assert.ok(html.includes('app-main.js?v=20261215-node-browser-187'));
   assert.match(html, /workflow-fullscreen-grid-track-override/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
@@ -476,4 +476,11 @@ test("Agent Builder keeps the canvas and inspector usable on narrow screens", ()
 
 test("Agent Builder application script remains syntactically valid", () => {
   assert.doesNotThrow(() => new Function(app));
+});
+
+
+test("workflow save feedback remains visible in the full-screen canvas layout", () => {
+  assert.match(app, /workflowSaveStatus\.classList\.add\('workflow-save-status-float'\)/);
+  assert.match(app, /stage\.appendChild\(workflowSaveStatus\)/);
+  assert.match(styles, /#workflowSaveStatus\.workflow-save-status-float/);
 });
