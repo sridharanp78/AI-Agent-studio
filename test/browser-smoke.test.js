@@ -112,10 +112,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.goto(base, { waitUntil: "domcontentloaded" });
   assert.equal(await page.locator('script[src*="agent-store-n8n-editor-integration"]').count(), 0, "the retired external workflow editor must not override the native Studio workflow editor");
   await page.locator("#view").waitFor({ state: "visible" });
-  await page.locator(".nav button[data-page='overview']").waitFor({ state: "visible" });
+  await page.locator(".agent-builder-reference-header nav button[data-page='overview']").waitFor({ state: "visible" });
   assert.equal(await page.locator("body").evaluate(element => element.classList.contains("daylight-catalog")), true);
 
-  await page.locator(".nav button[data-page='store']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='store']").click();
   await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
   await page.locator("#storeCategoryGrid .store-category-card").first().click();
   await page.locator("#storeIndustryStage").waitFor({ state: "visible" });
@@ -457,7 +457,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(() => document.querySelector("#messages .bubble.assistant:last-child")?.innerText.includes("Mock browser chat response."));
   assert.ok(providerRequests.some(entry => entry.path === "/chat/completions" && entry.body.messages?.some(message => message.role === "user" && message.content === browserPrompt)), "Playground should send the selected agent prompt to the configured model provider");
 
-  await page.locator(".nav button[data-page='knowledge']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='knowledge']").click();
   await page.locator(".dropzone").waitFor({ state: "visible" });
   const knowledgeInput = page.locator("#knowledgeFile");
   await knowledgeInput.waitFor({ state: "attached" });
@@ -476,12 +476,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await agentAssignmentRow.locator("[data-edit-kb-agent]").click();
   await page.locator('[data-kb-id="' + knowledgeId + '"]').check();
   await page.locator("#saveAgent").click();
-  await page.locator(".nav button[data-page='knowledge']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='knowledge']").click();
   const assignedKnowledgeRow = page.locator(".knowledge-document-row").filter({ hasText: knowledgeName });
   await assignedKnowledgeRow.waitFor({ state: "visible" });
   await assignedKnowledgeRow.getByText("Browser workflow QA agent", { exact: true }).waitFor({ state: "visible" });
 
-  await page.locator(".nav button[data-page='playground']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='playground']").click();
   await page.locator(".play-agent-item").filter({ hasText: "Browser workflow QA agent" }).click();
   const knowledgePrompt = "What does the browser QA knowledge say about local recovery?";
   await page.locator("#chatInput").fill(knowledgePrompt);
@@ -494,14 +494,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     "assigned knowledge documents should be retrieved and injected into the selected agent's model context"
   );
 
-  await page.locator(".nav button[data-page='knowledge']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='knowledge']").click();
   const assignedKnowledgeRowAfterRetrieval = page.locator(".knowledge-document-row").filter({ hasText: knowledgeName });
   await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "visible" });
   page.once("dialog", dialog => dialog.accept());
   await assignedKnowledgeRowAfterRetrieval.locator("[data-delete-knowledge]").click();
   await assignedKnowledgeRowAfterRetrieval.waitFor({ state: "detached" });
 
-  await page.locator(".nav button[data-page='tools']").click();
+  await page.locator(".agent-builder-reference-header nav button[data-page='tools']").click();
   await page.locator("#mcpServerName").fill("Browser QA MCP");
   await page.locator("#mcpServerUrl").fill("https://localhost/mcp");
   await page.locator("#mcpTokenEnv").fill("MCP_BROWSER_TEST_TOKEN");
@@ -533,7 +533,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#agentModel").inputValue(), "claude-sonnet", "model catalog should carry the selected model into Agent Builder");
 
   for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
-    await page.locator(`.nav button[data-page='${pageName}']`).click();
+    await page.locator(`.agent-builder-reference-header nav button[data-page='${pageName}']`).click();
     await page.locator("#view").waitFor({ state: "visible" });
   }
 
@@ -547,7 +547,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.match(mobileMenu.className, /mobile-nav-open/, "mobile hamburger should open the slide-out navigation: " + JSON.stringify(mobileMenu));
   const mobilePages = ["store", "workflows", "playground", "knowledge"];
   for (const pageName of mobilePages) {
-    await page.locator(`.nav button[data-page='${pageName}']`).click();
+    await page.locator(`.agent-builder-reference-header nav button[data-page='${pageName}']`).click();
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
