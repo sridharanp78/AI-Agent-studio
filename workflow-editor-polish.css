@@ -1298,3 +1298,5 @@ button,input,textarea,select{color:#34435b}
  #workflowNodeBrowser .wnb-tag{display:none!important}
  #workflowNodeBrowser .wnb-node{grid-template-columns:28px minmax(0,1fr)!important;padding:7px!important}
 }
+
+#workflowNodeBrowser .wnb-section{margin:12px 8px 4px!important;padding-top:10px!important;border-top:1px solid #e9edf4!important;color:#8b96a9!important;font-size:9px!important;font-weight:800!important;letter-spacing:.7px!important;text-transform:uppercase!important}
