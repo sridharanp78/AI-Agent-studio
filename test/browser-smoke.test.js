@@ -336,7 +336,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#canvas .node").last().evaluate(node => node.click());
   await page.locator("#deleteWorkflowNode").click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeCategoryAdd);
-  await page.locator("#workflowSaveStatus").waitFor({ state: "visible" });
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
