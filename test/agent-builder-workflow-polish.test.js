@@ -439,16 +439,18 @@ test("workflow node picker keeps node cards consistent and daylight styled", () 
 
 
 test("Agent Builder browser exposes every legacy node group with category search", () => {
-  assert.match(app, /const openNodeBrowser=\\(requested=''\\)=>/);
-  assert.match(app, /library\\.querySelectorAll\\('details'\\)/);
-  assert.match(app, /const all=groups\\.flatMap/);
-  assert.match(app, /groups\\.forEach\\(group=>addCategory\\(group\\.name,group\\.buttons\\.length\\)\\)/);
-  assert.match(app, /all\\.length\\+' nodes across '\\+groups\\.length\\+' categories/);
-  assert.match(app, /!selected\\|\\|term\\|\\|allowed\\.includes/);
-  assert.match(app, /item\\.onclick=\\(\\)=>\\{dismiss\\(\\);button\\.click\\(\\)\\}/);
+  for (const fragment of [
+    "const openNodeBrowser=(requested='')=>",
+    "library.querySelectorAll('details')",
+    "const all=groups.flatMap",
+    "groups.forEach(group=>addCategory(group.name,group.buttons.length))",
+    "all.length+' nodes across '+groups.length+' categories",
+    "!selected||term||allowed.includes(item.sourceGroup)",
+    "item.onclick=()=>{dismiss();button.click()}"
+  ]) assert.ok(app.includes(fragment), "Missing node browser behavior: " + fragment);
   for (const category of ["AI models & speech","Memory & vector databases","Google Workspace services","Microsoft 365 & Azure","Databases & warehouses","Developer tools & cloud","CRM, sales & support","Project management & knowledge","Commerce & finance","Marketing & social media","Files, documents & media","Security, identity & monitoring","HR, enterprise & automation","Weather, maps & IoT"]) {
     assert.ok(app.includes(category), "Missing full node group: " + category);
   }
-  assert.doesNotMatch(app, /96 built-in nodes/);
-  assert.match(css, /#workflowNodeBrowser \\.wnb-categories/);
+  assert.ok(!app.includes("96 built-in nodes"), "Node browser count must be dynamic");
+  assert.ok(css.includes("#workflowNodeBrowser .wnb-categories"));
 });
