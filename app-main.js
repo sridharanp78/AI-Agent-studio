@@ -785,7 +785,7 @@ if(page==='workflows'){
   const runHistory=document.getElementById('workflowRunLog');
   if(readiness)readiness.hidden=true;
   if(runHistory)runHistory.hidden=true;
-  if(workflowToolbar)workflowToolbar.hidden=true;
+  if(workflowToolbar)workflowToolbar.hidden=false;
   const runHeader=workflowEditorPanel.querySelector(':scope > .panel-head:has(#runFlow)');
   if(runHeader)runHeader.hidden=true;
   const canvasStyleId='agent-builder-reference-canvas-style';
@@ -800,6 +800,9 @@ if(page==='workflows'){
     body.agent-builder-reference-mode #view>.panel:has(.workflow-builder-fullscreen){padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
     body.agent-builder-reference-mode #view>.panel:has(.workflow-builder-fullscreen)>.workflow-builder-fullscreen{margin:0!important}
     body.agent-builder-reference-mode .workflow-builder-stage{padding:0!important}
+    body.agent-builder-reference-mode .workflow-toolbar{display:flex!important;visibility:visible!important;position:absolute!important;left:18px!important;bottom:18px!important;z-index:12!important;gap:7px!important;padding:7px!important;background:#fff!important;border:1px solid #e4e7f0!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(30,40,70,.09)!important}
+    body.agent-builder-reference-mode .workflow-toolbar button{background:#fff!important;color:#4b5270!important;border:1px solid #e5e8f0!important;border-radius:8px!important;min-width:34px!important;min-height:34px!important}
+
     body.agent-builder-reference-mode .workflow-builder-stage .workflow-section-heading{display:none!important}
 
     body.agent-builder-reference-mode .app{display:block!important;min-height:100vh!important}
