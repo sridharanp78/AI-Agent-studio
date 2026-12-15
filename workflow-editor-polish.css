@@ -1292,3 +1292,49 @@ button,input,textarea,select{color:#34435b}
  #workflowNodeContextMenu.workflow-node-context-menu{width:min(370px,calc(100vw - 16px))!important;left:8px!important;right:8px!important}
  #workflowNodeContextMenu .workflow-node-picker-categories button{font-size:9px!important}
 }
+
+
+/* Full node browser: one accurate category map for the complete legacy library. */
+#workflowNodeBrowserBackdrop{position:fixed!important;inset:72px 0 0!important;background:rgba(35,43,68,.12)!important;z-index:80!important}
+#workflowNodeBrowser{
+  position:fixed!important;z-index:81!important;left:92px!important;top:88px!important;bottom:18px!important;
+  width:min(760px,calc(100vw - 112px))!important;display:grid!important;grid-template-rows:auto auto minmax(0,1fr)!important;
+  background:#fff!important;border:1px solid #e1e6f0!important;border-radius:16px!important;
+  box-shadow:0 18px 54px rgba(36,48,75,.18)!important;overflow:hidden!important;color:#263247!important;
+}
+#workflowNodeBrowser .wnb-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;padding:16px 20px!important;border-bottom:1px solid #edf0f5!important;background:#fff!important}
+#workflowNodeBrowser .wnb-head strong{font-size:16px!important;color:#263247!important}
+#workflowNodeBrowser .wnb-head small{display:block!important;margin-top:4px!important;color:#77839a!important;font-size:12px!important}
+#workflowNodeBrowser .wnb-search{padding:12px 18px!important;border-bottom:1px solid #edf0f5!important;background:#fff!important}
+#workflowNodeBrowser .wnb-search input{box-sizing:border-box!important;width:100%!important;height:42px!important;padding:0 13px!important;border:1px solid #dce2ed!important;border-radius:10px!important;background:#fbfcff!important;color:#27334a!important;font-size:13px!important;outline:none!important}
+#workflowNodeBrowser .wnb-search input:focus{border-color:#a99bea!important;box-shadow:0 0 0 3px rgba(118,87,223,.1)!important}
+#workflowNodeBrowser .wnb-body{display:grid!important;grid-template-columns:210px minmax(0,1fr)!important;min-height:0!important;background:#fff!important}
+#workflowNodeBrowser .wnb-categories{display:flex!important;flex-direction:column!important;gap:4px!important;overflow:auto!important;padding:10px!important;border-right:1px solid #edf0f5!important;background:#fbfcff!important}
+#workflowNodeBrowser .wnb-category{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;min-height:38px!important;padding:9px 10px!important;border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;color:#56627a!important;font-size:12px!important;text-align:left!important;cursor:pointer!important}
+#workflowNodeBrowser .wnb-category:hover,#workflowNodeBrowser .wnb-category[aria-pressed=true]{border-color:#e4defb!important;background:#eeeaff!important;color:#5b46bd!important;font-weight:700!important}
+#workflowNodeBrowser .wnb-category span:last-child{color:#929cb0!important;font-size:10px!important;font-variant-numeric:tabular-nums!important}
+#workflowNodeBrowser .wnb-results{min-width:0!important;overflow:auto!important;padding:14px!important;background:#fff!important}
+#workflowNodeBrowser .wnb-results-head{margin:0 0 10px!important;color:#66738b!important;font-size:12px!important}
+#workflowNodeBrowser .wnb-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+#workflowNodeBrowser .wnb-node{display:grid!important;grid-template-columns:30px minmax(0,1fr) auto!important;align-items:center!important;gap:9px!important;min-width:0!important;min-height:48px!important;padding:8px 10px!important;
+  border:1px solid #e7eaf1!important;border-radius:10px!important;background:#fff!important;color:#33415a!important;text-align:left!important;font-size:12px!important;cursor:pointer!important}
+#workflowNodeBrowser .wnb-node:hover{border-color:#b8acef!important;background:#faf9ff!important;box-shadow:0 3px 10px rgba(91,72,180,.07)!important}
+#workflowNodeBrowser .wnb-mark{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;border-radius:8px!important;background:#f0edff!important;color:#6652c7!important;font-size:10px!important;font-weight:800!important}
+#workflowNodeBrowser .wnb-label{min-width:0!important;overflow-wrap:anywhere!important;color:#33415a!important;font-size:11px!important;font-weight:650!important;line-height:1.35!important}
+#workflowNodeBrowser .wnb-tag{color:#8994a7!important;font-size:9px!important;white-space:nowrap!important}
+#workflowNodeBrowser .wnb-empty{grid-column:1/-1!important;padding:24px!important;text-align:center!important;color:#7b879c!important;font-size:13px!important}
+#workflowNodeBrowser .wnb-close{display:grid!important;place-items:center!important;flex:0 0 32px!important;width:32px!important;height:32px!important;border:1px solid #e4e8f0!important;border-radius:8px!important;background:#fff!important;color:#647089!important;cursor:pointer!important}
+#workflowNodeBrowser .wnb-close:hover{background:#f3f0ff!important;border-color:#c9bdf7!important;color:#6246c9!important}
+@media(max-width:980px){
+ #workflowNodeBrowser{left:90px!important;width:min(720px,calc(100vw - 104px))!important}
+}
+@media(max-width:640px){
+ #workflowNodeBrowserBackdrop{inset:72px 0 0!important}
+ #workflowNodeBrowser{left:8px!important;right:8px!important;top:80px!important;bottom:8px!important;width:auto!important}
+ #workflowNodeBrowser .wnb-body{grid-template-columns:132px minmax(0,1fr)!important}
+ #workflowNodeBrowser .wnb-grid{grid-template-columns:1fr!important}
+ #workflowNodeBrowser .wnb-categories{padding:6px!important}
+ #workflowNodeBrowser .wnb-category{min-height:34px!important;padding:7px 6px!important;font-size:10px!important}
+ #workflowNodeBrowser .wnb-tag{display:none!important}
+ #workflowNodeBrowser .wnb-node{grid-template-columns:28px minmax(0,1fr)!important;padding:7px!important}
+}
