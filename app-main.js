@@ -850,7 +850,7 @@ if(page==='workflows'){
    if(!list.length){const empty=document.createElement('div');empty.className='wnb-empty';empty.textContent='No nodes found. Try another search or category.';grid.appendChild(empty);return}
    list.forEach(({button,name,sourceGroup})=>{
     const item=document.createElement('button');item.type='button';item.className='wnb-node';item.title=sourceGroup;
-    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
     const label=document.createElement('span');label.className='wnb-label';label.textContent=name;
     const tag=document.createElement('small');tag.className='wnb-tag';tag.textContent=categoryOf(name);
     item.append(mark,label,tag);item.onclick=()=>{dismiss();button.click()};grid.appendChild(item);
