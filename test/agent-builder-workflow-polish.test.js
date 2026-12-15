@@ -348,7 +348,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.match(html, /workflow-editor-polish\.css\?v=20261215-legacy-layout-nodes-167/);
+  assert.match(html, /workflow-editor-polish\.css\?v=20261215-category-picker-168/);
   assert.match(html, /app-main\.js\?v=20261215-canvas-arrange-176/);
 });
 
@@ -424,4 +424,22 @@ test("workflow auto-arrange uses compact card dimensions and a daylight connecti
 
 test("right-click node insertion persists its exact canvas position after insertion", () => {
   assert.match(app, /added\.style\.left=Math\.max\(canvasPointerScrollLeft\+12,left-nodeWidth\/2\)\+'px';added\.style\.top=Math\.max\(canvasPointerScrollTop\+12,top-nodeHeight\/2\)\+'px';persistWorkflow\(\);drawWorkflowLinks\(\)/);
+});
+
+
+test("workflow node picker exposes searchable categories and the legacy node library", () => {
+  for (const category of ["All nodes","AI Agents","Triggers","Models","Logic","Data","Utilities","Integrations"]) {
+    assert.ok(app.includes(category), "Missing node category: " + category);
+  }
+  assert.match(app, /data-node-category-filter/);
+  assert.match(app, /Search all nodes and integrations/);
+  assert.match(app, /nodeCategory\(b\)===activeCategory/);
+  assert.match(app, /data-rail-category="Integrations"/);
+});
+
+test("workflow node picker keeps node cards consistent and daylight styled", () => {
+  assert.match(app, /width:228px!important;min-width:228px!important;max-width:228px!important;min-height:104px!important/);
+  assert.match(app, /stroke:#8b98ad!important;stroke-width:2\.2px!important/);
+  assert.match(app, /workflow-node-picker-item/);
+  assert.match(app, /agent-builder-tool-rail/);
 });
