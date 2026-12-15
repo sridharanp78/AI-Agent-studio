@@ -754,6 +754,9 @@ if(page==='workflows'){
  const workflowConfig=document.getElementById('nodeConfigPanel');
  if(workflowEditorPanel&&workflowNodeLibrary&&workflowCanvas&&workflowConfig&&!workflowEditorPanel.querySelector('.workflow-builder-layout')){
   const workflowHeading=workflowCanvas.previousElementSibling?.classList.contains('workflow-section-heading')?workflowCanvas.previousElementSibling:null;
+  if(workflowHeading)workflowHeading.hidden=true;
+  workflowEditorPanel.querySelector('.workflow-settings-drawer')?.setAttribute('hidden','');
+  workflowEditorPanel.querySelector('.workflow-input-drawer')?.setAttribute('hidden','');
   const workflowToolbar=workflowEditorPanel.querySelector('.canvas-tools')||workflowCanvas.parentElement?.querySelector('.canvas-tools');
   const layout=document.createElement('div');layout.className='workflow-builder-layout workflow-builder-fullscreen';
   const stage=document.createElement('section');stage.className='workflow-builder-stage';
@@ -790,6 +793,15 @@ if(page==='workflows'){
    const style=document.createElement('style');style.id=canvasStyleId;
    style.textContent=`
     body.agent-builder-reference-mode{overflow:hidden!important;background:#fff!important}
+    body.agent-builder-reference-mode #view>.page-head{display:none!important}
+    body.agent-builder-reference-mode #view>.workflow-settings-drawer{display:none!important}
+    body.agent-builder-reference-mode #view>.panel:has(>#runFlow){display:block!important}
+    body.agent-builder-reference-mode #view>.panel:has(.workflow-builder-fullscreen)>.panel-head{display:none!important}
+    body.agent-builder-reference-mode #view>.panel:has(.workflow-builder-fullscreen){padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+    body.agent-builder-reference-mode #view>.panel:has(.workflow-builder-fullscreen)>.workflow-builder-fullscreen{margin:0!important}
+    body.agent-builder-reference-mode .workflow-builder-stage{padding:0!important}
+    body.agent-builder-reference-mode .workflow-builder-stage .workflow-section-heading{display:none!important}
+
     body.agent-builder-reference-mode .app{display:block!important;min-height:100vh!important}
     body.agent-builder-reference-mode .sidebar{display:none!important}
     body.agent-builder-reference-mode .main{width:100%!important;min-width:0!important;margin:0!important}
