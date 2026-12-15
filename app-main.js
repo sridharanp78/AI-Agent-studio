@@ -1111,9 +1111,9 @@ if(workflowCanvasContext){
   const nodeName=b=>b.dataset.node||b.dataset.sharedNodeType||'';
   const nodeCategory=b=>{
    const name=nodeName(b).toLowerCase(),group=(b.closest('#n8nNodeLibrary details,.unified-node-catalog details')?.querySelector('summary')?.textContent||'').toLowerCase();
-   if(group.includes('agent essentials'))return 'AI Agents';
    if(group.includes('trigger')||/trigger$|^webhook$/.test(name))return 'Triggers';
-   if(group.includes('ai nodes')||/chat model|llm|embedding|vector store|classifier|extractor|mcp|agent/.test(name))return 'Models';
+   if(group.includes('ai nodes')||/chat model|llm|embedding|vector store|classifier|extractor|mcp/.test(name))return 'Models';
+   if(group.includes('agent essentials'))return 'AI Agents';
    if(group.includes('core nodes'))return /^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name)?'Logic':'Data';
    if(group.includes('files and utilities')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
    if(group.includes('integration')||group.includes('connectors'))return 'Integrations';
@@ -1139,7 +1139,7 @@ if(workflowCanvasContext){
    if(!matches.length){results.innerHTML='<p class="workflow-node-picker-empty">No matching nodes. Try another search or category.</p>';return}
    matches.slice(0,100).forEach(b=>{
     const item=document.createElement('button');item.type='button';item.className='workflow-node-picker-item';
-    const mark=document.createElement('span');mark.className='workflow-node-picker-mark';mark.textContent=nodeName(b).split(/\\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase();
+    const mark=document.createElement('span');mark.className='workflow-node-picker-mark';mark.textContent=nodeName(b).split(/\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase();
     const label=document.createElement('span');label.className='workflow-node-picker-label';label.textContent=nodeName(b);
     const category=document.createElement('small');category.textContent=nodeCategory(b);
     const plus=document.createElement('span');plus.className='workflow-node-picker-plus';plus.textContent='＋';
