@@ -168,6 +168,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\bn8n\b/i, "visible workflow editor text should use the Studio product language");
+  const nodeCardStyle = await page.locator("#canvas .node").first().evaluate(node => {
+    const style = getComputedStyle(node);
+    return { width: style.width, minHeight: style.minHeight, radius: style.borderRadius, background: style.backgroundColor, color: style.color };
+  });
+  assert.equal(nodeCardStyle.width, "228px", "every workflow node should use the unified compact card width: " + JSON.stringify(nodeCardStyle));
+  assert.equal(nodeCardStyle.minHeight, "104px", "workflow nodes should share a consistent minimum card height: " + JSON.stringify(nodeCardStyle));
+  assert.equal(nodeCardStyle.radius, "11px", "workflow nodes should share the same rounded card geometry");
+  const nodeSurface = nodeCardStyle.background.match(/\\d+/g)?.map(Number) || [];
+  assert.ok(nodeSurface.length >= 3 && nodeSurface.slice(0, 3).every(channel => channel >= 245), "node surfaces should stay light: " + JSON.stringify(nodeCardStyle));
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
   const canvasChannels = canvasBackground.match(/\d+/g)?.map(Number) || [];
   assert.ok(canvasChannels.length >= 3 && canvasChannels.slice(0, 3).every(channel => channel >= 220), 'workflow canvas should remain light in the daylight palette: ' + canvasBackground);
@@ -376,6 +385,23 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     throw new Error("Workflow did not restore after reload: " + JSON.stringify(restoreState) + ". Cause: " + error.message);
   }
   assert.equal(await page.locator("#canvas .node").count(), nodesBefore + 1, "workflow edits should restore after a browser reload");
+
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.waitForTimeout(120);
+  const mobileBuilderGeometry = await page.evaluate(() => {
+    const layout = document.querySelector(".workflow-builder-fullscreen");
+    const stage = layout?.querySelector(".workflow-builder-stage");
+    const canvas = document.getElementById("canvas");
+    const inspector = document.getElementById("nodeConfigPanel");
+    const rect = element => element ? element.getBoundingClientRect().toJSON() : null;
+    return { viewport: window.innerWidth, documentWidth: document.documentElement.scrollWidth, layout: rect(layout), stage: rect(stage), canvas: rect(canvas), inspector: rect(inspector), grid: layout ? getComputedStyle(layout).gridTemplateColumns : "" };
+  });
+  assert.ok(mobileBuilderGeometry.stage?.width > 500, "mobile canvas should keep the main workspace wide: " + JSON.stringify(mobileBuilderGeometry));
+  assert.ok(mobileBuilderGeometry.inspector?.width > 500, "mobile inspector should move below the canvas and use the available width: " + JSON.stringify(mobileBuilderGeometry));
+  assert.ok(mobileBuilderGeometry.inspector.top >= mobileBuilderGeometry.canvas.bottom - 2, "mobile inspector should sit below the canvas rather than overlap it: " + JSON.stringify(mobileBuilderGeometry));
+  assert.ok(mobileBuilderGeometry.documentWidth <= 701, "mobile workflow editor should not create horizontal page overflow: " + JSON.stringify(mobileBuilderGeometry));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(120);
 
   const createdAgent = await page.evaluate(async () => {
     const response = await fetch("/api/agents", {
