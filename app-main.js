@@ -763,10 +763,15 @@ if(page==='workflows'){
   /* The canvas is the primary workspace. Keep the catalog mounted but hidden:
      right-click search can still reuse its canonical node actions. */
   workflowNodeLibrary.hidden=true;workflowNodeLibrary.style.display='none';
-  /* Keep controls in normal flow so they never cover the graph or steal drag events. */
+  /* Keep the full legacy command strip hidden, but extract its real zoom controls
+     into a compact floating dock so they remain visible and wired to canvas zoom. */
+  const zoomControls=workflowToolbar?.querySelector('.canvas-zoom-controls');
+  const zoomDock=document.createElement('div');zoomDock.className='workflow-zoom-float';
+  if(zoomControls)zoomDock.appendChild(zoomControls);
   if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
+  if(zoomControls)stage.appendChild(zoomDock);
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
   toolRail.innerHTML='<button class="rail-add" type="button" title="Search and add nodes">＋</button><button type="button" data-rail-search title="Search nodes">⌕</button><button type="button" data-rail-category="AI Agents">♙<small>AI Agents</small></button><button type="button" data-rail-category="Triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models">⬡<small>Models</small></button><button type="button" data-rail-category="Logic">⌁<small>Logic</small></button><button type="button" data-rail-category="Data">▤<small>Data</small></button><button type="button" data-rail-category="Utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations">♧<small>Integrations</small></button>';
   layout.append(toolRail,stage,workflowConfig);
@@ -802,6 +807,9 @@ if(page==='workflows'){
     body.agent-builder-reference-mode .workflow-builder-stage{padding:0!important}
     body.agent-builder-reference-mode .workflow-toolbar{display:flex!important;visibility:visible!important;position:absolute!important;left:18px!important;bottom:18px!important;z-index:12!important;gap:7px!important;padding:7px!important;background:#fff!important;border:1px solid #e4e7f0!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(30,40,70,.09)!important}
     body.agent-builder-reference-mode .workflow-toolbar button{background:#fff!important;color:#4b5270!important;border:1px solid #e5e8f0!important;border-radius:8px!important;min-width:34px!important;min-height:34px!important}
+    body.agent-builder-reference-mode .workflow-zoom-float{position:absolute!important;left:18px!important;bottom:18px!important;z-index:15!important;display:flex!important;padding:7px!important;background:#fff!important;border:1px solid #e4e7f0!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(30,40,70,.09)!important}
+    body.agent-builder-reference-mode .workflow-zoom-float .canvas-zoom-controls{display:flex!important;align-items:center!important;gap:7px!important}
+    body.agent-builder-reference-mode .workflow-zoom-float button{display:inline-flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;background:#fff!important;color:#4b5270!important;border:1px solid #e5e8f0!important;border-radius:8px!important;min-width:34px!important;min-height:34px!important}
 
     body.agent-builder-reference-mode .workflow-builder-stage .workflow-section-heading{display:none!important}
 
