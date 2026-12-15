@@ -444,9 +444,9 @@ test("Agent Builder browser exposes canonical categories and every original node
     "library.querySelectorAll('details')",
     "const all=groups.flatMap",
     "categories=['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations']",
-    "const categoryOf=name=>",
+    "const categoryOf=(name,sourceGroup='')=>",
     "groups.forEach(group=>addCategory(group.name,group.buttons.length,'source'))",
-    "categoryOf(item.name)===selected",
+    "categoryOf(item.name,item.sourceGroup)===selected",
     "item.onclick=()=>{dismiss();button.click()}",
     "name.split(/\\s+/)"
   ]) assert.ok(app.includes(fragment), "Missing node browser behavior: " + fragment);
