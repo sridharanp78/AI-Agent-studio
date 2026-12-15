@@ -439,7 +439,7 @@ test("workflow node picker keeps node cards consistent and daylight styled", () 
 
 
 test("Agent Builder exposes a searchable category-based node browser using the complete legacy node library", () => {
-  assert.match(app, /const openNodeBrowser=\(requested=' '\)=>/);
+  assert.match(app, /const openNodeBrowser=\(requested=''\)=>/);
   assert.match(app, /id='workflowNodeBrowser'/);
   assert.match(app, /Search all workflow nodes/);
   assert.match(app, /library\.querySelectorAll\('details'\)/);
