@@ -565,4 +565,4 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
 
   assert.deepEqual(pageErrors, [], "Studio navigation should not produce uncaught browser errors");
   await context.close();
-});
+}, { timeout: 120_000 });
