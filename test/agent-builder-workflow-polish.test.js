@@ -349,7 +349,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.match(html, /workflow-editor-polish\.css?v=20261215-node-browser-169/);
-  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-179/);
+  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-180/);
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -376,7 +376,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-179"final HTML cascade pins fullscreen builder canvas and inspector to their intended grid tracks", () => {
+  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-180/);
   assert.match(html, /workflow-fullscreen-grid-track-override/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
