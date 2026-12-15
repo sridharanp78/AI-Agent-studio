@@ -348,7 +348,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.match(html, /workflow-editor-polish\.css\?v=20261215-category-picker-168/);
+  assert.match(html, /workflow-editor-polish\.css?v=20261215-node-browser-169/);
   assert.match(html, /app-main\\.js\\?v=20261215-node-browser-179/);
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
@@ -438,13 +438,14 @@ test("workflow node picker keeps node cards consistent and daylight styled", () 
 });
 
 
-test("Agent Builder exposes a searchable category-based node browser using the complete legacy node library", () => {
+test("Agent Builder exposes a searchable category browser for every legacy node", () => {
   assert.match(app, /const openNodeBrowser=\(requested=''\)=>/);
   assert.match(app, /id='workflowNodeBrowser'/);
   assert.match(app, /Search all workflow nodes/);
   assert.match(app, /library\.querySelectorAll\('details'\)/);
-  assert.match(app, /toolRail\.addEventListener\('click'/);
-  assert.match(app, /button\.click\(\);grid\.appendChild\(item\)/);
-  assert.match(app, /Memory & vector databases/);
-  assert.match(app, /!term\|\|!allowed\|\|selected/);
+  assert.match(app, /categories=\['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'\]/);
+  assert.match(app, /const categoryOf=name=>/);
+  assert.match(app, /item\.onclick=\(\)=>\{dismiss\(\);button\.click\(\)\}/);
+  assert.match(app, /name\.split\(\/\\s\+\/\)/);
+  assert.match(css, /#workflowNodeBrowser \.wnb-categories/);
 });
