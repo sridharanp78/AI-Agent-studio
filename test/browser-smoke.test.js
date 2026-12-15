@@ -410,7 +410,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(agentWorkflowBackend.body.workflow.data.links.length, renderedAgentGraph.links, "agent workflow should persist every rendered connection");
   assert.ok(renderedAgentGraph.nodes > 0, "agent workflow should open with a usable starter graph");
 
-  await page.locator("[data-action='new-workflow']:visible").last().click();
+  await page.locator(".agent-builder-reference-header [data-reference-new-workflow]:visible").click();
   await page.locator("#canvas").waitFor({ state: "visible" });
   await page.waitForFunction(() => document.querySelectorAll("#canvas .node").length === 6, null, { timeout: 10000 });
   const newWorkflowState = await page.evaluate(() => {
