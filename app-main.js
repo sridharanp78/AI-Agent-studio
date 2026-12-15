@@ -813,40 +813,50 @@ if(page==='workflows'){
  const openNodeBrowser=(requested='')=>{
   const library=document.getElementById('n8nNodeLibrary');if(!library)return;
   document.getElementById('workflowNodeBrowser')?.remove();document.getElementById('workflowNodeBrowserBackdrop')?.remove();
-  if(!document.getElementById('workflow-node-browser-style')){const style=document.createElement('style');style.id='workflow-node-browser-style';style.textContent=`
-   #workflowNodeBrowserBackdrop{position:fixed;inset:72px 0 0;background:rgba(35,43,68,.12);z-index:80}
-   #workflowNodeBrowser{position:fixed;z-index:81;left:92px;top:88px;bottom:18px;width:min(760px,calc(100vw - 112px));display:grid;grid-template-rows:auto auto minmax(0,1fr);background:#fff;border:1px solid #e1e6f0;border-radius:16px;box-shadow:0 18px 54px rgba(36,48,75,.18);overflow:hidden;color:#263247}
-   #workflowNodeBrowser .wnb-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #edf0f5}#workflowNodeBrowser .wnb-head strong{font-size:16px}#workflowNodeBrowser .wnb-head small{display:block;margin-top:4px;color:#77839a;font-size:12px}
-   #workflowNodeBrowser .wnb-search{padding:12px 18px;border-bottom:1px solid #edf0f5}#workflowNodeBrowser .wnb-search input{width:100%;height:42px;padding:0 13px;border:1px solid #dce2ed;border-radius:10px;background:#fbfcff;color:#27334a}
-   #workflowNodeBrowser .wnb-body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}#workflowNodeBrowser .wnb-categories{overflow:auto;padding:10px;border-right:1px solid #edf0f5;background:#fbfcff}
-   #workflowNodeBrowser .wnb-category{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#56627a;font-size:12px;cursor:pointer}#workflowNodeBrowser .wnb-category:hover,#workflowNodeBrowser .wnb-category[aria-pressed=true]{background:#eeeaff;color:#5b46bd;font-weight:700}
-   #workflowNodeBrowser .wnb-results{overflow:auto;padding:14px}#workflowNodeBrowser .wnb-results-head{margin:0 0 10px;color:#66738b;font-size:12px}#workflowNodeBrowser .wnb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-   #workflowNodeBrowser .wnb-node{display:flex;align-items:center;gap:9px;min-height:48px;padding:8px 10px;border:1px solid #e7eaf1;border-radius:10px;background:#fff;color:#33415a;text-align:left;font-size:12px;cursor:pointer}#workflowNodeBrowser .wnb-node:hover{border-color:#b8acef;background:#faf9ff}
-   #workflowNodeBrowser .wnb-mark{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:#f0edff;color:#6652c7;font-size:10px;font-weight:800}#workflowNodeBrowser .wnb-empty{padding:24px;text-align:center;color:#7b879c;font-size:13px}
-   #workflowNodeBrowser .wnb-close{width:32px;height:32px;border:1px solid #e4e8f0;border-radius:8px;background:#fff;color:#647089;cursor:pointer}
-   @media(max-width:640px){#workflowNodeBrowser{left:10px;right:10px;top:82px;bottom:10px;width:auto}#workflowNodeBrowser .wnb-body{grid-template-columns:132px minmax(0,1fr)}#workflowNodeBrowser .wnb-grid{grid-template-columns:1fr}#workflowNodeBrowser .wnb-categories{padding:6px}#workflowNodeBrowser .wnb-category{padding:8px 6px;font-size:11px}}
-  `;document.head.appendChild(style)}
   const backdrop=document.createElement('div');backdrop.id='workflowNodeBrowserBackdrop';
-  const panel=document.createElement('section');panel.id='workflowNodeBrowser';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Browse workflow nodes');
-  const head=document.createElement('div');head.className='wnb-head';head.innerHTML='<div><strong>Node library</strong><small>Browse categories or search every available node and integration.</small></div>';
+  const panel=document.createElement('section');panel.id='workflowNodeBrowser';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Browse workflow nodes');
+  const head=document.createElement('div');head.className='wnb-head';head.innerHTML='<div><strong>Node library</strong><small>96 built-in nodes · Browse by category or search by name.</small></div>';
   const close=document.createElement('button');close.type='button';close.className='wnb-close';close.textContent='✕';close.setAttribute('aria-label','Close node library');head.appendChild(close);
   const searchWrap=document.createElement('div');searchWrap.className='wnb-search';const search=document.createElement('input');search.type='search';search.placeholder='Search nodes, apps, models and services…';search.setAttribute('aria-label','Search all workflow nodes');searchWrap.appendChild(search);
   const body=document.createElement('div');body.className='wnb-body';const cats=document.createElement('nav');cats.className='wnb-categories';cats.setAttribute('aria-label','Node categories');const results=document.createElement('div');results.className='wnb-results';const resultsHead=document.createElement('div');resultsHead.className='wnb-results-head';const grid=document.createElement('div');grid.className='wnb-grid';results.append(resultsHead,grid);body.append(cats,results);panel.append(head,searchWrap,body);document.body.append(backdrop,panel);
-  const groups=[...library.querySelectorAll('details')].map((d,index)=>({name:d.querySelector('summary')?.childNodes[0]?.textContent?.trim()||'Other nodes',buttons:[...d.querySelectorAll('[data-node]')],index}));
-  const all=groups.flatMap(g=>g.buttons.map(button=>({button,group:g.name,name:button.dataset.node||''})));
-  const alias={'AI Agents':['Agent essentials','AI nodes'],'Triggers':['Triggers','Agent essentials'],'Models':['AI nodes','AI models & speech'],'Logic':['Core nodes'],'Data':['Memory & vector databases','Databases & warehouses'],'Utilities':['Files and utilities','Files, documents & media'],'Integrations':groups.map(g=>g.name).filter(n=>/app|integration|workspace|microsoft|database|developer|crm|commerce|marketing|security|enterprise|weather|iot/i.test(n))};
-  let selected='';
+  const groups=[...library.querySelectorAll('details')].map(d=>({name:d.querySelector('summary')?.childNodes[0]?.textContent?.trim()||'Other nodes',buttons:[...d.querySelectorAll('[data-node]')]}));
+  const all=groups.flatMap(g=>g.buttons.map(button=>({button,name:button.dataset.node||'',sourceGroup:g.name})));
+  const categories=['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'];
+  const categoryOf=name=>{
+   const n=String(name||'').toLowerCase();
+   if(/trigger|^webhook$/.test(n))return 'Triggers';
+   if(/chat model|bedrock|openai|anthropic|gemini|llm chain|classifier|extractor|embedding|vector store|mcp client/.test(n))return 'Models';
+   if(/^ai agent$|conversation memory|get weather|get news/.test(n))return 'AI Agents';
+   if(/^(if|switch|merge|loop over items|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(n))return 'Logic';
+   if(/^(code|edit fields)/.test(n))return 'Data';
+   if(/file|date & time|crypto|xml|html|respond to webhook/.test(n))return 'Utilities';
+   return 'Integrations';
+  };
+  const counts=Object.fromEntries(categories.map(category=>[category,all.filter(item=>categoryOf(item.name)===category).length]));
+  let selected=categories.includes(requested)?requested:'';
   const render=()=>{
    const term=search.value.trim().toLowerCase();cats.replaceChildren();
-   const allBtn=document.createElement('button');allBtn.type='button';allBtn.className='wnb-category';allBtn.textContent='All nodes';allBtn.setAttribute('aria-pressed',String(!selected));allBtn.onclick=()=>{selected='';render()};cats.appendChild(allBtn);
-   groups.forEach(g=>{const b=document.createElement('button');b.type='button';b.className='wnb-category';b.setAttribute('aria-pressed',String(selected===g.name));const name=document.createElement('span');name.textContent=g.name;const count=document.createElement('span');count.textContent=g.buttons.length;b.append(name,count);b.onclick=()=>{selected=g.name;search.value='';render()};cats.appendChild(b)});
-   const allowed=alias[requested];const list=all.filter(x=>(!selected||x.group===selected)&&(!term||!allowed||selected||allowed.includes(x.group)||requested==='Integrations'&&!/agent|trigger|core|ai nodes|files and utilities/i.test(x.group))&&(!term||(x.name+' '+x.group).toLowerCase().includes(term)));
-   resultsHead.textContent=(selected||requested||'All categories')+' · '+list.length+' nodes';grid.replaceChildren();
+   const addCategory=(name,count)=>{
+    const button=document.createElement('button');button.type='button';button.className='wnb-category';button.setAttribute('aria-pressed',String(selected===name));
+    const label=document.createElement('span');label.textContent=name||'All nodes';const total=document.createElement('span');total.textContent=String(count);button.append(label,total);
+    button.onclick=()=>{selected=name;render()};cats.appendChild(button);
+   };
+   addCategory('',all.length);categories.forEach(category=>addCategory(category,counts[category]));
+   const list=all.filter(item=>(!selected||categoryOf(item.name)===selected)&&(!term||(item.name+' '+item.sourceGroup+' '+categoryOf(item.name)).toLowerCase().includes(term)));
+   resultsHead.textContent=(selected||'All nodes')+' · '+list.length+' nodes';grid.replaceChildren();
    if(!list.length){const empty=document.createElement('div');empty.className='wnb-empty';empty.textContent='No nodes found. Try another search or category.';grid.appendChild(empty);return}
-   list.forEach(({button,name})=>{const item=document.createElement('button');item.type='button';item.className='wnb-node';const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();const label=document.createElement('span');label.textContent=name;item.append(mark,label);item.onclick=()=>{panel.remove();backdrop.remove();button.click()};grid.appendChild(item)});
+   list.forEach(({button,name})=>{
+    const item=document.createElement('button');item.type='button';item.className='wnb-node';
+    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+    const label=document.createElement('span');label.className='wnb-label';label.textContent=name;
+    const tag=document.createElement('small');tag.className='wnb-tag';tag.textContent=categoryOf(name);
+    item.append(mark,label,tag);item.onclick=()=>{dismiss();button.click()};grid.appendChild(item);
+   });
   };
-  if(requested&&alias[requested])selected='';search.addEventListener('input',()=>{if(search.value.trim())selected='';render()});
-  const dismiss=()=>{panel.remove();backdrop.remove()};close.onclick=dismiss;backdrop.onclick=dismiss;render();search.focus({preventScroll:true});
+  const dismiss=()=>{panel.remove();backdrop.remove();document.removeEventListener('keydown',onKeyDown)};
+  const onKeyDown=e=>{if(e.key==='Escape')dismiss()};
+  close.onclick=dismiss;backdrop.onclick=dismiss;search.addEventListener('input',render);document.addEventListener('keydown',onKeyDown);
+  render();search.focus({preventScroll:true});
  };
  toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;openNodeBrowser(b.dataset.railCategory||'')});
 }
