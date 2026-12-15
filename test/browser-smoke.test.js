@@ -162,8 +162,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
-  assert.equal(builderGeometry.stageColumn, "1", "canvas must occupy the first grid column");
-  assert.equal(builderGeometry.inspectorColumn, "2", "inspector must occupy the second grid column");
+  assert.equal(builderGeometry.stageColumn, "2", "canvas must occupy the wide middle grid column after the node-category rail");
+  assert.equal(builderGeometry.inspectorColumn, "3", "inspector must occupy the compact right grid column");
+  assert.equal(await page.locator(".agent-builder-tool-rail").isVisible(), true, "the slim node-category rail must remain visible beside the canvas");
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
   assert.doesNotMatch(await page.locator("#view").innerText(), /\bn8n\b/i, "visible workflow editor text should use the Studio product language");
