@@ -349,7 +349,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.match(html, /workflow-editor-polish\.css\?v=20261215-legacy-layout-nodes-167/);
-  assert.match(html, /app-main\.js\?v=20261215-editor-save-race-174/);
+  assert.match(html, /app-main\.js\?v=20261215-canvas-arrange-175/);
 });
 
 test("final global daylight authority removes dark surfaces and orange accents across the application", () => {
@@ -379,7 +379,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.match(html, /app-main\.js\?v=20261215-editor-save-race-174/);
+  assert.match(html, /app-main\.js\?v=20261215-canvas-arrange-175/);
 });
 
 
@@ -411,4 +411,12 @@ test("contextual node insertion converts screen coordinates into canvas coordina
   assert.match(app, /canvasPointerRect=workflowCanvasContext\.getBoundingClientRect\(\),canvasPointerZoom=Number\.parseFloat\(getComputedStyle\(workflowCanvasContext\)\.zoom\)\|\|1/);
   assert.match(app, /const left=\(canvasPointerX-canvasPointerRect\.left\)\/canvasPointerZoom\+canvasPointerScrollLeft/);
   assert.match(app, /const top=\(canvasPointerY-canvasPointerRect\.top\)\/canvasPointerZoom\+canvasPointerScrollTop/);
+});
+
+
+test("workflow auto-arrange uses compact card dimensions and a daylight connection palette", () => {
+  assert.match(app, /nodeW=Math\.max\(228,\.\.\.nodes\.map\(n=>n\.offsetWidth\)\)/);
+  assert.match(app, /gapX=compact\?48:88,gapY=compact\?30:42/);
+  assert.match(app, /nodeH=Math\.max\(104,\.\.\.nodes\.map\(n=>n\.offsetHeight\)\)/);
+  assert.match(app, /colors=\{normal:'#8b98ad',true:'#76a98d',false:'#9b8bd6',case:'#91a9c8',default:'#a89adf',ai:'#806bd0'\}/);
 });
