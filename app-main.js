@@ -840,12 +840,12 @@ if(page==='workflows'){
    };
    addCategory('',all.length);groups.forEach(group=>addCategory(group.name,group.buttons.length));
    const allowed=selected?(broad[selected]||[selected]):[];
-   const list=all.filter(item=>(!selected||allowed.includes(item.sourceGroup))&&(!term||(item.name+' '+item.sourceGroup).toLowerCase().includes(term)));
+   const list=all.filter(item=>(!selected||term||allowed.includes(item.sourceGroup))&&(!term||(item.name+' '+item.sourceGroup).toLowerCase().includes(term)));
    resultsHead.textContent=(selected||'All node categories')+' · '+list.length+' of '+all.length+' nodes';grid.replaceChildren();
    if(!list.length){const empty=document.createElement('div');empty.className='wnb-empty';empty.textContent='No nodes found. Try another search or category.';grid.appendChild(empty);return}
    list.forEach(({button,name,sourceGroup})=>{
     const item=document.createElement('button');item.type='button';item.className='wnb-node';
-    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
+    const mark=document.createElement('span');mark.className='wnb-mark';mark.textContent=name.split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase();
     const label=document.createElement('span');label.className='wnb-label';label.textContent=name;
     const tag=document.createElement('small');tag.className='wnb-tag';tag.textContent=sourceGroup;
     item.append(mark,label,tag);item.onclick=()=>{dismiss();button.click()};grid.appendChild(item);
@@ -1161,10 +1161,11 @@ if(workflowCanvasContext){
   const nodeCategory=b=>{
    const name=nodeName(b).toLowerCase(),group=(b.closest('#n8nNodeLibrary details,.unified-node-catalog details')?.querySelector('summary')?.textContent||'').toLowerCase();
    if(group.includes('trigger')||/trigger$|^webhook$/.test(name))return 'Triggers';
-   if(group.includes('ai nodes')||/chat model|llm|embedding|vector store|classifier|extractor|mcp/.test(name))return 'Models';
+   if(group.includes('ai models')||group.includes('ai nodes')||/chat model|llm|embedding|vector store|classifier|extractor|mcp/.test(name))return 'Models';
    if(group.includes('agent essentials'))return 'AI Agents';
+   if(group.includes('memory & vector')||group.includes('databases & warehouses'))return 'Data';
    if(group.includes('core nodes'))return /^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name)?'Logic':'Data';
-   if(group.includes('files and utilities')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
+   if(group.includes('files and utilities')||group.includes('files, documents')||/file|date & time|crypto|xml|html/.test(name))return 'Utilities';
    if(group.includes('integration')||group.includes('connectors'))return 'Integrations';
    if(/^(if|switch|merge|loop|wait|filter|sort|limit|aggregate|split out|remove duplicates|no operation)/.test(name))return 'Logic';
    if(/^(code|edit fields|postgres|mysql|redis|mongodb|microsoft sql|elasticsearch|supabase|firebase|rabbitmq|kafka)/.test(name))return 'Data';
