@@ -318,6 +318,26 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(backendWorkflow.body.workflow.nodes.length, nodesBefore + 1, "backend should persist the edited node list");
   assert.equal(backendWorkflow.body.workflow.links.length, linksBefore, "backend should persist the edited connection list");
 
+  /* The category browser must expose the full legacy catalog, keep original
+     source groups visible, and let search cross category boundaries. */
+  await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+  await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
+  const nodeBrowserHeading = await page.locator("#workflowNodeBrowser .wnb-head small").innerText();
+  assert.match(nodeBrowserHeading, /411 nodes across 21 categories/, "node browser should expose all distinct built-in and extended nodes");
+  await page.locator("#workflowNodeBrowser .wnb-category").filter({ hasText: "Google Workspace services" }).click();
+  await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Google Slides" }).waitFor({ state: "visible" });
+  await page.locator("#workflowNodeBrowser .wnb-search input").fill("Slack");
+  await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Slack" }).waitFor({ state: "visible" });
+  await page.locator("#workflowNodeBrowser .wnb-search input").fill("");
+  await page.locator("#workflowNodeBrowser .wnb-category").filter({ hasText: "Google Workspace services" }).click();
+  const nodesBeforeCategoryAdd = await page.locator("#canvas .node").count();
+  await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Google Slides" }).click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, nodesBeforeCategoryAdd);
+  await page.locator("#canvas .node").last().evaluate(node => node.click());
+  await page.locator("#deleteWorkflowNode").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeCategoryAdd);
+  await page.locator("#workflowSaveStatus").waitFor({ state: "visible" });
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
