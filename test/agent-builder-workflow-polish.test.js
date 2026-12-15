@@ -445,6 +445,8 @@ test("Agent Builder exposes a searchable category browser for every legacy node"
   assert.match(app, /library\.querySelectorAll\('details'\)/);
   assert.match(app, /categories=\['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'\]/);
   assert.match(app, /const categoryOf=name=>/);
+  assert.match(app, /postgres\|mysql\|redis\|mongodb\|microsoft sql\|elasticsearch\|supabase\|firebase\|rabbitmq\|kafka/);
+  assert.match(app, /nodeCount=library\.querySelectorAll\('\[data-node\]'\)\.length/);
   assert.match(app, /item\.onclick=\(\)=>\{dismiss\(\);button\.click\(\)\}/);
   assert.match(app, /name\.split\(\/\\s\+\/\)/);
   assert.match(css, /#workflowNodeBrowser \.wnb-categories/);
