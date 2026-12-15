@@ -438,16 +438,17 @@ test("workflow node picker keeps node cards consistent and daylight styled", () 
 });
 
 
-test("Agent Builder exposes a searchable category browser for every legacy node", () => {
-  assert.match(app, /const openNodeBrowser=\(requested=''\)=>/);
-  assert.match(app, /id='workflowNodeBrowser'/);
-  assert.match(app, /Search all workflow nodes/);
-  assert.match(app, /library\.querySelectorAll\('details'\)/);
-  assert.match(app, /categories=\['AI Agents','Triggers','Models','Logic','Data','Utilities','Integrations'\]/);
-  assert.match(app, /const categoryOf=name=>/);
-  assert.match(app, /postgres\|mysql\|redis\|mongodb\|microsoft sql\|elasticsearch\|supabase\|firebase\|rabbitmq\|kafka/);
-  assert.match(app, /nodeCount=library\.querySelectorAll\('\[data-node\]'\)\.length/);
-  assert.match(app, /item\.onclick=\(\)=>\{dismiss\(\);button\.click\(\)\}/);
-  assert.match(app, /name\.split\(\/\\s\+\/\)/);
-  assert.match(css, /#workflowNodeBrowser \.wnb-categories/);
+test("Agent Builder browser exposes every legacy node group with category search", () => {
+  assert.match(app, /const openNodeBrowser=\\(requested=''\\)=>/);
+  assert.match(app, /library\\.querySelectorAll\\('details'\\)/);
+  assert.match(app, /const all=groups\\.flatMap/);
+  assert.match(app, /groups\\.forEach\\(group=>addCategory\\(group\\.name,group\\.buttons\\.length\\)\\)/);
+  assert.match(app, /all\\.length\\+' nodes across '\\+groups\\.length\\+' categories/);
+  assert.match(app, /!selected\\|\\|term\\|\\|allowed\\.includes/);
+  assert.match(app, /item\\.onclick=\\(\\)=>\\{dismiss\\(\\);button\\.click\\(\\)\\}/);
+  for (const category of ["AI models & speech","Memory & vector databases","Google Workspace services","Microsoft 365 & Azure","Databases & warehouses","Developer tools & cloud","CRM, sales & support","Project management & knowledge","Commerce & finance","Marketing & social media","Files, documents & media","Security, identity & monitoring","HR, enterprise & automation","Weather, maps & IoT"]) {
+    assert.ok(app.includes(category), "Missing full node group: " + category);
+  }
+  assert.doesNotMatch(app, /96 built-in nodes/);
+  assert.match(css, /#workflowNodeBrowser \\.wnb-categories/);
 });
