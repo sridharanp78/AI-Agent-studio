@@ -349,7 +349,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.match(html, /workflow-editor-polish\.css\?v=20261215-category-picker-168/);
-  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-179"final global daylight authority removes dark surfaces and orange accents across the application", () => {
+  assert.match(html, /app-main\\.js\\?v=20261215-node-browser-179/);
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
