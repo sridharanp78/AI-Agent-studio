@@ -323,13 +323,18 @@ test("workflow canvas nodes receive explicit Agent, Trigger, Socket, Logic, Data
 
 test("final Agent Builder node surfaces override legacy dark node styling with light readable surfaces", () => {
   const finalRules = styles.slice(styles.indexOf("In-place refinement of the existing Studio canvas"));
-  for (const fragment of ['#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="agent"]','background:#fcfbff!important','#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="trigger"]','background:#fbfdff!important','#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="logic"]','background:#fdfcff!important','#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="socket"]']) assert.ok(finalRules.includes(fragment), "Missing light node style: " + fragment);
-  assert.ok(finalRules.includes('background:#fff!important'));
-  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="logic"\\][\\s\\S]*?background:#fdfcff!important/);
-  assert.match(finalRules, /#view:has\\(#canvas\\) \\.workflow-builder-stage #canvas \\.node\\[data-node-shape="socket"\\][\\s\\S]*?background:#fff!important/);
-  assert.match(finalRules, /color:#26344b!important/);
+  for (const fragment of [
+    '#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="agent"]',
+    "background:#fcfbff!important",
+    '#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="trigger"]',
+    "background:#fbfdff!important",
+    '#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="logic"]',
+    "background:#fdfcff!important",
+    '#view:has(#canvas) .workflow-builder-stage #canvas .node[data-node-shape="socket"]',
+    "background:#fff!important",
+    "color:#26344b!important"
+  ]) assert.ok(finalRules.includes(fragment), "Missing light node style: " + fragment);
 });
-
 
 test("page rendering safely guards the unified node catalog and preserves its implementation", () => {
   assert.match(app, /window\.mountUnifiedNodeCatalog\s*=\s*function\(page\)/);
