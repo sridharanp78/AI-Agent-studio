@@ -959,16 +959,22 @@ if(page==='workflows'){
      two-track geometry on the actual layout node so hidden palette rules cannot
      reserve a phantom column or squeeze the canvas. */
   const applyWorkflowBuilderGrid=()=>{
-   const compact=window.matchMedia('(max-width:980px)').matches;
+   const compact=window.matchMedia('(max-width:760px)').matches;
    layout.style.setProperty('display','grid','important');
-   layout.style.setProperty('grid-template-columns',compact?'76px minmax(0,1fr)':'76px minmax(0,1fr) 326px','important');
+   layout.style.setProperty('grid-template-columns',compact?'76px minmax(0,1fr)':'76px minmax(0,1fr) 300px','important');
+   layout.style.setProperty('grid-template-rows',compact?'minmax(0,1fr) minmax(140px,28vh)':'minmax(0,1fr)','important');
+   layout.style.setProperty('height','calc(100vh - 72px)','important');
    layout.style.setProperty('min-width','0','important');
-   stage.style.setProperty('grid-column',compact?'2':'2','important');
+   stage.style.setProperty('grid-column','2','important');
    stage.style.setProperty('grid-row','1','important');
    stage.style.setProperty('min-width','0','important');
+   stage.style.setProperty('min-height','0','important');
    workflowConfig.style.setProperty('grid-column',compact?'2':'3','important');
    workflowConfig.style.setProperty('grid-row',compact?'2':'1','important');
-   workflowConfig.style.setProperty('max-width',compact?'none':'340px','important');
+   workflowConfig.style.setProperty('max-width',compact?'none':'300px','important');
+   workflowConfig.style.setProperty('max-height',compact?'28vh':'calc(100vh - 112px)','important');
+   workflowConfig.style.setProperty('min-height',compact?'140px':'0','important');
+   workflowConfig.style.setProperty('overflow','auto','important');
   };
   applyWorkflowBuilderGrid();
   if(!layout.dataset.gridResizeBound){
