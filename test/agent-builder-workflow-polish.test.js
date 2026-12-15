@@ -348,7 +348,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.match(html, /workflow-editor-polish\.css?v=20261215-node-browser-169/);
+  assert.match(html, /workflow-editor-polish\.css?v=20261215-node-browser-185/);
   assert.match(html, /app-main\\.js\\?v=20261215-node-browser-183/);
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
@@ -466,4 +466,9 @@ test("Agent Builder keeps the canvas and inspector usable on narrow screens", ()
   assert.match(app, /max-height',compact\?'28vh'/);
   assert.match(css, /@media\(max-width:760px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
   assert.match(css, /#workflowNodeBrowser\{left:90px!important;right:8px!important/);
+});
+
+
+test("Agent Builder application script remains syntactically valid", () => {
+  assert.doesNotThrow(() => new Function(app));
 });
