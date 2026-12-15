@@ -764,8 +764,18 @@ if(page==='workflows'){
   if(workflowToolbar)stage.appendChild(workflowToolbar);
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
-  layout.append(stage,workflowConfig);
+  const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
+  toolRail.innerHTML='<button class="rail-add" type="button" title="Search and add nodes">＋</button><button type="button" data-rail-search title="Search nodes">⌕</button><button type="button" data-rail-category="AI Agents">♙<small>AI Agents</small></button><button type="button" data-rail-category="Triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models">⬡<small>Models</small></button><button type="button" data-rail-category="Logic">⌁<small>Logic</small></button><button type="button" data-rail-category="Data">▤<small>Data</small></button><button type="button" data-rail-category="Utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations">♧<small>Integrations</small></button>';
+  layout.append(toolRail,stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+  const appRoot=document.querySelector('.app'),mainRoot=document.querySelector('.main'),oldTopbar=document.querySelector('.main>.topbar');
+  document.body.classList.add('agent-builder-reference-mode');
+  if(oldTopbar)oldTopbar.hidden=true;
+  const referenceHeader=document.createElement('header');referenceHeader.className='agent-builder-reference-header';
+  referenceHeader.innerHTML='<div class="ref-brand"><span class="ref-brand-mark">✿</span><b>AI Agent Studio</b></div><nav><button class="active" data-page="workflows">Workflows</button><button data-page="playground">Playground</button><button data-page="store">Agent Store</button><button data-page="workflow-library">Templates</button><button data-page="settings">Settings</button></nav><div class="ref-header-actions"><span class="ref-saved">● Saved</span><button class="ref-publish" type="button" id="publishWorkflowReference">➤ Publish</button><span class="ref-avatar">S</span></div>';
+  if(mainRoot&&!mainRoot.querySelector('.agent-builder-reference-header'))mainRoot.insertBefore(referenceHeader,mainRoot.firstChild);
+  if(toolRail&&!toolRail.dataset.bound){toolRail.dataset.bound='1';toolRail.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const cat=b.dataset.railCategory;if(cat){const menu=document.getElementById('workflowNodeContextMenu');const search=menu?.querySelector('input');if(search){search.value=cat;search.dispatchEvent(new Event('input',{bubbles:true}))}else workflowCanvasContext?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:120,clientY:140}))}else workflowCanvasContext?.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:120,clientY:140}))})}
+
   /* The canvas is the whole workspace: legacy diagnostics and the old multi-row
      toolbar are deliberately kept out of the primary editor surface. */
   const readiness=document.getElementById('workflowReadiness');
@@ -779,8 +789,28 @@ if(page==='workflows'){
   if(!document.getElementById(canvasStyleId)){
    const style=document.createElement('style');style.id=canvasStyleId;
    style.textContent=`
+    body.agent-builder-reference-mode{overflow:hidden!important;background:#fff!important}
+    body.agent-builder-reference-mode .app{display:block!important;min-height:100vh!important}
+    body.agent-builder-reference-mode .sidebar{display:none!important}
+    body.agent-builder-reference-mode .main{width:100%!important;min-width:0!important;margin:0!important}
+    body.agent-builder-reference-mode .main>.content{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
+    .agent-builder-reference-header{height:72px!important;display:flex!important;align-items:center!important;gap:28px!important;padding:0 24px!important;background:#fff!important;border-bottom:1px solid #e5e8f0!important;color:#171b35!important;position:relative!important;z-index:20!important}
+    .agent-builder-reference-header .ref-brand{display:flex;align-items:center;gap:12px;min-width:270px;font-size:20px;color:#101638}
+    .agent-builder-reference-header .ref-brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f0eaff;color:#6024ef;font-size:25px}
+    .agent-builder-reference-header nav{display:flex;align-items:center;gap:26px;height:100%}
+    .agent-builder-reference-header nav button{height:100%;border:0;border-bottom:3px solid transparent;background:transparent;color:#30395e;font-size:15px;font-weight:600;padding:0 8px}
+    .agent-builder-reference-header nav button.active{color:#5418ed;border-bottom-color:#6422ff}
+    .agent-builder-reference-header .ref-header-actions{margin-left:auto;display:flex;align-items:center;gap:16px}
+    .agent-builder-reference-header .ref-saved{border-radius:22px;background:#eaf8f1;color:#16895b;padding:9px 13px;font-size:13px;font-weight:700}
+    .agent-builder-reference-header .ref-publish{background:#5818ee;color:white;border:0;border-radius:11px;padding:12px 20px;font-weight:700}
+    .agent-builder-reference-header .ref-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#24265e;color:#fff}
+    .agent-builder-tool-rail{grid-column:1!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;padding:16px 8px!important;background:#fff!important;border:1px solid #e6e9f2!important;border-radius:14px!important;min-width:76px!important;z-index:5!important}
+    .agent-builder-tool-rail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:58px;min-height:48px;border:0;border-radius:10px;background:transparent;color:#5d20f2;font-size:22px;font-weight:700}
+    .agent-builder-tool-rail button:hover{background:#f2edff}
+    .agent-builder-tool-rail button small{font-size:10px;color:#30395e;font-weight:500}
+    .agent-builder-tool-rail .rail-add{background:#6422ef;color:#fff;font-size:26px;min-height:48px}
     #view:has(#canvas)>.panel:has(.workflow-builder-fullscreen){width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
-    #view:has(#canvas) .workflow-builder-fullscreen{display:grid!important;grid-template-columns:minmax(0,1fr) 326px!important;gap:14px!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+    #view:has(#canvas) .workflow-builder-fullscreen{display:grid!important;grid-template-columns:76px minmax(0,1fr) 326px!important;gap:14px!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
     #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{display:flex!important;flex-direction:column!important;grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;min-height:calc(100vh - 116px)!important}
     #view:has(#canvas) .workflow-builder-fullscreen #canvas{width:100%!important;height:calc(100vh - 150px)!important;min-height:620px!important;max-height:none!important;overflow:auto!important;box-sizing:border-box!important;background:#fff!important;background-image:radial-gradient(#dce3ef 1px,transparent 1px)!important;background-size:20px 20px!important;border:1px solid #dce3ed!important;border-radius:14px!important}
     #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{grid-column:2!important;grid-row:1!important;width:326px!important;max-width:326px!important;min-width:0!important;max-height:calc(100vh - 116px)!important;overflow:auto!important;margin:0!important;background:#fff!important;border:1px solid #e2e7f0!important;border-radius:14px!important}
@@ -792,7 +822,7 @@ if(page==='workflows'){
     #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="agent"],
     #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="trigger"],
     #view:has(#canvas) .workflow-builder-fullscreen #canvas .node[data-node-shape="socket"]{
-      position:relative!important;display:block!important;width:224px!important;min-width:224px!important;max-width:224px!important;height:auto!important;min-height:86px!important;padding:17px 15px 14px 70px!important;border:1.5px solid #cfd6e5!important;border-radius:14px!important;background:#fff!important;color:#263247!important;text-align:left!important;box-shadow:0 4px 13px rgba(36,48,75,.09)!important;overflow:visible!important
+      position:absolute!important;display:block!important;width:224px!important;min-width:224px!important;max-width:224px!important;height:auto!important;min-height:86px!important;padding:17px 15px 14px 70px!important;border:1.5px solid #cfd6e5!important;border-radius:14px!important;background:#fff!important;color:#263247!important;text-align:left!important;box-shadow:0 4px 13px rgba(36,48,75,.09)!important;overflow:visible!important
     }
     #view:has(#canvas) .workflow-builder-fullscreen #canvas .node:hover{border-color:#a99af0!important;box-shadow:0 7px 18px rgba(91,72,180,.13)!important}
     #view:has(#canvas) .workflow-builder-fullscreen #canvas .node.node-selected{border:2px solid #765be8!important;box-shadow:0 0 0 3px rgba(118,91,232,.12),0 7px 18px rgba(91,72,180,.12)!important}
