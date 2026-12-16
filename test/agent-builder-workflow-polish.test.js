@@ -437,15 +437,26 @@ test("right-click node picker exposes every original library group as a selectab
 });
 
 test("full node browser uses a readable single-column result list on narrow screens", () => {
-  assert.match(styles, /@media\\(max-width:700px\\)[\\s\\S]*?\.wnb-body\\{grid-template-columns:136px minmax\\(0,1fr\\)!important\\}/);
-  assert.match(styles, /\.wnb-grid\\{grid-template-columns:minmax\\(0,1fr\\)!important/);
-  assert.match(styles, /@media\\(max-width:390px\\)[\\s\\S]*?grid-template-columns:118px minmax\\(0,1fr\\)!important/);
+  assert.ok(styles.includes("@media(max-width:700px)"));
+  assert.ok(styles.includes("#workflowNodeBrowser .wnb-body{grid-template-columns:136px minmax(0,1fr)!important}"));
+  assert.ok(styles.includes("#workflowNodeBrowser .wnb-grid{grid-template-columns:minmax(0,1fr)!important"));
+  assert.ok(styles.includes("@media(max-width:390px)"));
+  assert.ok(styles.includes("grid-template-columns:118px minmax(0,1fr)!important"));
 });
 
 test("right-click picker category chips remain scrollable without hiding node results", () => {
-  assert.match(styles, /workflow-node-picker-categories\\{max-height:104px!important;overflow-y:auto!important/);
-  assert.match(styles, /workflow-context-node-results\\{max-height:260px!important/);
-  assert.match(styles, /max-height:min\\(520px,calc\\(100vh - 16px\\)\\)!important/);
+  assert.ok(styles.includes(".workflow-node-picker-categories{max-height:104px!important;overflow-y:auto!important"));
+  assert.ok(styles.includes(".workflow-context-node-results{max-height:260px!important"));
+  assert.ok(styles.includes("max-height:min(520px,calc(100vh - 16px))!important"));
+});
+
+test("right-click node picker exposes every original library group as a selectable category", () => {
+  assert.ok(app.includes("querySelector('summary')?.childNodes[0]?.textContent?.trim()"), "Use the original library group label");
+  assert.ok(app.includes("const categories=['All nodes',...new Set(uniqueButtons.map(nodeCategory))]"), "Build category filters from every unique node group");
+  assert.ok(app.includes("nodeCategory(b)===activeCategory"));
+  assert.ok(app.includes("matches.slice(0,100)"));
+  assert.ok(app.includes("data-node-category-filter"));
+  assert.ok(app.includes("Search all nodes and integrations"));
 });
 
 test("workflow node picker keeps node cards consistent and daylight styled", () => {
