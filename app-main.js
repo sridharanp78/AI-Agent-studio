@@ -747,22 +747,19 @@ function mountStudioNavigation(){
  document.body.classList.remove('agent-builder-reference-mode');
  const app=document.querySelector('.app');
  const sidebar=app?.querySelector(':scope > .sidebar');
- // Agent Builder must retain the original workspace navigation. The node-category
- // rail is separate and must never replace or suppress the application sidebar.
- app?.classList.remove('sidebar-collapsed','mobile-nav-open');
- if(app){
-  app.style.removeProperty('display');
-  app.style.setProperty('display','flex','important');
+ // Keep the original workspace sidebar visible by default, but preserve the
+ // existing hamburger collapse/expand behavior (248px expanded / 76px compact).
+ // Initialize only once so later user toggles are not reset by re-renders.
+ if(app&&!app.dataset.agentBuilderSidebarInitialized){
+  app.classList.remove('sidebar-collapsed','mobile-nav-open');
+  app.dataset.agentBuilderSidebarInitialized='true';
  }
+ if(app)app.style.removeProperty('display');
  if(sidebar){
   sidebar.hidden=false;
-  sidebar.style.setProperty('display','flex','important');
-  sidebar.style.setProperty('visibility','visible','important');
-  sidebar.style.setProperty('opacity','1','important');
-  sidebar.style.setProperty('transform','none','important');
-  sidebar.style.setProperty('width','248px','important');
-  sidebar.style.setProperty('min-width','248px','important');
-  sidebar.style.setProperty('flex','0 0 248px','important');
+  // Clear legacy inline overrides so the native desktop collapse and mobile
+  // drawer styles can control width and visibility.
+  ['display','visibility','opacity','transform','width','min-width','flex'].forEach(property=>sidebar.style.removeProperty(property));
  }
  const mainRoot=document.querySelector('.main');
  if(mainRoot)mainRoot.style.removeProperty('padding-top');
