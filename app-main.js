@@ -818,7 +818,7 @@ if(page==='workflows'){
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
   const appRoot=document.querySelector('.app'),mainRoot=document.querySelector('.main'),oldTopbar=document.querySelector('.main>.topbar');
   document.body.classList.add('agent-builder-reference-mode');
-  if(oldTopbar)oldTopbar.hidden=true;
+  if(oldTopbar)oldTopbar.hidden=false;
   const referenceHeader=appRoot?.querySelector('.agent-builder-reference-header')||document.querySelector('.agent-builder-reference-header');
   if(referenceHeader)referenceHeader.querySelectorAll('nav button[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page==='workflows'));
   if(toolRail&&!toolRail.dataset.bound){
