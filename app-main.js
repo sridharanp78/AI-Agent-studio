@@ -1184,7 +1184,7 @@ if(workflowCanvasContext){
    if(/file|document|media|date & time|crypto|xml|html/.test(n))return 'Files and utilities';
    return 'Integrations';
   };
-  const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeName(b).toLowerCase(),b])).values()];
+  const uniqueButtons=[...new Map(buttons.filter(b=>nodeName(b)).map(b=>[nodeCategory(b).toLowerCase()+'::'+nodeName(b).toLowerCase(),b])).values()];
   const categories=['All nodes',...new Set(uniqueButtons.map(nodeCategory))].sort((a,b)=>a==='All nodes'?-1:b==='All nodes'?1:a.localeCompare(b));
   showWorkflowNodeMenu(e.clientX,e.clientY,'<strong>＋ Add a node</strong><label class="workflow-node-picker-search"><span>⌕</span><input id="workflowContextNodeSearch" type="search" placeholder="Search all nodes and integrations…" autocomplete="off"></label><div class="workflow-node-picker-categories" role="group" aria-label="Filter node categories">'+categories.map(category=>'<button type="button" data-node-category-filter="'+category+'">'+category+'</button>').join('')+'</div><div class="workflow-node-picker-count" aria-live="polite"></div><div class="workflow-context-node-results"></div><button data-context-close>Close</button>');
   const menu=document.getElementById('workflowNodeContextMenu'),input=menu.querySelector('#workflowContextNodeSearch'),results=menu.querySelector('.workflow-context-node-results'),count=menu.querySelector('.workflow-node-picker-count');
