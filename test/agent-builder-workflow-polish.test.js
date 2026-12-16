@@ -435,7 +435,7 @@ test("right-click node picker exposes every original library group as a selectab
   assert.ok(app.includes("querySelector('summary')?.childNodes[0]?.textContent?.trim()"), "Use the original library group label");
   assert.ok(app.includes("const categories=['All nodes',...new Set(uniqueButtons.map(nodeCategory))]"), "Build category filters from every unique node group");
   assert.match(app, /data-node-category-filter/);
-  assert.match(app, /nodeCategory\\(b\\)===activeCategory/);
+  assert.ok(app.includes("nodeCategory(b)===activeCategory"));
   assert.match(app, /Search all nodes and integrations/);
   assert.match(app, /matches\\.slice\\(0,100\\)/);
 });
