@@ -356,7 +356,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=20261215-node-browser-173'));
-  assert.ok(html.includes('app-main.js?v=20261215-node-browser-187'));
+  assert.ok(html.includes('app-main.js?v=20261216-exact-node-groups-188'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -427,14 +427,13 @@ test("right-click node insertion persists its exact canvas position after insert
 });
 
 
-test("workflow node picker exposes searchable categories and the legacy node library", () => {
-  for (const category of ["All nodes","AI Agents","Triggers","Models","Logic","Data","Utilities","Integrations"]) {
-    assert.ok(app.includes(category), "Missing node category: " + category);
-  }
+test("right-click node picker exposes every original library group as a selectable category", () => {
+  assert.match(app, /const nodeCategory=b=>[\\s\\S]*?querySelector\\('summary'\\)\\?\\.childNodes\\[0\\]\\?\\.textContent\\?\\.trim\\(\\)/);
+  assert.match(app, /const categories=\\['All nodes',\\.\\.\\.new Set\\(uniqueButtons\\.map\\(nodeCategory\\)\\)\\]/);
   assert.match(app, /data-node-category-filter/);
+  assert.match(app, /nodeCategory\\(b\\)===activeCategory/);
   assert.match(app, /Search all nodes and integrations/);
-  assert.match(app, /nodeCategory\(b\)===activeCategory/);
-  assert.match(app, /data-rail-category="Integrations"/);
+  assert.match(app, /matches\\.slice\\(0,100\\)/);
 });
 
 test("workflow node picker keeps node cards consistent and daylight styled", () => {
