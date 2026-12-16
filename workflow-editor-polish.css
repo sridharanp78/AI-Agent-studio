@@ -1391,3 +1391,40 @@ button,input,textarea,select{color:#34435b}
 .store-mini-port.out{background:#7657df!important;border-color:#7657df!important}
 .blueprint-graph-links path,.template-flow-track>svg path,.agent-detail-flow>svg path{stroke:#8b98ad!important;stroke-width:2.2!important;stroke-linecap:round!important;filter:none!important}
 .blueprint-graph-links marker path{fill:#8b98ad!important}
+
+
+/* Studio shell cleanup: keep one app header/sidebar; make node identity rows readable. */
+body.daylight-catalog #staticDemoNotice{display:none!important}
+body.daylight-catalog>.agent-builder-reference-header{display:none!important}
+body.daylight-catalog .main{padding-top:0!important}
+body.daylight-catalog .main>.topbar{display:flex!important}
+body.daylight-catalog .agent-builder-reference-header{display:none!important}
+#view:has(#canvas) .workflow-builder-stage #canvas .node{
+  min-width:190px!important;min-height:112px!important;height:auto!important;
+  padding:14px 16px 13px!important;overflow:visible!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:4px!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node>.node-type{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  min-height:28px!important;width:100%!important;margin:0 0 4px!important;
+  padding:0!important;overflow:visible!important;text-align:left!important;
+  font-size:9px!important;line-height:1.2!important;white-space:normal!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node>.node-type .node-visual{
+  position:static!important;display:grid!important;place-items:center!important;
+  flex:0 0 30px!important;width:30px!important;height:30px!important;
+  margin:0!important;border:1px solid #e6eaf2!important;border-radius:8px!important;
+  background:#f7f8fc!important;transform:none!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node>.node-type .node-visual img{
+  display:block!important;width:20px!important;height:20px!important;object-fit:contain!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node>b{
+  display:block!important;position:static!important;margin:0!important;
+  font-size:12px!important;line-height:1.35!important;
+}
+#view:has(#canvas) .workflow-builder-stage #canvas .node>small{
+  display:block!important;position:static!important;margin:0!important;
+  font-size:10px!important;line-height:1.4!important;
+}
