@@ -1351,3 +1351,22 @@ button,input,textarea,select{color:#34435b}
  #workflowNodeContextMenu .workflow-node-picker-categories{max-height:88px!important}
  #workflowNodeContextMenu .workflow-context-node-results{max-height:220px!important}
 }
+
+
+/* Fit the full node browser to narrow phones without shrinking the category rail into unreadable chips. */
+@media(max-width:700px){
+ #workflowNodeBrowser .wnb-body{grid-template-columns:136px minmax(0,1fr)!important}
+ #workflowNodeBrowser .wnb-categories{padding:7px!important}
+ #workflowNodeBrowser .wnb-category{min-height:34px!important;padding:7px!important;font-size:10px!important;overflow-wrap:anywhere!important}
+ #workflowNodeBrowser .wnb-results{padding:9px!important}
+ #workflowNodeBrowser .wnb-grid{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+ #workflowNodeBrowser .wnb-node{grid-template-columns:24px minmax(0,1fr)!important;gap:6px!important;padding:7px!important;font-size:11px!important}
+ #workflowNodeBrowser .wnb-mark{width:24px!important;height:24px!important}
+ #workflowNodeBrowser .wnb-tag{grid-column:2!important}
+ #workflowNodeBrowser .wnb-head{padding:12px!important}
+ #workflowNodeBrowser .wnb-search{padding:9px 10px!important}
+}
+@media(max-width:390px){
+ #workflowNodeBrowser .wnb-body{grid-template-columns:118px minmax(0,1fr)!important}
+ #workflowNodeBrowser .wnb-category{font-size:9px!important;padding:6px!important}
+}
