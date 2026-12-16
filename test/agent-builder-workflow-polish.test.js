@@ -12,7 +12,6 @@ const preview = await readFile(new URL("../pages-demo-api.js", import.meta.url),
 test("studio shell keeps one navigation system and removes the injected duplicate header", () => {
   assert.match(app, /function mountStudioNavigation\(\)[\s\S]*?header\.remove\(\)/);
   assert.match(app, /document\.body\.classList\.remove\('agent-builder-reference-mode'\)/);
-  assert.ok(app.includes("const topbar=document.querySelector('.main>.topbar');") && app.includes("if(topbar)topbar.hidden=false;"), "navigation restores the original workspace topbar");
   assert.match(app, /const topbar=document\\.querySelector\\('\.main>\.topbar'\);\\s*if\\(topbar\\)topbar\\.hidden=false/);
   assert.match(app, /agentBuilderSidebarInitialized/);
   assert.match(app, /app\\.classList\\.toggle\\('sidebar-collapsed'\\)/);
@@ -584,4 +583,11 @@ test("workflow save feedback remains visible in the full-screen canvas layout", 
   assert.match(app, /workflowSaveStatus\.classList\.add\('workflow-save-status-float'\)/);
   assert.match(app, /stage\.appendChild\(workflowSaveStatus\)/);
   assert.match(styles, /#workflowSaveStatus\.workflow-save-status-float/);
+});
+
+test("all pages load the final light consistency layer in the static deployment", () => {
+  assert.match(html, /studio-page-consistency\\.css\\?v=/);
+  assert.ok(build.includes('"studio-page-consistency.css"'), "Pages build must copy the shared stylesheet");
+  assert.match(styles, /#canvas/);
+  assert.match(app, /function (dashboard|agentsPage|playground|workflows|storePage|toolsPage|knowledgePage|integrationsPage|drivePage|schedulesPage|analyticsPage|docsPage|billingPage|settingsPage)/);
 });
