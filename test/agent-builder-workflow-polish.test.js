@@ -355,8 +355,8 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.ok(html.includes('workflow-editor-polish.css?v=20261216-node-browser-mobile-175'));
-  assert.ok(html.includes('app-main.js?v=20261216-category-scoped-dedupe-189'));
+  assert.ok(html.includes('workflow-editor-polish.css?v=20261216-shared-preview-node-style-176'));
+  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-190'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -461,6 +461,14 @@ test("right-click node picker exposes every original library group as a selectab
   assert.ok(app.includes("matches.slice(0,100)"));
   assert.ok(app.includes("data-node-category-filter"));
   assert.ok(app.includes("Search all nodes and integrations"));
+});
+
+test("Agent Store and agent-detail workflow previews reuse distinct brand icons and light node cards", () => {
+  assert.ok(app.includes("all('.template-flow-node:not([data-workflow-image-ready]),.store-mini-node:not([data-workflow-image-ready])')"));
+  assert.ok(app.includes("icon.replaceChildren(workflowNodeImageElement(label))"));
+  assert.ok(styles.includes(".template-flow-node,.store-mini-node{"));
+  assert.ok(styles.includes("background:#fff!important;color:#26344b!important"));
+  assert.ok(styles.includes(".blueprint-graph-links path"));
 });
 
 test("workflow node picker keeps node cards consistent and daylight styled", () => {
