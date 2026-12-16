@@ -13,7 +13,7 @@ test("studio shell keeps one navigation system and removes the injected duplicat
   assert.match(app, /function mountStudioNavigation\(\)[\s\S]*?header\.remove\(\)/);
   assert.match(app, /document\.body\.classList\.remove\('agent-builder-reference-mode'\)/);
   assert.doesNotMatch(app, /header\.innerHTML=.*Studio navigation/s);
-  assert.match(app, /const topbar=document\.querySelector\('\.main>\.topbar'\);if\(topbar\)topbar\.hidden=false/);
+  assert.match(app, /const topbar=document\\.querySelector\\('\.main>\.topbar'\);\\s*if\\(topbar\\)topbar\\.hidden=false/);
   assert.match(app, /agentBuilderSidebarInitialized/);
   assert.match(app, /app\\.classList\\.toggle\\('sidebar-collapsed'\\)/);
   assert.match(html, /\\.app\\.sidebar-collapsed \\.sidebar\\{width:76px/);
