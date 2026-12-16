@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
 const styles = await readFile(new URL("../workflow-editor-polish.css", import.meta.url), "utf8");
+const sharedCss = await readFile(new URL("../studio-page-consistency.css", import.meta.url), "utf8");
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
 const preview = await readFile(new URL("../pages-demo-api.js", import.meta.url), "utf8");
@@ -586,7 +587,6 @@ test("workflow save feedback remains visible in the full-screen canvas layout", 
 
 test("all pages load the final light consistency layer in the static deployment", () => {
   assert.ok(html.includes("studio-page-consistency.css?v="), "final stylesheet is linked after the legacy theme");
-  const sharedCss = await readFile(new URL("../studio-page-consistency.css", import.meta.url), "utf8");
   assert.match(sharedCss, /agent-builder-reference-mode #view>\.page-head\{display:flex!important/);
   assert.match(app, /if\(oldTopbar\)oldTopbar\.hidden=false/);
   assert.ok(build.includes('"studio-page-consistency.css"'), "Pages build must copy the shared stylesheet");
