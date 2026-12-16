@@ -117,15 +117,6 @@
     return fail("This API feature will be connected after the frontend is finalized.");
   };
 
-  const showDemoNotice = () => {
-    if (document.getElementById("staticDemoNotice")) return;
-    const notice = document.createElement("div");
-    notice.id = "staticDemoNotice";
-    notice.setAttribute("role", "status");
-    notice.textContent = "STATIC FRONTEND PREVIEW · Changes stay in this browser · Backend and live AI are not connected";
-    notice.style.cssText = "position:sticky;top:0;z-index:100001;padding:8px 14px;text-align:center;background:#fff4d6;color:#694b00;border-bottom:1px solid #f0d58a;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.02em";
-    document.body.prepend(notice);
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showDemoNotice, { once: true });
-  else showDemoNotice();
+  // Keep the static-preview API behavior, but do not inject a page-wide warning strip.
+  document.getElementById("staticDemoNotice")?.remove();
 })();
