@@ -745,6 +745,25 @@ function mountStudioNavigation(){
  if(header)header.remove();
  document.getElementById('studio-global-navigation-style')?.remove();
  document.body.classList.remove('agent-builder-reference-mode');
+ const app=document.querySelector('.app');
+ const sidebar=app?.querySelector(':scope > .sidebar');
+ // Agent Builder must retain the original workspace navigation. The node-category
+ // rail is separate and must never replace or suppress the application sidebar.
+ app?.classList.remove('sidebar-collapsed','mobile-nav-open');
+ if(app){
+  app.style.removeProperty('display');
+  app.style.setProperty('display','flex','important');
+ }
+ if(sidebar){
+  sidebar.hidden=false;
+  sidebar.style.setProperty('display','flex','important');
+  sidebar.style.setProperty('visibility','visible','important');
+  sidebar.style.setProperty('opacity','1','important');
+  sidebar.style.setProperty('transform','none','important');
+  sidebar.style.setProperty('width','248px','important');
+  sidebar.style.setProperty('min-width','248px','important');
+  sidebar.style.setProperty('flex','0 0 248px','important');
+ }
  const mainRoot=document.querySelector('.main');
  if(mainRoot)mainRoot.style.removeProperty('padding-top');
  const topbar=document.querySelector('.main>.topbar');
