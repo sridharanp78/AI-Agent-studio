@@ -435,6 +435,13 @@ function workflowNodeImageElement(label){
 }
 function applyRealWorkflowNodeImages(root=document){
  const scope=root&&root.querySelectorAll?root:document;const all=selector=>[...(scope.matches&&scope.matches(selector)?[scope]:[]),...scope.querySelectorAll(selector)];
+ all('.template-flow-node:not([data-workflow-image-ready]),.store-mini-node:not([data-workflow-image-ready])').forEach(node=>{
+  const icon=node.querySelector('.template-flow-node-icon,.store-mini-node-icon');
+  if(!icon)return;
+  const label=node.querySelector('b')?.textContent||node.dataset.nodeType||node.dataset.oracleType||'Workflow node';
+  icon.replaceChildren(workflowNodeImageElement(label));
+  node.dataset.workflowImageReady='1';
+ });
  all('button[data-node]:not([data-workflow-image-ready]),button[data-shared-node-type]:not([data-workflow-image-ready])').forEach(button=>{
   let mark=button.querySelector('.node-library-mark');
   if(!mark){mark=document.createElement('span');mark.className='node-library-mark';mark.setAttribute('aria-hidden','true');button.insertBefore(mark,button.firstChild);}
