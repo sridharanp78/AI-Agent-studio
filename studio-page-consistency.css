@@ -195,3 +195,23 @@ input::placeholder,textarea::placeholder{color:#929db0!important}
 body.agent-builder-reference-mode .main>.topbar{display:flex!important}
 body.agent-builder-reference-mode #view>.page-head{display:flex!important;visibility:visible!important;opacity:1!important}
 body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!important}
+
+/* Remove remaining legacy orange accents from workflow previews and catalog identity marks. */
+.template-flow-node-icon,.store-mini-node-icon,.agent-detail-step-icon,
+.store-agent-icon,.agent-flow-logo,.agent-detail-step-num,.resource-icon{
+  background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
+}
+.template-flow-node-kind,.agent-detail-step small{color:#718097!important}
+.template-flow-node:hover .template-flow-node-icon,.template-flow-node.is-active .template-flow-node-icon{
+  border-color:#a99dec!important;box-shadow:0 0 0 3px #765be81c!important;
+}
+.template-flow-link,.store-mini-edge{background:#9588d2!important}
+.template-flow-link:after,.store-mini-edge:after{border-left-color:#9588d2!important}
+.store-mini-port{background:#fff!important;border-color:#8d80df!important;box-shadow:0 0 0 2px #f0edff!important}
+.oracle-workflow-preview-scroll,.oracle-fusion-stage,.oracle-fusion-card .oracle-workflow-preview-scroll{
+  background:#fbfcff!important;border-color:#e2e7f0!important;color:#34435b!important;
+}
+.oracle-fusion-card .store-agent-icon{background:#f0edff!important;color:#6651cb!important}
+.agent-detail-step[data-node-shape="trigger"],.agent-detail-step[data-node-shape="socket"]{
+  background:#fff!important;border-color:#dce3ee!important;
+}
