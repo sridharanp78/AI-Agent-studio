@@ -1,3 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
+const styles = await readFile(new URL("../workflow-editor-polish.css", import.meta.url), "utf8");
+const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
+const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
+
 test("studio shell keeps one navigation system and removes the injected duplicate header", () => {
   assert.match(app, /function mountStudioNavigation\(\)[\s\S]*?header\.remove\(\)/);
   assert.match(app, /document\.body\.classList\.remove\('agent-builder-reference-mode'\)/);
@@ -15,15 +25,8 @@ test("workflow nodes keep icons, titles and descriptions in separate readable ro
   assert.match(styles, /\.node>\.node-type \.node-visual\{[\s\S]*?position:static!important/);
   assert.match(styles, /\.node>b\{[\s\S]*?position:static!important/);
 });
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const build = await readFile(new URL("../scripts/build-pages.mjs", import.meta.url), "utf8");
-const styles = await readFile(new URL("../workflow-editor-polish.css", import.meta.url), "utf8");
-const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
-const library = await readFile(new URL("../workflow-library.js", import.meta.url), "utf8");
+const preview = await readFile(new URL("../pages-demo-api.js", import.meta.url), "utf8");
 
 test("Agent Builder visual refresh is loaded by both server and Pages builds", () => {
   assert.match(html, /href=["\']\/workflow-editor-polish\.css(?:\?v=[a-zA-Z0-9._-]+)?["\']/);
