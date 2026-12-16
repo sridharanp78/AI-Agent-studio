@@ -190,3 +190,8 @@ input::placeholder,textarea::placeholder{color:#929db0!important}
   .app.blueprint-focus.mobile-nav-open>.sidebar{transform:translateX(0)!important}
   .app.blueprint-focus>.main{width:100%!important;flex:1 1 auto!important}
 }
+
+/* The fullscreen canvas keeps the original Studio header and page actions. */
+body.agent-builder-reference-mode .main>.topbar{display:flex!important}
+body.agent-builder-reference-mode #view>.page-head{display:flex!important;visibility:visible!important;opacity:1!important}
+body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!important}
