@@ -355,7 +355,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.ok(html.includes('workflow-editor-polish.css?v=20261216-node-category-scroll-174'));
+  assert.ok(html.includes('workflow-editor-polish.css?v=20261216-node-browser-mobile-175'));
   assert.ok(html.includes('app-main.js?v=20261216-exact-node-groups-188'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
@@ -434,6 +434,12 @@ test("right-click node picker exposes every original library group as a selectab
   assert.match(app, /nodeCategory\\(b\\)===activeCategory/);
   assert.match(app, /Search all nodes and integrations/);
   assert.match(app, /matches\\.slice\\(0,100\\)/);
+});
+
+test("full node browser uses a readable single-column result list on narrow screens", () => {
+  assert.match(styles, /@media\\(max-width:700px\\)[\\s\\S]*?\.wnb-body\\{grid-template-columns:136px minmax\\(0,1fr\\)!important\\}/);
+  assert.match(styles, /\.wnb-grid\\{grid-template-columns:minmax\\(0,1fr\\)!important/);
+  assert.match(styles, /@media\\(max-width:390px\\)[\\s\\S]*?grid-template-columns:118px minmax\\(0,1fr\\)!important/);
 });
 
 test("right-click picker category chips remain scrollable without hiding node results", () => {
