@@ -757,9 +757,11 @@ function mountStudioNavigation(){
  if(app)app.style.removeProperty('display');
  if(sidebar){
   sidebar.hidden=false;
-  // Clear legacy inline overrides so the native desktop collapse and mobile
-  // drawer styles can control width and visibility.
-  ['display','visibility','opacity','transform','width','min-width','flex'].forEach(property=>sidebar.style.removeProperty(property));
+  // Keep the original navigation mounted even on agent/blueprint detail pages.
+  // The visibility declaration is explicit; width and transform remain CSS-controlled
+  // so desktop compact mode and the mobile drawer still work.
+  ['visibility','opacity','transform','width','min-width','flex'].forEach(property=>sidebar.style.removeProperty(property));
+  sidebar.style.setProperty('display','flex','important');
  }
  const mainRoot=document.querySelector('.main');
  if(mainRoot)mainRoot.style.removeProperty('padding-top');
