@@ -356,7 +356,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=20261216-node-browser-mobile-175'));
-  assert.ok(html.includes('app-main.js?v=20261216-exact-node-groups-188'));
+  assert.ok(html.includes('app-main.js?v=20261216-category-scoped-dedupe-189'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -426,6 +426,10 @@ test("right-click node insertion persists its exact canvas position after insert
   assert.match(app, /added\.style\.left=Math\.max\(canvasPointerScrollLeft\+12,left-nodeWidth\/2\)\+'px';added\.style\.top=Math\.max\(canvasPointerScrollTop\+12,top-nodeHeight\/2\)\+'px';persistWorkflow\(\);drawWorkflowLinks\(\)/);
 });
 
+
+test("node picker deduplicates by category and name so same-named nodes in different groups are preserved", () => {
+  assert.ok(app.includes("nodeCategory(b).toLowerCase()+'::'+nodeName(b).toLowerCase()"));
+});
 
 test("right-click node picker exposes every original library group as a selectable category", () => {
   assert.ok(app.includes("querySelector('summary')?.childNodes[0]?.textContent?.trim()"), "Use the original library group label");
