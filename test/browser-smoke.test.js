@@ -416,7 +416,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#sidebarToggle").click();
   assert.equal(await page.locator(".app").evaluate(el => el.classList.contains("sidebar-collapsed")), true, "hamburger should collapse the sidebar");
   await page.locator("#sidebarToggle").click();
+  const sidebarState = await page.locator(".sidebar").evaluate(el => ({ hidden: el.hidden, display: getComputedStyle(el).display, visibility: getComputedStyle(el).visibility, opacity: getComputedStyle(el).opacity, transform: getComputedStyle(el).transform, rect: el.getBoundingClientRect().toJSON(), nav: getComputedStyle(el.querySelector(".nav")).display }));
   assert.equal(await page.locator(".app").evaluate(el => el.classList.contains("sidebar-collapsed")), false, "hamburger should expand the sidebar");
+  assert.ok(!sidebarState.hidden && sidebarState.display !== "none" && sidebarState.visibility !== "hidden" && Number(sidebarState.opacity) > 0 && sidebarState.rect.width >= 200 && sidebarState.rect.height > 0, "expanded sidebar must be visible: " + JSON.stringify(sidebarState));
   await page.locator(".sidebar .nav button[data-page='agents']").click();
   const qaAgentCard = page.locator(".agent-card").filter({ hasText: "Browser workflow QA agent" });
   await qaAgentCard.waitFor({ state: "visible" });
