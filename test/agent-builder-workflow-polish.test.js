@@ -437,7 +437,7 @@ test("right-click node picker exposes every original library group as a selectab
   assert.match(app, /data-node-category-filter/);
   assert.ok(app.includes("nodeCategory(b)===activeCategory"));
   assert.match(app, /Search all nodes and integrations/);
-  assert.match(app, /matches\\.slice\\(0,100\\)/);
+  assert.ok(app.includes("matches.slice(0,100)"));
 });
 
 test("full node browser uses a readable single-column result list on narrow screens", () => {
