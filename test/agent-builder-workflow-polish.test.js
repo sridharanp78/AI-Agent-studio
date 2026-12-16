@@ -355,7 +355,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.ok(html.includes('workflow-editor-polish.css?v=20261215-node-browser-173'));
+  assert.ok(html.includes('workflow-editor-polish.css?v=20261216-node-category-scroll-174'));
   assert.ok(html.includes('app-main.js?v=20261216-exact-node-groups-188'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
@@ -434,6 +434,12 @@ test("right-click node picker exposes every original library group as a selectab
   assert.match(app, /nodeCategory\\(b\\)===activeCategory/);
   assert.match(app, /Search all nodes and integrations/);
   assert.match(app, /matches\\.slice\\(0,100\\)/);
+});
+
+test("right-click picker category chips remain scrollable without hiding node results", () => {
+  assert.match(styles, /workflow-node-picker-categories\\{max-height:104px!important;overflow-y:auto!important/);
+  assert.match(styles, /workflow-context-node-results\\{max-height:260px!important/);
+  assert.match(styles, /max-height:min\\(520px,calc\\(100vh - 16px\\)\\)!important/);
 });
 
 test("workflow node picker keeps node cards consistent and daylight styled", () => {
