@@ -356,7 +356,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=20261216-shared-preview-node-style-176'));
-  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-191'));
+  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-192'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -461,6 +461,18 @@ test("right-click node picker exposes every original library group as a selectab
   assert.ok(app.includes("matches.slice(0,100)"));
   assert.ok(app.includes("data-node-category-filter"));
   assert.ok(app.includes("Search all nodes and integrations"));
+});
+
+test("node brand resolver avoids substring collisions and prioritizes specific AWS services", () => {
+  const start = app.indexOf("function workflowNodeImageSpec");
+  const end = app.indexOf("function workflowNodeImageElement", start);
+  const resolver = app.slice(start, end);
+  const resolve = new Function(resolver + "; return workflowNodeImageSpec;")();
+  assert.equal(resolve("Inbox").brand, undefined);
+  assert.equal(resolve("Box").brand, "box");
+  assert.equal(resolve("Square Payments").brand, "square");
+  assert.equal(resolve("AWS Lambda").brand, "awslambda");
+  assert.equal(resolve("DynamoDB").brand, "amazondynamodb");
 });
 
 test("DynamoDB resolves its own brand icon instead of the generic AWS mark", () => {
