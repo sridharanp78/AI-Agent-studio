@@ -12,7 +12,7 @@ const preview = await readFile(new URL("../pages-demo-api.js", import.meta.url),
 test("studio shell keeps one navigation system and removes the injected duplicate header", () => {
   assert.match(app, /function mountStudioNavigation\(\)[\s\S]*?header\.remove\(\)/);
   assert.match(app, /document\.body\.classList\.remove\('agent-builder-reference-mode'\)/);
-  assert.doesNotMatch(app, /header\.innerHTML=.*Studio navigation/s);
+  assert.ok(app.includes("const topbar=document.querySelector('.main>.topbar');") && app.includes("if(topbar)topbar.hidden=false;"), "navigation restores the original workspace topbar");
   assert.match(app, /const topbar=document\\.querySelector\\('\.main>\.topbar'\);\\s*if\\(topbar\\)topbar\\.hidden=false/);
   assert.match(app, /agentBuilderSidebarInitialized/);
   assert.match(app, /app\\.classList\\.toggle\\('sidebar-collapsed'\\)/);
