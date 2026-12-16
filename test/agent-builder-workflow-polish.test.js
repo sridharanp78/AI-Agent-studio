@@ -265,6 +265,14 @@ test("legacy imported links without an output index attach to the first socket, 
   assert.match(update, /\|\|\(branch\?from\.branchPorts\.get\(branch\):null\)\|\|from\.firstOutput/);
 });
 
+test("Basic LLM Chain exposes a model input instead of pretending to be a language-model output", () => {
+  const start = app.indexOf("function makeDraggable(n)");
+  const end = app.indexOf("function setPlaygroundAgent", start);
+  const draggable = app.slice(start, end);
+  assert.match(draggable, /const aiOutputType=\/\(\?:chat model\|language model\|\^llm\$\|\^llm model\$\)\/\.test\(aiType\)\?/);
+  assert.match(draggable, /\/basic llm chain\/\.test\(aiType\)\?\[\['ai_languageModel','Model'\]\]/);
+});
+
 test("workflow edge rendering uses imported input and output connector indexes when available", () => {
   const start = app.indexOf("function drawWorkflowLinks");
   const end = app.indexOf("function ", start + 30);
@@ -369,7 +377,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=20261216-shared-preview-node-style-176'));
-  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-193'));
+  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-194'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -396,7 +404,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-193'));
+  assert.ok(html.includes('app-main.js?v=20261216-shared-preview-node-icons-194'));
   assert.match(html, /workflow-fullscreen-grid-track-override/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
