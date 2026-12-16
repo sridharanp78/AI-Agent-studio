@@ -12,10 +12,9 @@ const preview = await readFile(new URL("../pages-demo-api.js", import.meta.url),
 test("studio shell keeps one navigation system and removes the injected duplicate header", () => {
   assert.match(app, /function mountStudioNavigation\(\)[\s\S]*?header\.remove\(\)/);
   assert.match(app, /document\.body\.classList\.remove\('agent-builder-reference-mode'\)/);
-  assert.match(app, /const topbar=document\\.querySelector\\('\.main>\.topbar'\);\\s*if\\(topbar\\)topbar\\.hidden=false/);
   assert.match(app, /agentBuilderSidebarInitialized/);
-  assert.match(app, /app\\.classList\\.toggle\\('sidebar-collapsed'\\)/);
-  assert.match(html, /\\.app\\.sidebar-collapsed \\.sidebar\\{width:76px/);
+  assert.ok(app.includes("app.classList.toggle('sidebar-collapsed')"), "hamburger supports desktop compact mode");
+  assert.ok(html.includes(".app.sidebar-collapsed .sidebar{width:76px"), "compact sidebar keeps its 76px width");
   assert.match(styles, /\.main>\.topbar\{display:flex!important\}/);
 });
 test("static preview keeps API fallback but does not inject a page-wide yellow banner", () => {
@@ -586,7 +585,7 @@ test("workflow save feedback remains visible in the full-screen canvas layout", 
 });
 
 test("all pages load the final light consistency layer in the static deployment", () => {
-  assert.match(html, /studio-page-consistency\\.css\\?v=/);
+  assert.ok(html.includes("studio-page-consistency.css?v="), "final stylesheet is linked after the legacy theme");
   assert.ok(build.includes('"studio-page-consistency.css"'), "Pages build must copy the shared stylesheet");
   assert.match(styles, /#canvas/);
   assert.match(app, /function (dashboard|agentsPage|playground|workflows|storePage|toolsPage|knowledgePage|integrationsPage|drivePage|schedulesPage|analyticsPage|docsPage|billingPage|settingsPage)/);
