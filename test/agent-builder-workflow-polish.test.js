@@ -428,8 +428,8 @@ test("right-click node insertion persists its exact canvas position after insert
 
 
 test("right-click node picker exposes every original library group as a selectable category", () => {
-  assert.match(app, /const nodeCategory=b=>[\\s\\S]*?querySelector\\('summary'\\)\\?\\.childNodes\\[0\\]\\?\\.textContent\\?\\.trim\\(\\)/);
-  assert.match(app, /const categories=\\['All nodes',\\.\\.\\.new Set\\(uniqueButtons\\.map\\(nodeCategory\\)\\)\\]/);
+  assert.ok(app.includes("querySelector('summary')?.childNodes[0]?.textContent?.trim()"), "Use the original library group label");
+  assert.ok(app.includes("const categories=['All nodes',...new Set(uniqueButtons.map(nodeCategory))]"), "Build category filters from every unique node group");
   assert.match(app, /data-node-category-filter/);
   assert.match(app, /nodeCategory\\(b\\)===activeCategory/);
   assert.match(app, /Search all nodes and integrations/);
