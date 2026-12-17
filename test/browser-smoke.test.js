@@ -595,11 +595,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       viewClientWidth: document.getElementById("view")?.clientWidth || 0,
       viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
       pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (node.innerText || node.textContent || "").trim().length > 0; }); return !!heading; })(),
+      pageTextLength: (document.getElementById("view")?.innerText || "").trim().length,
+      visibleControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0; }).length)(),
+      zeroSizedControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && (rect.width <= 0 || rect.height <= 0); }).slice(0, 8).map(node => ({ tag: node.tagName, label: (node.innerText || node.getAttribute("aria-label") || node.getAttribute("placeholder") || "").trim().slice(0, 70), className: String(node.className).slice(0, 100) })))(),
+      clippedControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (rect.left < -2 || rect.right > window.innerWidth + 2); }).slice(0, 8).map(node => ({ tag: node.tagName, label: (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 70), left: Math.round(node.getBoundingClientRect().left), right: Math.round(node.getBoundingClientRect().right) })))(),
       sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0)
     }));
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.viewScrollWidth <= desktopLayout.viewClientWidth + 2, `${pageName} content has horizontal overflow on desktop: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(desktopLayout.pageTextLength >= 20, `${pageName} page content appears empty or failed to render: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(desktopLayout.visibleControls > 0, `${pageName} has no visible interactive controls: ${JSON.stringify(desktopLayout)}`);
+    assert.equal(desktopLayout.zeroSizedControls.length, 0, `${pageName} contains visible controls with zero-sized layout boxes: ${JSON.stringify(desktopLayout)}`);
+    assert.equal(desktopLayout.clippedControls.length, 0, `${pageName} has controls clipped beyond the desktop viewport: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.sidebarWidth >= 70, `${pageName} hides the workspace sidebar: ${JSON.stringify(desktopLayout)}`);
   }
 
