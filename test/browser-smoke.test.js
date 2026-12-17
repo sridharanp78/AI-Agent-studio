@@ -631,10 +631,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
       viewClientWidth: document.getElementById("view")?.clientWidth || 0,
-      viewScrollWidth: document.getElementById("view")?.scrollWidth || 0
+      viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
+      pageTextLength: (document.getElementById("view")?.innerText || "").trim().length,
+      pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (node.innerText || node.textContent || "").trim().length > 0; }); return !!heading; })()
     }));
     assert.ok(dimensions.documentWidth <= dimensions.viewport + 2, `${pageName} overflows the mobile viewport: ${JSON.stringify(dimensions)}`);
     assert.ok(dimensions.viewScrollWidth <= dimensions.viewClientWidth + 2, `${pageName} content has horizontal overflow on mobile: ${JSON.stringify(dimensions)}`);
+    assert.ok(dimensions.pageTextLength >= 20, `${pageName} mobile content appears empty or failed to render: ${JSON.stringify(dimensions)}`);
+    assert.ok(dimensions.pageHeadVisible, `${pageName} mobile page heading is hidden: ${JSON.stringify(dimensions)}`);
     if (pageName !== mobilePages[mobilePages.length - 1]) {
       await page.evaluate(() => document.getElementById("sidebarToggle")?.click());
       const opened = await page.evaluate(() => document.querySelector(".app")?.classList.contains("mobile-nav-open"));
