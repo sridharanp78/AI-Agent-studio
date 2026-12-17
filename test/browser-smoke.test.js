@@ -594,7 +594,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       documentWidth: document.documentElement.scrollWidth,
       viewClientWidth: document.getElementById("view")?.clientWidth || 0,
       viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
-      pageHeadVisible: !!document.querySelector("#view .page-head") && getComputedStyle(document.querySelector("#view .page-head")).display !== "none",
+      pageHeadVisible: (() => { const heading = document.querySelector("#view .page-head, #view .workflow-library-head"); return !!heading && getComputedStyle(heading).display !== "none" && heading.getBoundingClientRect().height > 0; })(),
       sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0)
     }));
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
