@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../app-main.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const consistency = await readFile(new URL("../studio-page-consistency.css", import.meta.url), "utf8");
 
 test("every rendered Studio page keeps the daylight theme enabled", () => {
   assert.match(app, /document\.body\.classList\.add\('daylight-catalog'\)/);
@@ -58,4 +59,15 @@ test("Agent Store and workflow controls use the shared violet light palette", ()
   assert.match(finalTheme, /\.docs-code,[\s\S]*?background:#f8f9fd/);
   assert.match(finalTheme, /\.settings-nav a\.active,[\s\S]*?background:#f0edff/);
   assert.doesNotMatch(finalTheme, /linear-gradient\([^)]*#(?:ef8a62|dc6946)/i);
+});
+
+
+test("last-mile legacy surfaces stay light across Store, Playground, Agent Builder and crews", () => {
+  assert.match(consistency, /\.store-hero[\s\S]*?background:linear-gradient\(115deg,#fff,#f4f1ff\)/);
+  assert.match(consistency, /\.store-filter\.active[\s\S]*?background:#f0edff/);
+  assert.match(consistency, /\.provider-runtime-note[\s\S]*?background:#f8f9fd/);
+  assert.match(consistency, /\.chat-compose textarea[\s\S]*?color:#263247/);
+  assert.match(consistency, /\.crew-flow span[\s\S]*?background:#f8f9fd/);
+  assert.match(consistency, /\.timeline-event[\s\S]*?background:#fff/);
+  assert.match(consistency, /#n8nNodeLibrary\.workflow-node-library-dock summary[\s\S]*?background:#fff/);
 });
