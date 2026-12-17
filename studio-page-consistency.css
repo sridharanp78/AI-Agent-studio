@@ -725,3 +725,15 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
     padding-inline: calc(var(--workspace-gutter, 24px) + 4px) !important;
   }
 }
+
+
+/* Wide desktop page grids: regular pages use a centered 1600px content
+   column, while the full-screen Agent Builder uses its wider canvas inset. */
+@media (min-width: 1800px) {
+  body.daylight-catalog .main:not(:has(#view #canvas)) > .topbar {
+    padding-inline: calc(var(--workspace-gutter, 24px) + 36px) !important;
+  }
+  body.daylight-catalog .main:has(#view #canvas) > .topbar {
+    padding-inline: 12px !important;
+  }
+}
