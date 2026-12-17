@@ -584,9 +584,23 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#agentProvider").inputValue(), "anthropic", "model catalog should carry the selected provider into Agent Builder");
   assert.equal(await page.locator("#agentModel").inputValue(), "claude-sonnet", "model catalog should carry the selected model into Agent Builder");
 
-  for (const pageName of ["agents", "tools", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews", "overview"]) {
-    await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
+  const auditedPages = ["overview", "agents", "workflows", "workflow-library", "store", "playground", "tools", "knowledge", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews"];
+  for (const pageName of auditedPages) {
+    const navButton = page.locator(`.sidebar .nav button[data-page='${pageName}']`);
+    await navButton.click();
     await page.locator("#view").waitFor({ state: "visible" });
+    const desktopLayout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      viewClientWidth: document.getElementById("view")?.clientWidth || 0,
+      viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
+      pageHeadVisible: !!document.querySelector("#view .page-head") && getComputedStyle(document.querySelector("#view .page-head")).display !== "none",
+      sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0)
+    }));
+    assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(desktopLayout.viewScrollWidth <= desktopLayout.viewClientWidth + 2, `${pageName} content has horizontal overflow on desktop: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(desktopLayout.sidebarWidth >= 70, `${pageName} hides the workspace sidebar: ${JSON.stringify(desktopLayout)}`);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
