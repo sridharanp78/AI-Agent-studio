@@ -658,6 +658,28 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(desktopLayout.sidebarWidth >= 70, `${pageName} hides the workspace sidebar: ${JSON.stringify(desktopLayout)}`);
   }
 
+  // Reproduce the user's supplied desktop preview dimensions (approximately 1120px wide).
+  // This catches breakpoint-specific offsets that a 1280px-only audit can miss.
+  await page.setViewportSize({ width: 1120, height: 1328 });
+  for (const pageName of auditedPages) {
+    await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
+    if (pageName === "store") await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+    const previewGeometry = await page.evaluate(() => {
+      const rect = selector => {
+        const r = document.querySelector(selector)?.getBoundingClientRect();
+        return r ? { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), height: Math.round(r.height) } : null;
+      };
+      const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => {
+        const s = getComputedStyle(node), r = node.getBoundingClientRect();
+        return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) > 0 && r.width > 0 && r.height > 0 && (node.innerText || node.textContent || "").trim();
+      });
+      const h = heading?.getBoundingClientRect();
+      return { viewport: { width: innerWidth, height: innerHeight }, sidebar: rect(".app>.sidebar"), main: rect(".app>.main"), topbar: rect(".app>.main>.topbar"), heading: h ? { top: Math.round(h.top), left: Math.round(h.left), right: Math.round(h.right) } : null };
+    });
+    assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
+    assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth <= 700 && window.matchMedia("(max-width:700px)").matches);
   const mobileMenu = await page.evaluate(() => {
