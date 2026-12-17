@@ -260,3 +260,32 @@ body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!impo
 #n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid button:hover{
   background:#f5f3ff!important;color:#5945c4!important;border-color:#bdb3f3!important;
 }
+
+
+/* Shared page alignment: match the full-width topbar content to the centered
+   1600px workspace content column and keep all page actions in one row. */
+.main>.topbar{
+  padding-inline:max(30px,calc((100% - 1600px)/2 + 30px))!important;
+}
+#view>.page-head{
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+  gap:16px!important;width:100%!important;
+}
+#view>.page-head>.page-head-copy{
+  flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+}
+#view>.page-head>.page-head-copy h1{
+  max-width:100%!important;overflow-wrap:anywhere;
+}
+#view>.page-head>.page-head-actions{
+  display:flex!important;flex:0 1 auto!important;min-width:0!important;max-width:55%!important;
+  align-items:center!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:8px!important;
+}
+#view>.page-head>.page-head-actions>*{flex:0 0 auto;max-width:100%!important}
+@media(max-width:700px){
+  .main>.topbar{padding-inline:12px!important}
+  #view>.page-head{flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+  #view>.page-head>.page-head-actions{
+    flex:1 1 auto!important;max-width:100%!important;justify-content:flex-start!important;
+  }
+}
