@@ -589,6 +589,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const navButton = page.locator(`.sidebar .nav button[data-page='${pageName}']`);
     await navButton.click();
     await page.locator("#view").waitFor({ state: "visible" });
+    if(pageName==="workflows") assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("agent-builder-reference-mode")),true,"Agent Builder must activate its canvas layout mode");
+    if(pageName==="workflow-library") assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("agent-builder-reference-mode")),false,"Workflow Library must not inherit Agent Builder fullscreen mode");
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
     }
