@@ -196,10 +196,12 @@
     overlay.innerHTML='<section class="workflow-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="workflowPreviewTitle"><header class="workflow-preview-head"><div><h2 id="workflowPreviewTitle"></h2><p>Read-only source graph preview · '+esc(meta.category||'Workflow')+'</p></div><button type="button" class="workflow-preview-close" data-workflow-preview-close aria-label="Close preview">Close ×</button></header><div class="workflow-preview-canvas" id="workflowPreviewCanvas" role="img" aria-label="Workflow node and connection diagram"><div class="workflow-library-empty">Loading original workflow graph…</div></div><footer class="workflow-preview-foot"><span class="workflow-preview-note">This is a preview. You can import this workflow to use it in <strong>Agent Builder</strong>.</span><div class="workflow-preview-actions"><button type="button" class="workflow-preview-close" data-workflow-preview-close>Close</button><button type="button" class="workflow-preview-import" data-workflow-preview-import>↓ Import</button></div></footer></section>';
     document.body.appendChild(overlay);
     overlay.querySelector('#workflowPreviewTitle').textContent=meta.title||meta.name;
-    const close=()=>overlay.remove();
+    const previousFocus=document.activeElement;
+    const close=()=>{overlay.remove();document.removeEventListener('keydown',onKey);if(previousFocus&&previousFocus.isConnected&&typeof previousFocus.focus==='function')previousFocus.focus();};
+    const onKey=e=>{if(e.key==='Escape'&&document.getElementById('workflowPreviewOverlay')===overlay)close();};
     overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-workflow-preview-close]')){close();return;}if(e.target.closest('[data-workflow-preview-import]')){close();importTemplate(meta.name);}});
-    const onKey=e=>{if(e.key==='Escape'&&document.getElementById('workflowPreviewOverlay')){close();document.removeEventListener('keydown',onKey);}};
     document.addEventListener('keydown',onKey);
+    overlay.querySelector('[data-workflow-preview-close]')?.focus();
     try{
       const response=await fetch(BASE+'templates/'+encodeURIComponent(name)+'.json',{cache:'no-cache'});
       if(!response.ok)throw new Error('GitHub returned HTTP '+response.status);
