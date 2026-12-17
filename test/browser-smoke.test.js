@@ -158,9 +158,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const stageRect = stage.getBoundingClientRect(), inspectorRect = inspector.getBoundingClientRect();
     const layout = stage.parentElement, panel = layout.parentElement, view = document.getElementById("view"), app = document.querySelector(".app"), content = document.querySelector(".content"), sidebar = document.querySelector(".sidebar");
     const rect = element => element ? { x: element.getBoundingClientRect().x, width: element.getBoundingClientRect().width, maxWidth: getComputedStyle(element).maxWidth, widthStyle: getComputedStyle(element).width } : null;
-    return { viewportWidth: window.innerWidth, documentWidth: document.documentElement.clientWidth, stage: rect(stage), inspector: rect(inspector), layout: rect(layout), panel: rect(panel), view: rect(view), app: rect(app), content: rect(content), sidebar: rect(sidebar), grid: getComputedStyle(layout).gridTemplateColumns, inlineGrid: layout.style.getPropertyValue("grid-template-columns"), stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
+    return { viewportWidth: window.innerWidth, documentWidth: document.documentElement.clientWidth, stage: rect(stage), inspector: rect(inspector), layout: rect(layout), panel: rect(panel), view: rect(view), app: rect(app), main: rect(document.querySelector(".main")), content: rect(content), sidebar: rect(sidebar), grid: getComputedStyle(layout).gridTemplateColumns, inlineGrid: layout.style.getPropertyValue("grid-template-columns"), stageColumn: getComputedStyle(stage).gridColumnStart, inspectorColumn: getComputedStyle(inspector).gridColumnStart };
   });
   assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
+  assert.ok(Math.abs(builderGeometry.main.x-(builderGeometry.sidebar.x+builderGeometry.sidebar.width))<=2, "Agent Builder must preserve the original side-by-side workspace sidebar: "+JSON.stringify(builderGeometry));
+  assert.ok(builderGeometry.view.x>=builderGeometry.sidebar.x+builderGeometry.sidebar.width-2, "Agent Builder content must not render underneath the workspace sidebar: "+JSON.stringify(builderGeometry));
+  await page.locator("#sidebarToggle").click();
+  const compactSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  assert.ok(compactSidebarWidth>=70&&compactSidebarWidth<=80, "Agent Builder sidebar must retain its compact collapse mode: "+compactSidebarWidth);
+  await page.locator("#sidebarToggle").click();
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "2", "canvas must occupy the wide middle grid column after the node-category rail");
   assert.equal(builderGeometry.inspectorColumn, "3", "inspector must occupy the compact right grid column");
