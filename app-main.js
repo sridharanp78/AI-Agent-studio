@@ -981,7 +981,7 @@ if(page==='workflows'){
      reserve a phantom column or squeeze the canvas. */
   const applyWorkflowBuilderGrid=()=>{
    const mobile=window.matchMedia('(max-width:760px)').matches;
-   const compact=window.matchMedia('(max-width:1100px)').matches;
+   const compact=window.matchMedia('(max-width:1200px)').matches;
    layout.style.setProperty('display','grid','important');
    layout.style.setProperty('grid-template-columns',compact?'76px minmax(0,1fr)':'76px minmax(0,1fr) 300px','important');
    layout.style.setProperty('grid-template-rows',mobile?'minmax(0,1fr) minmax(140px,28vh)':compact?'minmax(0,1fr) auto':'minmax(0,1fr)','important');
