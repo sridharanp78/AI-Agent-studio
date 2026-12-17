@@ -584,3 +584,80 @@ body.daylight-catalog .knowledge-document-row>div{min-width:0!important}
   body.daylight-catalog .playground-main .chat-stage{min-height:360px!important;padding:12px 9px!important}
   body.daylight-catalog .knowledge-document-row{align-items:flex-start!important}
 }
+
+
+/* Responsive alignment pass for the remaining workspace pages. */
+body.daylight-catalog .model-grid,
+body.daylight-catalog #integrationGrid,
+body.daylight-catalog .docs-layout,
+body.daylight-catalog .billing-grid,
+body.daylight-catalog .drive-summary,
+body.daylight-catalog .drive-files,
+body.daylight-catalog .drive-file{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+body.daylight-catalog .model-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;
+}
+body.daylight-catalog .model-card{
+  min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+}
+body.daylight-catalog .model-card p{min-width:0!important;overflow-wrap:anywhere!important}
+body.daylight-catalog .model-card .btn{margin-top:auto!important}
+body.daylight-catalog #integrationGrid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;
+}
+body.daylight-catalog #integrationGrid>.integration-card{min-width:0!important;display:flex!important;flex-direction:column!important}
+body.daylight-catalog .integration-toolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-width:0!important}
+body.daylight-catalog .integration-toolbar>.search{flex:1 1 240px!important;min-width:0!important}
+body.daylight-catalog .integration-toolbar .tabs{min-width:0!important;max-width:100%!important;flex-wrap:wrap!important}
+body.daylight-catalog .docs-layout{grid-template-columns:minmax(170px,210px) minmax(0,1fr)!important;gap:16px!important;align-items:start!important}
+body.daylight-catalog .docs-nav{min-width:0!important;position:sticky!important;top:12px!important}
+body.daylight-catalog .docs-content{min-width:0!important}
+body.daylight-catalog .docs-content>.panel{min-width:0!important;overflow-wrap:anywhere!important}
+body.daylight-catalog .docs-content code,
+body.daylight-catalog .docs-code,
+body.daylight-catalog .docs-code-block{max-width:100%!important;overflow-x:auto!important}
+body.daylight-catalog .billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+body.daylight-catalog .billing-grid>.panel{min-width:0!important}
+body.daylight-catalog .drive-summary{display:grid!important;grid-template-columns:minmax(0,1fr) repeat(2,minmax(110px,140px))!important;align-items:stretch!important;gap:12px!important}
+body.daylight-catalog .drive-summary>div:first-child{min-width:0!important}
+body.daylight-catalog .drive-stat{min-width:0!important}
+body.daylight-catalog .drive-file{grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 65px 65px 75px!important;gap:10px!important}
+body.daylight-catalog .drive-file>*{min-width:0!important}
+body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
+@media(max-width:1050px){
+  body.daylight-catalog .model-grid,
+  body.daylight-catalog #integrationGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.daylight-catalog .docs-layout{grid-template-columns:160px minmax(0,1fr)!important}
+  body.daylight-catalog .drive-summary{grid-template-columns:minmax(0,1fr) repeat(2,minmax(95px,120px))!important}
+  body.daylight-catalog .drive-file{grid-template-columns:minmax(0,1fr) auto auto auto!important}
+  body.daylight-catalog .drive-file>span:nth-of-type(1){display:none!important}
+}
+@media(max-width:850px){
+  body.daylight-catalog .billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.daylight-catalog .integration-toolbar{align-items:stretch!important;flex-direction:column!important}
+  body.daylight-catalog .integration-toolbar .tabs{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
+}
+@media(max-width:700px){
+  body.daylight-catalog .model-grid,
+  body.daylight-catalog #integrationGrid,
+  body.daylight-catalog .billing-grid,
+  body.daylight-catalog .docs-layout{grid-template-columns:minmax(0,1fr)!important}
+  body.daylight-catalog .docs-nav{position:static!important;flex-direction:row!important;overflow-x:auto!important;white-space:nowrap!important}
+  body.daylight-catalog .drive-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.daylight-catalog .drive-summary>div:first-child{grid-column:1/-1!important}
+  body.daylight-catalog .drive-stat{border-left:0!important;border-top:1px solid #e8ecf3!important}
+  body.daylight-catalog .drive-file{grid-template-columns:minmax(0,1fr) auto!important;row-gap:8px!important}
+  body.daylight-catalog .drive-file-name{grid-column:1/-1!important}
+  body.daylight-catalog .drive-file>span:nth-of-type(1),
+  body.daylight-catalog .drive-file>span:nth-of-type(3){display:none!important}
+  body.daylight-catalog .drive-file>span:nth-of-type(2){display:inline-flex!important}
+  body.daylight-catalog .drive-file>.btn{justify-self:end!important}
+}
+@media(max-width:420px){
+  body.daylight-catalog .drive-summary{grid-template-columns:minmax(0,1fr)!important}
+  body.daylight-catalog .drive-summary>div:first-child{grid-column:auto!important}
+  body.daylight-catalog .integration-toolbar .tabs{gap:5px!important}
+  body.daylight-catalog .integration-toolbar .tabs button{flex:0 0 auto!important}
+}
