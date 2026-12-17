@@ -19,6 +19,6 @@ test("server marks explicitly versioned JavaScript assets as immutable", () => {
 
 test("all page-critical scripts and styles use the current release cache key", () => {
   for (const asset of ["/app-main.js", "/workflow-library.js", "/workflow-editor-polish.css", "/studio-page-consistency.css"]) {
-    assert.ok(html.includes(asset + "?v=f1309ca"), asset + " must be refreshed with the release");
+    assert.ok(html.includes(asset === "/studio-page-consistency.css" ? asset + "?v=188-wide-shell-align-3" : asset + "?v=f1309ca"), asset + " must be refreshed with the release");
   }
 });

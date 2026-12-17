@@ -680,6 +680,43 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
   }
 
+  // Exercise the remaining common desktop breakpoints. Every audited page
+  // must keep the shell at the viewport top, retain the sidebar, align the
+  // heading with the header, and avoid horizontal document overflow.
+  for (const width of [1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const pageName of auditedPages) {
+      await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
+      if (pageName === "store") await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      const layout = await page.evaluate(() => {
+        const rect = selector => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return r ? { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) } : null;
+        };
+        const root = document.getElementById("view");
+        const head = root?.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head");
+        const hr = head?.getBoundingClientRect();
+        const topbar = document.querySelector(".main>.topbar");
+        const left = topbar?.querySelector(".topbar-left")?.getBoundingClientRect();
+        const right = topbar?.querySelector(".top-actions")?.getBoundingClientRect();
+        return {
+          viewport: innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          sidebar: rect(".app>.sidebar"),
+          main: rect(".app>.main"),
+          topbar: rect(".app>.main>.topbar"),
+          heading: hr ? { left: Math.round(hr.left), right: Math.round(hr.right), top: Math.round(hr.top) } : null,
+          topbarContent: { left: left ? Math.round(left.left) : null, right: right ? Math.round(right.right) : null }
+        };
+      });
+      assert.ok(layout.sidebar && layout.sidebar.width >= 70, `${pageName} sidebar collapsed unexpectedly at ${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(Math.abs(layout.sidebar.top) <= 2 && Math.abs(layout.main?.top ?? -999) <= 2 && Math.abs(layout.topbar?.top ?? -999) <= 2, `${pageName} shell is not anchored to the top at ${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(layout.documentWidth <= width + 2, `${pageName} has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(layout.heading && layout.heading.top < 220, `${pageName} heading is too far below the header at ${width}px: ${JSON.stringify(layout)}`);
+      assert.ok(Math.abs(layout.topbarContent.left - layout.heading.left) <= 2 && Math.abs(layout.topbarContent.right - layout.heading.right) <= 2, `${pageName} header/content edges diverge at ${width}px: ${JSON.stringify(layout)}`);
+    }
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth <= 700 && window.matchMedia("(max-width:700px)").matches);
   const mobileMenu = await page.evaluate(() => {
