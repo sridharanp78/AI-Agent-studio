@@ -734,6 +734,6 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
     padding-inline: calc(var(--workspace-gutter, 24px) + 36px) !important;
   }
   body.daylight-catalog .main:has(#view #canvas) > .topbar {
-    padding-inline: 12px !important;
+    padding-inline: 28px !important;
   }
 }
