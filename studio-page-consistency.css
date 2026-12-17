@@ -264,8 +264,23 @@ body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!impo
 
 /* Shared page alignment: match the full-width topbar content to the centered
    1600px workspace content column and keep all page actions in one row. */
+:root{--workspace-gutter:clamp(18px,3vw,42px)}
+.content{padding-inline:var(--workspace-gutter)!important}
 .main>.topbar{
-  padding-inline:max(30px,calc((100% - 1600px)/2 + 30px))!important;
+  padding-inline:calc(max(0px,(100% - 1600px)/2) + var(--workspace-gutter))!important;
+}
+body:has(#templateFlowTrack) .content,body:has(#agentDetailFlow) .content{
+  --workspace-gutter:clamp(14px,2vw,32px);
+}
+.app.blueprint-focus>.main>.content{--workspace-gutter:clamp(18px,2.2vw,42px)}
+@media(max-width:900px){:root{--workspace-gutter:18px}}
+@media(max-width:700px){:root{--workspace-gutter:12px}}
+@media(max-width:380px){:root{--workspace-gutter:9px}}
+@media(max-width:680px){
+  body:has(#templateFlowTrack) .content{--workspace-gutter:10px}
+}
+@media(max-width:620px){
+  .app.blueprint-focus>.main>.content{--workspace-gutter:10px}
 }
 #view>.page-head{
   display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
