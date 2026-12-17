@@ -912,10 +912,16 @@ if(page==='workflows'){
 
     body.agent-builder-reference-mode .workflow-builder-stage .workflow-section-heading{display:none!important}
 
-    body.agent-builder-reference-mode .app{display:block!important;min-height:100vh!important}
-    body.agent-builder-reference-mode .sidebar{display:none!important}
-    body.agent-builder-reference-mode .main{width:100%!important;min-width:0!important;margin:0!important}
-    body.agent-builder-reference-mode .main>.content{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
+    body.agent-builder-reference-mode .app{display:flex!important;min-height:100vh!important}
+    body.agent-builder-reference-mode .sidebar{display:flex!important;flex:0 0 248px!important;width:248px!important;min-width:248px!important}
+    body.agent-builder-reference-mode .app.sidebar-collapsed .sidebar{flex:0 0 76px!important;width:76px!important;min-width:76px!important}
+    body.agent-builder-reference-mode .main{flex:1 1 auto!important;width:auto!important;min-width:0!important;margin:0!important}
+    body.agent-builder-reference-mode .main>.content{padding:16px clamp(12px,1.5vw,24px) 32px!important;margin:0!important;max-width:none!important;width:100%!important}
+    @media(max-width:700px){
+      body.agent-builder-reference-mode .sidebar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:260px!important;min-width:260px!important;max-width:85vw!important;transform:translateX(-105%)!important;z-index:40!important}
+      body.agent-builder-reference-mode .app.mobile-nav-open .sidebar{transform:translateX(0)!important}
+      body.agent-builder-reference-mode .app.sidebar-collapsed .sidebar{width:260px!important;min-width:260px!important;flex-basis:260px!important}
+    }
     .agent-builder-reference-header{height:72px!important;display:flex!important;align-items:center!important;gap:28px!important;padding:0 24px!important;background:#fff!important;border-bottom:1px solid #e5e8f0!important;color:#171b35!important;position:relative!important;z-index:60!important}
     .agent-builder-reference-header .ref-brand{display:flex;align-items:center;gap:12px;min-width:270px;font-size:20px;color:#101638}
     .agent-builder-reference-header .ref-brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f0eaff;color:#6024ef;font-size:25px}
