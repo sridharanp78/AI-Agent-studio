@@ -215,3 +215,48 @@ body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!impo
 .agent-detail-step[data-node-shape="trigger"],.agent-detail-step[data-node-shape="socket"]{
   background:#fff!important;border-color:#dce3ee!important;
 }
+
+/* Final light-surface cleanup for page-specific legacy components. */
+.store-hero,.store-note,.crew-flow span,.timeline-event,.provider-runtime-note,
+.agent-gallery-card,.agent-flow-logo,.agent-category-heading>span,
+.agent-view-toggle,.agent-view-toggle .btn,.store-filter,.agent-share-btn,
+.app-node-advanced,.app-node-advanced summary,.node-hover-details,
+.playground-left [data-select-agent],.chat-compose-meta kbd{
+  background:#fff!important;color:#40506a!important;border-color:#e2e7f0!important;
+  box-shadow:none!important;
+}
+.store-hero{background:linear-gradient(115deg,#fff,#f4f1ff)!important}
+.store-hero h2,.store-hero p,.store-note,.provider-runtime-note{color:#526078!important}
+.store-hero-mark,.crew-hero-icon,.agent-category-heading>span,.agent-flow-logo{
+  background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
+}
+.store-filter.active,.store-filter:hover,.agent-view-toggle .btn.active,
+.playground-left [data-select-agent]:hover,.playground-left [data-select-agent].selected{
+  background:#f0edff!important;color:#5945c4!important;border-color:#ded8ff!important;
+}
+.agent-gallery-card{background:#fff!important}
+.agent-flow-logo{background:#f8f7ff!important}
+.crew-flow span{background:#f8f9fd!important;color:#40506a!important}
+.timeline-event{background:#fff!important;color:#40506a!important}
+.provider-runtime-note{background:#f8f9fd!important;border-left-color:#8d80df!important}
+.chat-compose textarea{background:transparent!important;color:#263247!important}
+.chat-compose textarea::placeholder{color:#929db0!important}
+.chat-compose-meta kbd{background:#f5f6fa!important;color:#68758b!important;border-color:#dfe5ef!important}
+.app-node-advanced{background:#f8f9fd!important;border-color:#e2e7f0!important}
+.app-node-advanced summary{color:#526078!important}
+.node-hover-details{background:#fff!important;color:#40506a!important;border-color:#e2e7f0!important}
+
+/* The searchable node dock must remain a daylight panel even when its
+   legacy selector has higher specificity. */
+#n8nNodeLibrary.workflow-node-library-dock,
+#n8nNodeLibrary.workflow-node-library-dock details,
+#n8nNodeLibrary.workflow-node-library-dock summary,
+#n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid button{
+  background:#fff!important;color:#40506a!important;border-color:#e2e7f0!important;
+}
+#n8nNodeLibrary.workflow-node-library-dock summary{
+  position:sticky!important;top:0!important;z-index:2!important;
+}
+#n8nNodeLibrary.workflow-node-library-dock .n8n-node-grid button:hover{
+  background:#f5f3ff!important;color:#5945c4!important;border-color:#bdb3f3!important;
+}
