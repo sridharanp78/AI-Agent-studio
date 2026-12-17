@@ -306,7 +306,9 @@ body:has(#agentDetailFlow) .main>.topbar,
    centered content column; align its topbar to that page's 20px canvas inset. */
 body.agent-builder-reference-mode .main{--workspace-gutter:clamp(12px,1.5vw,24px)}
 body.agent-builder-reference-mode .main>.topbar{padding-inline:var(--workspace-gutter)!important}
+.main:has(#view #canvas)>.topbar{padding-inline:clamp(12px,1.5vw,24px)!important}
 @media(max-width:700px){
+  .main:has(#view #canvas)>.topbar{padding-inline:8px!important}
   body.agent-builder-reference-mode .main{--workspace-gutter:8px}
   body.agent-builder-reference-mode .main>.topbar{padding-inline:var(--workspace-gutter)!important}
 }
