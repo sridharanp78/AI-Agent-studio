@@ -209,3 +209,8 @@ test("workflow import validator distinguishes parallel links by connection type 
   assert.match(validator, /const edgeKey=\[from,to,branch,String\(l\.connectionType\|\|''\),Number\.isInteger\(l\.outputIndex\)\?l\.outputIndex:'',Number\.isInteger\(l\.inputIndex\)\?l\.inputIndex:''\]\.join\('>'\)/);
   assert.match(validator, /claimedEdges\.has\(edgeKey\)/);
 });
+
+test("deleting a standalone workflow refreshes the in-memory collection and clears its active selection", () => {
+  assert.match(app, /const id=String\(activeWorkflowId\),deletedItem=getWorkflowItems\(\)\.find\(x=>String\(x\.id\)===id\),remainingItems=getWorkflowItems\(\)\.filter\(x=>String\(x\.id\)!==id\);window\.__workflowItemsMemory=remainingItems;safeWorkflowStorageWrite\(WORKFLOW_COLLECTION_KEY,JSON\.stringify\(remainingItems\)\)/);
+  assert.match(app, /else\{activeWorkflowId='default';window\.__activeWorkflowData=null;safeWorkflowStorageWrite\('ai-studio-active-workflow-id','default'\);render\('workflows'\)\}/);
+});
