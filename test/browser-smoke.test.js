@@ -689,6 +689,30 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }
   }
 
+  // Tablet pass: verify the shared header/content grid on every page and
+  // explicitly verify that the Agent Builder rail, canvas and inspector occupy
+  // their intended tracks instead of implicit CSS grid columns.
+  await page.setViewportSize({ width: 900, height: 900 });
+  for (const pageName of auditedPages) {
+    await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
+    if (pageName === "store") await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+    const tablet = await page.evaluate(() => {
+      const root=document.getElementById("view"),head=root?.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head"),hr=head?.getBoundingClientRect(),topbar=document.querySelector(".main>.topbar"),left=topbar?.querySelector(".topbar-left")?.getBoundingClientRect(),right=topbar?.querySelector(".top-actions")?.getBoundingClientRect();
+      const rect=selector=>{const r=document.querySelector(selector)?.getBoundingClientRect();return r?{left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom),width:Math.round(r.width)}:null};
+      return {viewport:window.innerWidth,documentWidth:document.documentElement.scrollWidth,head:hr?{left:Math.round(hr.left),right:Math.round(hr.right)}:null,topbar:{left:left?Math.round(left.left):null,right:right?Math.round(right.right):null},rail:rect("#view .agent-builder-tool-rail"),stage:rect("#view .workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect("#view .workflow-builder-fullscreen>#nodeConfigPanel"),layout:rect("#view .workflow-builder-layout.workflow-builder-fullscreen")};
+    });
+    assert.ok(tablet.documentWidth <= tablet.viewport + 2, `${pageName} overflows the tablet viewport: ${JSON.stringify(tablet)}`);
+    assert.ok(tablet.head, `${pageName} has no tablet page heading: ${JSON.stringify(tablet)}`);
+    assert.ok(Math.abs(tablet.topbar.left-tablet.head.left)<=2 && Math.abs(tablet.topbar.right-tablet.head.right)<=2, `${pageName} tablet header/content alignment mismatch: ${JSON.stringify(tablet)}`);
+    if(pageName==="workflows"){
+      assert.ok(tablet.rail && tablet.stage && tablet.inspector, "tablet Agent Builder must show the category rail, canvas and inspector: "+JSON.stringify(tablet));
+      assert.ok(tablet.rail.right+6<=tablet.stage.left, "tablet Agent Builder canvas overlaps its category rail: "+JSON.stringify(tablet));
+      assert.ok(tablet.stage.right<=tablet.viewport+2, "tablet Agent Builder canvas exceeds the viewport: "+JSON.stringify(tablet));
+      assert.ok(Math.abs(tablet.inspector.left-tablet.stage.left)<=2 && Math.abs(tablet.inspector.right-tablet.stage.right)<=2, "tablet Agent Builder inspector must align below the canvas: "+JSON.stringify(tablet));
+      assert.ok(tablet.inspector.top>=tablet.stage.bottom-2, "tablet Agent Builder inspector must sit below the canvas: "+JSON.stringify(tablet));
+    }
+  }
+
   assert.deepEqual(pageErrors, [], "Studio navigation should not produce uncaught browser errors");
   await context.close();
 }, { timeout: 120_000 });
