@@ -15,3 +15,10 @@ test("server marks explicitly versioned JavaScript assets as immutable", () => {
   assert.ok(server.includes('const versionedAsset = /\\.(?:js|css)$/i.test(file) && /[?&]v=[a-zA-Z0-9._-]+/.test(req.url || "");'));
   assert.match(server, /versionedAsset \? "public, max-age=31536000, immutable"/);
 });
+
+
+test("all page-critical scripts and styles use the current release cache key", () => {
+  for (const asset of ["/app-main.js", "/workflow-library.js", "/workflow-editor-polish.css", "/studio-page-consistency.css"]) {
+    assert.ok(html.includes(asset + "?v=f1309ca"), asset + " must be refreshed with the release");
+  }
+});
