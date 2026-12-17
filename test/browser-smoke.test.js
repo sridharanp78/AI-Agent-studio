@@ -603,8 +603,29 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       visibleControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0; }).length)(),
       zeroSizedControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return node.getClientRects().length > 0 && style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && (rect.width <= 0 || rect.height <= 0); }).slice(0, 8).map(node => ({ tag: node.tagName, label: (node.innerText || node.getAttribute("aria-label") || node.getAttribute("placeholder") || "").trim().slice(0, 70), className: String(node.className).slice(0, 100) })))(),
       clippedControls: (() => [...document.querySelectorAll("#view button, #view input, #view select, #view textarea, #view a[href], #view [role=button]")].filter(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (rect.left < -2 || rect.right > window.innerWidth + 2); }).slice(0, 8).map(node => ({ tag: node.tagName, label: (node.innerText || node.getAttribute("aria-label") || "").trim().slice(0, 70), left: Math.round(node.getBoundingClientRect().left), right: Math.round(node.getBoundingClientRect().right) })))(),
-      sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0)
+      sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0),
+      alignment: (() => {
+        const root = document.getElementById("view");
+        const rr = root.getBoundingClientRect();
+        const visible = el => {
+          const s = getComputedStyle(el), r = el.getBoundingClientRect();
+          return s.display !== "none" && s.visibility !== "hidden" && Number(s.opacity) > 0 && r.width > 0 && r.height > 0;
+        };
+        const children = [...root.children].filter(visible).filter(el => !["SCRIPT","STYLE"].includes(el.tagName)).map(el => {
+          const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+          return {tag:el.tagName,cls:String(el.className||"").toString().slice(0,80),id:el.id||"",x:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),y:Math.round(r.top),marginLeft:s.marginLeft,marginRight:s.marginRight};
+        });
+        const grids = [...root.querySelectorAll("*")].filter(el => visible(el) && getComputedStyle(el).display === "grid").slice(0,14).map(el => {
+          const r=el.getBoundingClientRect(), s=getComputedStyle(el);
+          const items=[...el.children].filter(visible).slice(0,12).map(item=>{const q=item.getBoundingClientRect();return {x:Math.round(q.left),y:Math.round(q.top),w:Math.round(q.width),h:Math.round(q.height)}});
+          return {cls:String(el.className||"").toString().slice(0,65),id:el.id||"",x:Math.round(r.left),w:Math.round(r.width),columns:s.gridTemplateColumns,gap:s.gap,items};
+        });
+        const head=root.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head");
+        const hr=head?.getBoundingClientRect();
+        return {root:{x:Math.round(rr.left),right:Math.round(rr.right),width:Math.round(rr.width),paddingLeft:getComputedStyle(root).paddingLeft,paddingRight:getComputedStyle(root).paddingRight},head:hr?{x:Math.round(hr.left),right:Math.round(hr.right),width:Math.round(hr.width)}:null,children,grids};
+      })()
     }));
+    console.log("PAGE_ALIGNMENT_AUDIT", pageName, JSON.stringify(desktopLayout.alignment));
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.viewScrollWidth <= desktopLayout.viewClientWidth + 2, `${pageName} content has horizontal overflow on desktop: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
