@@ -622,13 +622,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         });
         const head=root.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head");
         const hr=head?.getBoundingClientRect();
-        return {root:{x:Math.round(rr.left),right:Math.round(rr.right),width:Math.round(rr.width),paddingLeft:getComputedStyle(root).paddingLeft,paddingRight:getComputedStyle(root).paddingRight},head:hr?{x:Math.round(hr.left),right:Math.round(hr.right),width:Math.round(hr.width)}:null,children,grids};
+        const topbar=document.querySelector(".main>.topbar"),left=topbar?.querySelector(".topbar-left")?.getBoundingClientRect(),right=topbar?.querySelector(".top-actions")?.getBoundingClientRect();
+        return {root:{x:Math.round(rr.left),right:Math.round(rr.right),width:Math.round(rr.width),paddingLeft:getComputedStyle(root).paddingLeft,paddingRight:getComputedStyle(root).paddingRight},head:hr?{x:Math.round(hr.left),right:Math.round(hr.right),width:Math.round(hr.width)}:null,topbar:{left:left?Math.round(left.left):null,right:right?Math.round(right.right):null},children,grids};
       })()
     }));
     console.log("PAGE_ALIGNMENT_AUDIT", pageName, JSON.stringify(desktopLayout.alignment));
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.viewScrollWidth <= desktopLayout.viewClientWidth + 2, `${pageName} content has horizontal overflow on desktop: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
+    assert.ok(Math.abs(desktopLayout.alignment.topbar.left - desktopLayout.alignment.head.x) <= 2, `${pageName} topbar left edge does not align with its page heading: ${JSON.stringify(desktopLayout.alignment)}`);
+    assert.ok(Math.abs(desktopLayout.alignment.topbar.right - desktopLayout.alignment.head.right) <= 2, `${pageName} topbar right edge does not align with its page heading: ${JSON.stringify(desktopLayout.alignment)}`);
     assert.ok(desktopLayout.pageTextLength >= 20, `${pageName} page content appears empty or failed to render: ${JSON.stringify(desktopLayout)}`);
     if (pageName === "billing") {
       assert.match(desktopLayout.pageText, /Free starter workspace/i, "billing page should render its starter-plan summary");
@@ -666,12 +669,15 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       viewClientWidth: document.getElementById("view")?.clientWidth || 0,
       viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
       pageTextLength: (document.getElementById("view")?.innerText || "").trim().length,
-      pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (node.innerText || node.textContent || "").trim().length > 0; }); return !!heading; })()
+      pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (node.innerText || node.textContent || "").trim().length > 0; }); return !!heading; })(),
+      alignment: (() => { const root=document.getElementById("view"),head=root?.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head"),hr=head?.getBoundingClientRect(),topbar=document.querySelector(".main>.topbar"),left=topbar?.querySelector(".topbar-left")?.getBoundingClientRect(),right=topbar?.querySelector(".top-actions")?.getBoundingClientRect();return {headLeft:hr?Math.round(hr.left):null,headRight:hr?Math.round(hr.right):null,topbarLeft:left?Math.round(left.left):null,topbarRight:right?Math.round(right.right):null}; })()
     }));
     assert.ok(dimensions.documentWidth <= dimensions.viewport + 2, `${pageName} overflows the mobile viewport: ${JSON.stringify(dimensions)}`);
     assert.ok(dimensions.viewScrollWidth <= dimensions.viewClientWidth + 2, `${pageName} content has horizontal overflow on mobile: ${JSON.stringify(dimensions)}`);
     assert.ok(dimensions.pageTextLength >= 20, `${pageName} mobile content appears empty or failed to render: ${JSON.stringify(dimensions)}`);
     assert.ok(dimensions.pageHeadVisible, `${pageName} mobile page heading is hidden: ${JSON.stringify(dimensions)}`);
+    assert.ok(Math.abs(dimensions.alignment.topbarLeft - dimensions.alignment.headLeft) <= 2, `${pageName} mobile topbar left edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
+    assert.ok(Math.abs(dimensions.alignment.topbarRight - dimensions.alignment.headRight) <= 2, `${pageName} mobile topbar right edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
     if (pageName !== mobilePages[mobilePages.length - 1]) {
       await page.evaluate(() => document.getElementById("sidebarToggle")?.click());
       const opened = await page.evaluate(() => document.querySelector(".app")?.classList.contains("mobile-nav-open"));
