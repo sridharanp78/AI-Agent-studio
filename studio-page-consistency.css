@@ -544,3 +544,43 @@ body.daylight-catalog .agent-gallery-card .agent-flow-logo svg rect:last-of-type
 @media(max-width:700px){
   body.daylight-catalog .agent-category-grid{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Playground and Knowledge Base final responsive geometry. */
+body.daylight-catalog .playground-shell{
+  display:grid!important;grid-template-columns:minmax(250px,276px) minmax(0,1fr)!important;
+  align-items:stretch!important;gap:16px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+}
+body.daylight-catalog .playground-left,
+body.daylight-catalog .playground-main,
+body.daylight-catalog .playground-main .chat-stage,
+body.daylight-catalog .playground-main .chat-compose-wrap{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+body.daylight-catalog .playground-main{display:flex!important;flex-direction:column!important}
+body.daylight-catalog .playground-main .chat-stage{flex:1 1 auto!important;overflow-x:hidden!important}
+body.daylight-catalog .playground-main .chat-compose{width:100%!important;max-width:100%!important}
+body.daylight-catalog .knowledge-stats{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;min-width:0!important;
+}
+body.daylight-catalog .knowledge-document-row{
+  display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex-wrap:wrap!important;
+}
+body.daylight-catalog .knowledge-document-row>div{min-width:0!important}
+@media(max-width:1050px){
+  body.daylight-catalog .playground-shell{grid-template-columns:240px minmax(0,1fr)!important;gap:12px!important}
+  body.daylight-catalog .knowledge-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:900px){
+  body.daylight-catalog .playground-shell{grid-template-columns:minmax(0,1fr)!important}
+  body.daylight-catalog .playground-left{order:0!important}
+  body.daylight-catalog .playground-main{order:1!important;min-height:0!important}
+}
+@media(max-width:600px){
+  body.daylight-catalog .knowledge-stats{grid-template-columns:minmax(0,1fr)!important}
+  body.daylight-catalog .playground-shell{gap:10px!important}
+  body.daylight-catalog .playground-chat-header{flex-wrap:wrap!important}
+  body.daylight-catalog .playground-header-actions{width:100%!important;justify-content:space-between!important}
+  body.daylight-catalog .playground-main .chat-stage{min-height:360px!important;padding:12px 9px!important}
+  body.daylight-catalog .knowledge-document-row{align-items:flex-start!important}
+}
