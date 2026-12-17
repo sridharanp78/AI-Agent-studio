@@ -273,6 +273,11 @@ body:has(#templateFlowTrack) .main,body:has(#agentDetailFlow) .main{
   --workspace-gutter:clamp(14px,2vw,32px);
 }
 .app.blueprint-focus>.main{--workspace-gutter:clamp(18px,2.2vw,42px)}
+body:has(#templateFlowTrack) .main>.topbar,
+body:has(#agentDetailFlow) .main>.topbar,
+.app.blueprint-focus>.main>.topbar{
+  padding-inline:var(--workspace-gutter)!important;
+}
 @media(max-width:900px){:root{--workspace-gutter:18px}}
 @media(max-width:700px){:root{--workspace-gutter:12px}}
 @media(max-width:380px){:root{--workspace-gutter:9px}}
