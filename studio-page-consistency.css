@@ -299,12 +299,14 @@ body:has(#templateFlowTrack) .content,body:has(#agentDetailFlow) .content{
 #view>.page-head>.page-head-actions>*{flex:0 0 auto;max-width:100%!important}
 /* The Agent Builder deliberately uses a full-bleed workspace rather than the
    centered content column; align its topbar to that page's 20px canvas inset. */
-body.agent-builder-reference-mode .main>.topbar{padding-inline:20px!important}
+body.agent-builder-reference-mode #view{--workspace-gutter:clamp(12px,1.5vw,24px)}
+body.agent-builder-reference-mode .main>.topbar{padding-inline:var(--workspace-gutter)!important}
 @media(max-width:700px){
-  body.agent-builder-reference-mode .main>.topbar{padding-inline:12px!important}
+  body.agent-builder-reference-mode #view{--workspace-gutter:8px}
+  body.agent-builder-reference-mode .main>.topbar{padding-inline:8px!important}
 }
 @media(max-width:700px){
-  .main>.topbar{padding-inline:12px!important}
+  .main>.topbar{padding-inline:var(--workspace-gutter)!important}
   #view>.page-head{flex-direction:column!important;align-items:stretch!important;gap:12px!important}
   #view>.page-head>.page-head-actions{
     flex:1 1 auto!important;max-width:100%!important;justify-content:flex-start!important;
