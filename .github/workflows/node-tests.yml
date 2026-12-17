@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Install Chromium for browser smoke tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Run test suite
         run: npm test
       - name: Validate server and browser scripts
