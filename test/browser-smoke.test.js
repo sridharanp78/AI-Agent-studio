@@ -589,6 +589,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const navButton = page.locator(`.sidebar .nav button[data-page='${pageName}']`);
     await navButton.click();
     await page.locator("#view").waitFor({ state: "visible" });
+    if (pageName === "store") {
+      await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+    }
     const desktopLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
@@ -627,6 +630,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       if (nav) nav.scrollTo({ left: Math.max(0, button.offsetLeft - nav.offsetLeft - 12), behavior: "instant" });
     });
     await mobileNavButton.click();
+    if (pageName === "store") {
+      await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+    }
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
