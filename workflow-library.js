@@ -251,9 +251,9 @@
       if(!meta)throw new Error('Template metadata could not be found');
       const graph=graphFrom(source);if(!graph.nodes.length)throw new Error('This source template does not contain an editable node graph');
       const id='wf-import-'+Date.now().toString(36),now=new Date().toISOString(),title=(meta.title||meta.name)+' · Imported';
-      const data={nodes:graph.nodes,links:graph.links,groups:[],sourceFormat:'ComfyUI',sourceProject:REPO_URL,sourceTemplate:name,sourceLicense:'MIT',sourceUrl:REPO_URL+'/blob/main/templates/'+encodeURIComponent(name)+'.json',importedAt:now};
+      const data={nodes:graph.nodes,links:graph.links,groups:[],sourceFormat:'ComfyUI',sourceProject:REPO_URL,sourceTemplate:name,sourceLicense:meta.license||'See source repository license',sourceUrl:REPO_URL+'/blob/main/templates/'+encodeURIComponent(name)+'.json',importedAt:now};
       let saved=[];try{const raw=JSON.parse(localStorage.getItem('ai-studio-workflows-v1')||'[]');if(Array.isArray(raw))saved=raw;}catch(ignore){}
-      const record={id,name:title,data,createdAt:now,updatedAt:now,source:{project:REPO_URL,template:name,license:'MIT',format:'ComfyUI'}};
+      const record={id,name:title,data,createdAt:now,updatedAt:now,source:{project:REPO_URL,template:name,license:meta.license||'See source repository license',format:'ComfyUI'}};
       saved.unshift(record);window.__workflowItemsMemory=saved;
       const persist=(key,value)=>{try{if(typeof window.safeWorkflowStorageWrite==='function')return window.safeWorkflowStorageWrite(key,value);localStorage.setItem(key,value);return true;}catch(ignore){return false;}};
       const collectionSaved=persist('ai-studio-workflows-v1',JSON.stringify(saved));
