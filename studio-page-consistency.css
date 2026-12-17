@@ -368,3 +368,12 @@ body.agent-builder-reference-mode .main>.topbar{padding-inline:var(--workspace-g
     height:100%!important;min-height:230px!important;max-height:none!important;
   }
 }
+
+
+/* Remove final warm-theme residue from agent identity marks, status and focus. */
+.agent-gallery-card:focus-visible{outline-color:#765be8!important}
+.agent-detail-connector{color:#8d80df!important}
+.dot{background:#39956b!important;box-shadow:0 0 10px rgba(57,149,107,.16)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+  outline-color:#765be8!important;
+}

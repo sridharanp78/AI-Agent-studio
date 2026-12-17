@@ -71,3 +71,18 @@ test("last-mile legacy surfaces stay light across Store, Playground, Agent Build
   assert.match(consistency, /\.timeline-event[\s\S]*?background:#fff/);
   assert.match(consistency, /#n8nNodeLibrary\.workflow-node-library-dock summary[\s\S]*?background:#fff/);
 });
+
+
+test("agent gallery identity, detail connectors and keyboard focus use the shared violet palette", () => {
+  const start = app.indexOf("function agentCards()");
+  const end = app.indexOf("function dashboard()", start);
+  const gallery = app.slice(start, end);
+  assert.match(gallery, /fill="#765be8"/);
+  assert.match(gallery, /fill="#a99bea"/);
+  assert.match(gallery, /fill="#d8d2f7"/);
+  assert.doesNotMatch(gallery, /fill="#(?:e8794d|f4b08e|c94f35)"/i);
+  assert.match(consistency, /\.agent-gallery-card:focus-visible\{outline-color:#765be8!important\}/);
+  assert.match(consistency, /\.agent-detail-connector\{color:#8d80df!important\}/);
+  assert.match(consistency, /\.dot\{background:#39956b!important/);
+  assert.match(consistency, /button:focus-visible,a:focus-visible[\s\S]*outline-color:#765be8!important/);
+});
