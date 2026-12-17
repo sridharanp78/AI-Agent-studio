@@ -512,3 +512,35 @@ body.daylight-catalog .agent-detail-node-index{
     width:42px!important;min-width:42px!important;max-width:42px!important;
   }
 }
+
+
+/* Agent gallery final pass: preserve the existing card design while correcting
+   its desktop density and removing the legacy warm/orange palette. */
+body.daylight-catalog .agent-category-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:18px!important;align-items:stretch!important;
+}
+body.daylight-catalog .agent-gallery-card{
+  background:#fff!important;color:#263247!important;
+  border:1px solid #e2e7f0!important;
+  box-shadow:0 5px 18px rgba(38,50,71,.055)!important;
+}
+body.daylight-catalog .agent-gallery-card h3,
+body.daylight-catalog .agent-gallery-card p,
+body.daylight-catalog .agent-gallery-card .agent-gallery-facts,
+body.daylight-catalog .agent-gallery-card .agent-gallery-footer,
+body.daylight-catalog .agent-gallery-card .agent-industry-path{
+  color:#526078!important;
+}
+body.daylight-catalog .agent-gallery-card .agent-flow-logo{
+  background:#f2efff!important;border:1px solid #e3dcff!important;color:#6248cb!important;
+}
+body.daylight-catalog .agent-gallery-card .agent-flow-logo svg rect:last-of-type{
+  fill:#c9c0f4!important;
+}
+@media(min-width:701px) and (max-width:1100px){
+  body.daylight-catalog .agent-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+  body.daylight-catalog .agent-category-grid{grid-template-columns:minmax(0,1fr)!important}
+}
