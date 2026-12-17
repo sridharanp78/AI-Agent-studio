@@ -661,3 +661,57 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   body.daylight-catalog .integration-toolbar .tabs{gap:5px!important}
   body.daylight-catalog .integration-toolbar .tabs button{flex:0 0 auto!important}
 }
+
+
+/* Shared application shell: keep the workspace navigation and page header
+   anchored to the same top edge on desktop and tablet-sized screens. */
+@media (min-width: 761px) {
+  html, body { min-height: 100%; }
+  body > .app {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    min-height: 100vh !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body > .app > .sidebar {
+    align-self: stretch !important;
+    flex: 0 0 248px !important;
+    width: 248px !important;
+    min-width: 248px !important;
+    height: 100vh !important;
+    margin: 0 !important;
+  }
+  body > .app.sidebar-collapsed > .sidebar {
+    flex-basis: 76px !important;
+    width: 76px !important;
+    min-width: 76px !important;
+  }
+  body > .app > .main {
+    display: block !important;
+    flex: 1 1 0 !important;
+    align-self: stretch !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    top: auto !important;
+  }
+  body > .app > .main > .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  body > .app > .main > .content {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+  }
+}
