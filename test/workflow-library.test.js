@@ -216,3 +216,12 @@ test("deleting a standalone workflow refreshes the in-memory collection and clea
   assert.match(app, /const id=String\(activeWorkflowId\),deletedItem=getWorkflowItems\(\)\.find\(x=>String\(x\.id\)===id\),remainingItems=getWorkflowItems\(\)\.filter\(x=>String\(x\.id\)!==id\);window\.__workflowItemsMemory=remainingItems;safeWorkflowStorageWrite\(WORKFLOW_COLLECTION_KEY,JSON\.stringify\(remainingItems\)\)/);
   assert.match(app, /else\{activeWorkflowId='default';window\.__activeWorkflowData=null;safeWorkflowStorageWrite\('ai-studio-active-workflow-id','default'\);render\('workflows'\)\}/);
 });
+
+
+test("workflow preview closes cleanly, removes its Escape listener, and restores focus", () => {
+  assert.match(library, /const previousFocus=document\.activeElement/);
+  assert.match(library, /document\.removeEventListener\('keydown',onKey\)/);
+  assert.match(library, /document\.getElementById\('workflowPreviewOverlay'\)===overlay\)close\(\)/);
+  assert.match(library, /overlay\.querySelector\('\[data-workflow-preview-close\]'\)\?\.focus\(\)/);
+  assert.match(library, /previousFocus\.focus\(\)/);
+});
