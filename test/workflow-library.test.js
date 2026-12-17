@@ -216,3 +216,10 @@ test("deleting a standalone workflow refreshes the in-memory collection and clea
   assert.match(app, /const id=String\(activeWorkflowId\),deletedItem=getWorkflowItems\(\)\.find\(x=>String\(x\.id\)===id\),remainingItems=getWorkflowItems\(\)\.filter\(x=>String\(x\.id\)!==id\);window\.__workflowItemsMemory=remainingItems;safeWorkflowStorageWrite\(WORKFLOW_COLLECTION_KEY,JSON\.stringify\(remainingItems\)\)/);
   assert.match(app, /else\{activeWorkflowId='default';window\.__activeWorkflowData=null;safeWorkflowStorageWrite\('ai-studio-active-workflow-id','default'\);render\('workflows'\)\}/);
 });
+
+
+test("workflow imports do not claim an unverified MIT license", () => {
+  assert.match(library, /sourceLicense:meta\.license\|\|'See source repository license'/);
+  assert.match(library, /license:meta\.license\|\|'See source repository license',format:'ComfyUI'/);
+  assert.doesNotMatch(library, /sourceLicense:'MIT'|license:'MIT',format:'ComfyUI'/);
+});
