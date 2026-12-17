@@ -597,3 +597,13 @@ test("all pages load the final light consistency layer in the static deployment"
   assert.match(styles, /#canvas/);
   assert.match(app, /function (dashboard|agentsPage|playground|workflows|storePage|toolsPage|knowledgePage|integrationsPage|drivePage|schedulesPage|analyticsPage|docsPage|billingPage|settingsPage)/);
 });
+
+
+test("remaining workspace pages have explicit responsive grid and overflow rules", () => {
+  assert.match(sharedCss, /body\.daylight-catalog \.model-grid[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(sharedCss, /body\.daylight-catalog #integrationGrid[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(sharedCss, /body\.daylight-catalog \.docs-layout[\s\S]*?grid-template-columns:minmax\(170px,210px\) minmax\(0,1fr\)/);
+  assert.match(sharedCss, /body\.daylight-catalog \.billing-grid[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(sharedCss, /body\.daylight-catalog \.drive-file[\s\S]*?grid-template-columns:minmax\(0,2fr\)/);
+  assert.match(sharedCss, /@media\(max-width:700px\)[\s\S]*?body\.daylight-catalog \.model-grid/);
+});
