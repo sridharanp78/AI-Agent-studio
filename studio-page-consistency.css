@@ -377,3 +377,41 @@ body.agent-builder-reference-mode .main>.topbar{padding-inline:var(--workspace-g
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{
   outline-color:#765be8!important;
 }
+
+
+/* Keep Agent Store's workflow preview and detail timeline in the same violet
+   visual system as the editable canvas. This changes surfaces only, not layout. */
+body.daylight-catalog .template-flow-node:hover,
+body.daylight-catalog .template-flow-node.is-active{
+  border-color:#b9aaf5!important;background:#fff!important;
+  box-shadow:0 8px 22px rgba(91,68,190,.10)!important;
+}
+body.daylight-catalog .template-flow-node:focus-visible,
+body.daylight-catalog .agent-gallery-card:focus-visible,
+body.daylight-catalog .store-agent-card:focus-visible{
+  outline:3px solid rgba(118,91,232,.32)!important;outline-offset:3px!important;
+}
+body.daylight-catalog .template-flow-node:before,
+body.daylight-catalog .template-flow-node:after{
+  border-color:#9588d2!important;background:#fff!important;
+}
+body.daylight-catalog .template-flow-link{
+  background:#9588d2!important;
+}
+body.daylight-catalog .template-flow-link:before{
+  background:#9588d2!important;
+}
+body.daylight-catalog .template-flow-link:after{
+  border-color:#9588d2!important;
+}
+body.daylight-catalog .template-explanation-step.is-active{
+  background:#f5f3ff!important;border-color:#dcd5ff!important;
+}
+body.daylight-catalog .agent-detail-flow .agent-detail-step{
+  background:#fff!important;border-color:#e2e7f0!important;
+  border-left-color:#9588d2!important;box-shadow:0 4px 12px rgba(35,55,85,.06)!important;
+}
+body.daylight-catalog .agent-detail-step-num,
+body.daylight-catalog .agent-detail-node-index{
+  background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
+}

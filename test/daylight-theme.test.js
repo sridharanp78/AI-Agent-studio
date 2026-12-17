@@ -86,3 +86,14 @@ test("agent gallery identity, detail connectors and keyboard focus use the share
   assert.match(consistency, /\.dot\{background:#39956b!important/);
   assert.match(consistency, /button:focus-visible,a:focus-visible[\s\S]*outline-color:#765be8!important/);
 });
+
+
+test("Agent Store flow previews and detail timelines use violet interaction accents", () => {
+  assert.match(consistency, /\.template-flow-node:hover,[\s\S]*?border-color:#b9aaf5!important/);
+  assert.match(consistency, /\.template-flow-node:before,[\s\S]*?border-color:#9588d2!important;background:#fff!important/);
+  assert.match(consistency, /\.template-flow-link\{[\s\S]*?background:#9588d2!important/);
+  assert.match(consistency, /\.template-flow-link:after\{[\s\S]*?border-color:#9588d2!important/);
+  assert.match(consistency, /\.template-explanation-step\.is-active\{[\s\S]*?background:#f5f3ff!important/);
+  assert.match(consistency, /\.agent-detail-flow \.agent-detail-step\{[\s\S]*?border-left-color:#9588d2!important/);
+  assert.match(consistency, /\.agent-detail-step-num,[\s\S]*?background:#f0edff!important;color:#6651cb!important/);
+});
