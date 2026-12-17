@@ -622,8 +622,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         });
         const head=root.querySelector(":scope > .page-head, :scope > .workflow-library-head, :scope .workflow-library-head, :scope .page-head");
         const hr=head?.getBoundingClientRect();
-        const topbar=document.querySelector(".main>.topbar"),left=topbar?.querySelector(".topbar-left")?.getBoundingClientRect(),right=topbar?.querySelector(".top-actions")?.getBoundingClientRect();
-        return {root:{x:Math.round(rr.left),right:Math.round(rr.right),width:Math.round(rr.width),paddingLeft:getComputedStyle(root).paddingLeft,paddingRight:getComputedStyle(root).paddingRight},head:hr?{x:Math.round(hr.left),right:Math.round(hr.right),width:Math.round(hr.width)}:null,topbar:{left:left?Math.round(left.left):null,right:right?Math.round(right.right):null},children,grids};
+        const topbar=document.querySelector(".main>.topbar"),left=topbar?.querySelector(".topbar-left")?.getBoundingClientRect(),right=topbar?.querySelector(".top-actions")?.getBoundingClientRect(),copy=head?.querySelector(".page-head-copy")?.getBoundingClientRect(),actions=head?.querySelector(".page-head-actions")?.getBoundingClientRect();
+        const childDrift=hr?children.filter(item=>Math.abs(item.x-hr.left)>2||Math.abs(item.right-hr.right)>2):[];
+        return {root:{x:Math.round(rr.left),right:Math.round(rr.right),width:Math.round(rr.width),paddingLeft:getComputedStyle(root).paddingLeft,paddingRight:getComputedStyle(root).paddingRight},head:hr?{x:Math.round(hr.left),right:Math.round(hr.right),width:Math.round(hr.width)}:null,topbar:{left:left?Math.round(left.left):null,right:right?Math.round(right.right):null},headCopy:copy?{left:Math.round(copy.left),right:Math.round(copy.right)}:null,headActions:actions?{left:Math.round(actions.left),right:Math.round(actions.right)}:null,childDrift,children,grids};
       })()
     }));
     console.log("PAGE_ALIGNMENT_AUDIT", pageName, JSON.stringify(desktopLayout.alignment));
@@ -632,6 +633,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
     assert.ok(Math.abs(desktopLayout.alignment.topbar.left - desktopLayout.alignment.head.x) <= 2, `${pageName} topbar left edge does not align with its page heading: ${JSON.stringify(desktopLayout.alignment)}`);
     assert.ok(Math.abs(desktopLayout.alignment.topbar.right - desktopLayout.alignment.head.right) <= 2, `${pageName} topbar right edge does not align with its page heading: ${JSON.stringify(desktopLayout.alignment)}`);
+    assert.deepEqual(desktopLayout.alignment.childDrift, [], `${pageName} top-level content sections do not share the page heading grid: ${JSON.stringify(desktopLayout.alignment)}`);
+    if (desktopLayout.alignment.headCopy) assert.equal(desktopLayout.alignment.headCopy.left, desktopLayout.alignment.head.x, `${pageName} heading copy is offset from the page grid`);
+    if (desktopLayout.alignment.headActions) assert.ok(Math.abs(desktopLayout.alignment.headActions.right - desktopLayout.alignment.head.right) <= 2, `${pageName} page actions are offset from the page grid`);
     assert.ok(desktopLayout.pageTextLength >= 20, `${pageName} page content appears empty or failed to render: ${JSON.stringify(desktopLayout)}`);
     if (pageName === "billing") {
       assert.match(desktopLayout.pageText, /Free starter workspace/i, "billing page should render its starter-plan summary");
