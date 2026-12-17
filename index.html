@@ -1741,6 +1741,33 @@ body{background:var(--bg)!important;color:var(--text)!important}
   .canvas#canvas,.canvas{background-color:#fbfcff!important}
 }
 
+
+/* Layout geometry correction — keep the original shell and its collapse behavior. */
+.app{display:flex;align-items:stretch;width:100%;min-height:100vh;min-width:0}
+.app>.sidebar{box-sizing:border-box;flex:0 0 248px;width:248px;min-width:0}
+.app>.main{box-sizing:border-box;flex:1 1 auto;width:calc(100% - 248px);min-width:0;max-width:none}
+.app.sidebar-collapsed>.sidebar{flex-basis:76px;width:76px;min-width:76px}
+.app.sidebar-collapsed>.main{width:calc(100% - 76px)}
+.main>.topbar{box-sizing:border-box;width:100%;min-width:0}
+.main>.content{box-sizing:border-box;width:100%;min-width:0;max-width:1600px;margin-left:auto;margin-right:auto}
+.main>.content>*{min-width:0;max-width:100%}
+.page-head>*,.topbar-left,.top-actions{min-width:0}
+@media(min-width:901px){
+ .app:not(.sidebar-collapsed)>.sidebar{flex-basis:248px;width:248px}
+ .app:not(.sidebar-collapsed)>.main{width:calc(100% - 248px)}
+}
+@media(max-width:900px) and (min-width:701px){
+ .app:not(.sidebar-collapsed)>.sidebar{flex-basis:205px;width:205px}
+ .app:not(.sidebar-collapsed)>.main{width:calc(100% - 205px)}
+}
+@media(max-width:700px){
+ .app>.sidebar{flex:0 0 260px;width:260px;min-width:260px}
+ .app>.main{width:100%;max-width:100%}
+ .app.sidebar-collapsed>.sidebar{flex-basis:260px;width:260px;min-width:260px}
+ .app.sidebar-collapsed>.main{width:100%}
+ .main>.content{padding-left:14px;padding-right:14px}
+}
+
 </style>
 <style id="logo-background-only">.brand .logo{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}.brand .logo img{background:transparent!important;box-shadow:none!important}</style><style id="workflow-connector-interaction-fix">
 #canvas .node .node-input-port,#canvas .node .node-output-port,#canvas .node .node-ai-input-port,#canvas .node .node-ai-output-port{pointer-events:auto!important;z-index:30!important;touch-action:manipulation!important;cursor:crosshair!important}
