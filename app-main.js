@@ -980,22 +980,28 @@ if(page==='workflows'){
      two-track geometry on the actual layout node so hidden palette rules cannot
      reserve a phantom column or squeeze the canvas. */
   const applyWorkflowBuilderGrid=()=>{
-   const mobile=window.matchMedia('(max-width:760px)').matches;
-   const compact=window.matchMedia('(max-width:1200px)').matches;
+   const mobile=window.matchMedia('(max-width:700px)').matches;
+   const narrow=window.matchMedia('(max-width:380px)').matches;
+   const tablet=window.matchMedia('(max-width:1100px)').matches;
+   const railWidth=narrow?'42px':mobile?'48px':tablet?'58px':'64px';
    layout.style.setProperty('display','grid','important');
-   layout.style.setProperty('grid-template-columns',compact?'76px minmax(0,1fr)':'76px minmax(0,1fr) 300px','important');
-   layout.style.setProperty('grid-template-rows',mobile?'minmax(0,1fr) minmax(140px,28vh)':compact?'minmax(0,1fr) auto':'minmax(0,1fr)','important');
-   layout.style.setProperty('height','calc(100vh - 72px)','important');
+   layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'64px minmax(0,1fr) minmax(300px,340px)','important');
+   layout.style.setProperty('grid-template-rows',mobile?'minmax(390px,1fr) minmax(220px,auto)':tablet?'minmax(480px,1fr) minmax(220px,auto)':'minmax(0,1fr)','important');
+   layout.style.setProperty('height',tablet?'auto':'calc(100dvh - 118px)','important');
+   layout.style.setProperty('min-height',tablet?'0':'620px','important');
    layout.style.setProperty('min-width','0','important');
+   layout.style.setProperty('gap',mobile?'7px':tablet?'10px':'12px','important');
    stage.style.setProperty('grid-column','2','important');
    stage.style.setProperty('grid-row','1','important');
    stage.style.setProperty('min-width','0','important');
-   stage.style.setProperty('min-height','0','important');
-   workflowConfig.style.setProperty('grid-column',compact?'2':'3','important');
-   workflowConfig.style.setProperty('grid-row',compact?'2':'1','important');
-   workflowConfig.style.setProperty('max-width',compact?'none':'300px','important');
-   workflowConfig.style.setProperty('max-height',mobile?'28vh':compact?'40vh':'calc(100vh - 112px)','important');
-   workflowConfig.style.setProperty('min-height',mobile?'140px':compact?'160px':'0','important');
+   stage.style.setProperty('min-height',tablet?'480px':'0','important');
+   workflowConfig.style.setProperty('grid-column',tablet?'2':'3','important');
+   workflowConfig.style.setProperty('grid-row',tablet?'2':'1','important');
+   workflowConfig.style.setProperty('width','100%','important');
+   workflowConfig.style.setProperty('max-width','none','important');
+   workflowConfig.style.setProperty('max-height',mobile?'42vh':tablet?'46vh':'100%','important');
+   workflowConfig.style.setProperty('min-height',mobile?'220px':tablet?'220px':'0','important');
+   workflowConfig.style.setProperty('height',tablet?'auto':'100%','important');
    workflowConfig.style.setProperty('overflow','auto','important');
   };
   applyWorkflowBuilderGrid();
