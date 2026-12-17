@@ -650,8 +650,9 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   body.daylight-catalog .drive-stat{border-left:0!important;border-top:1px solid #e8ecf3!important}
   body.daylight-catalog .drive-file{grid-template-columns:minmax(0,1fr) auto!important;row-gap:8px!important}
   body.daylight-catalog .drive-file-name{grid-column:1/-1!important}
-  body.daylight-catalog .drive-file>span:nth-of-type(2){display:none!important}
-  body.daylight-catalog .drive-file>span:nth-of-type(1){display:inline-flex!important}
+  body.daylight-catalog .drive-file>span:nth-of-type(1),
+  body.daylight-catalog .drive-file>span:nth-of-type(3){display:none!important}
+  body.daylight-catalog .drive-file>span:nth-of-type(2){display:inline-flex!important}
   body.daylight-catalog .drive-file>.btn{justify-self:end!important}
 }
 @media(max-width:420px){
