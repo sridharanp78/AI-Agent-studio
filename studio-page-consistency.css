@@ -415,3 +415,100 @@ body.daylight-catalog .agent-detail-step-num,
 body.daylight-catalog .agent-detail-node-index{
   background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
 }
+
+
+/* Agent Builder geometry correction (Dec 17): keep the node rail, canvas and
+   inspector in explicit grid tracks. Older tablet rules left the inspector
+   below the canvas and could create an implicit, offset column. */
+#view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+  display:grid!important;
+  grid-template-columns:64px minmax(0,1fr) minmax(300px,340px)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  height:calc(100dvh - 118px)!important;min-height:620px!important;
+  box-sizing:border-box!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+  position:sticky!important;inset:auto!important;
+  grid-column:1!important;grid-row:1!important;
+  width:64px!important;min-width:64px!important;max-width:64px!important;
+  max-height:calc(100dvh - 140px)!important;align-self:start!important;
+  overflow-y:auto!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+  grid-column:2!important;grid-row:1!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:100%!important;min-height:0!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{
+  grid-column:3!important;grid-row:1!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  max-height:100%!important;height:100%!important;overflow:auto!important;
+  margin:0!important;box-sizing:border-box!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage #canvas{
+  flex:1 1 auto!important;width:100%!important;min-width:0!important;
+  height:auto!important;min-height:480px!important;max-height:none!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage .canvas-tools{
+  flex:0 0 auto!important;max-width:100%!important;
+}
+#view:has(#canvas) .workflow-builder-fullscreen .workflow-zoom-float,
+#view:has(#canvas) .workflow-builder-fullscreen .workflow-edit-float{
+  max-width:calc(100% - 20px)!important;
+}
+@media(max-width:1100px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:58px minmax(0,1fr)!important;
+    grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
+    height:auto!important;min-height:0!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    grid-column:1!important;grid-row:1 / span 2!important;
+    width:58px!important;min-width:58px!important;max-width:58px!important;
+    position:sticky!important;top:78px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+    grid-column:2!important;grid-row:1!important;height:auto!important;min-height:480px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{
+    grid-column:2!important;grid-row:2!important;height:auto!important;
+    max-height:46vh!important;min-height:220px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage #canvas{
+    height:clamp(480px,68vh,720px)!important;min-height:480px!important;
+  }
+}
+@media(max-width:700px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:48px minmax(0,1fr)!important;
+    grid-template-rows:minmax(390px,1fr) minmax(220px,auto)!important;
+    gap:7px!important;padding:0!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    grid-column:1!important;grid-row:1 / span 2!important;
+    width:48px!important;min-width:48px!important;max-width:48px!important;
+    max-height:calc(100dvh - 90px)!important;top:70px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+    grid-column:2!important;grid-row:1!important;min-height:390px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{
+    grid-column:2!important;grid-row:2!important;min-height:220px!important;
+    max-height:42vh!important;padding:11px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage #canvas{
+    height:clamp(390px,58vh,620px)!important;min-height:390px!important;
+  }
+}
+@media(max-width:380px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:42px minmax(0,1fr)!important;gap:5px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:42px!important;min-width:42px!important;max-width:42px!important;
+  }
+}
