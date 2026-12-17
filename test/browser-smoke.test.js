@@ -594,7 +594,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       documentWidth: document.documentElement.scrollWidth,
       viewClientWidth: document.getElementById("view")?.clientWidth || 0,
       viewScrollWidth: document.getElementById("view")?.scrollWidth || 0,
-      pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0; }); return !!heading; })(),
+      pageHeadVisible: (() => { const heading = [...document.querySelectorAll("#view .page-head, #view .workflow-library-head, #view h1, #view h2, #view [role=heading]")].find(node => { const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && (node.innerText || node.textContent || "").trim().length > 0; }); return !!heading; })(),
       sidebarWidth: Math.round(document.querySelector(".sidebar")?.getBoundingClientRect().width || 0)
     }));
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
