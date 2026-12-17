@@ -64,7 +64,8 @@ test("Agent Builder exposes an active workflow id setter for imports", async () 
 
 test("catalog cards use distinct category marks and show graph counts when source metadata provides them", () => {
   assert.match(library, /workflow-project-mark/);
-  assert.match(library, /const palette=\[/);
+  assert.match(library, /const palette=\['#6654c8','#287e91','#397b59','#496eaa','#527f9d','#7663a8'\]/);
+  assert.doesNotMatch(library, /#a35c36|#9a4f79/);
   assert.match(library, /const nodeCount=Number\(x\.nodeCount\|\|x\.nodes\|\|0\)/);
   assert.match(library, /connections/);
   assert.doesNotMatch(library, /src=\x27\x22\+LOGO_URL/);
