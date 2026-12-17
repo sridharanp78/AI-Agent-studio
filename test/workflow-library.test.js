@@ -37,7 +37,8 @@ test("library cards show project metadata and import/share actions with a separa
 
 test("import converts source graph nodes and links into an editable Agent Builder draft", () => {
   assert.match(library, /function graphFrom\(source\)/);
-  assert.match(library, /type:'Code'/);
+  assert.match(library, /type:type\.slice\(0,80\)/);
+  assert.match(library, /const id=String\(n\.id==null\?i\+1:n\.id\),type=String\(n\.type\|\|n\.title\|\|'ComfyUI node'\)/);
   assert.match(library, /persist\('ai-studio-active-workflow-id',id\)/);
   assert.match(library, /window\.workflowLibraryMode=false/);
   assert.match(library, /window\.render\('workflows'\)/);
