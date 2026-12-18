@@ -838,3 +838,31 @@ body.daylight-catalog .page-head #chooseKnowledge{
   }
   body.daylight-catalog #integrationGrid .integration-card .integration-state{flex:0 0 auto!important;}
 }
+
+
+/* Complete the daylight palette inside the workflow inspector and node families. */
+body.daylight-catalog #nodeConfigPanel .node-config-icon{
+  background:#f0edff!important;color:#6651cb!important;border:1px solid #ded8ff!important;
+  box-shadow:none!important;
+}
+body.daylight-catalog #view #nodeConfigPanel .node-config-intro .node-config-icon{color:#6651cb!important}
+body.daylight-catalog #nodeConfigPanel .node-config-intro{
+  background:#faf9ff!important;border-color:#e3def8!important;
+}
+body.daylight-catalog #nodeConfigPanel .node-config-intro strong{color:#263247!important}
+body.daylight-catalog #nodeConfigPanel .node-config-intro p{color:#68758b!important}
+body.daylight-catalog #nodeConfigPanel .node-config-basics,
+body.daylight-catalog #nodeConfigPanel #conditionNodeSettings,
+body.daylight-catalog #nodeConfigPanel #toolNodeSettings,
+body.daylight-catalog #nodeConfigPanel #agentNodeSettings{
+  background:#fbfcff!important;border-color:#e2e7f0!important;
+}
+body.daylight-catalog #nodeConfigPanel .node-config-section-label,
+body.daylight-catalog #nodeConfigPanel .field label{color:#53627a!important}
+body.daylight-catalog #nodeConfigPanel .node-config-step{color:#77849a!important}
+body.daylight-catalog #canvas .node[data-behavior="trigger"]{border-left-color:#8b7be8!important}
+body.daylight-catalog #canvas .node[data-behavior="ai"]{border-left-color:#765be8!important}
+body.daylight-catalog #canvas .node[data-behavior="logic"]{border-left-color:#9a8be8!important}
+body.daylight-catalog #canvas .node[data-behavior="integration"]{border-left-color:#6b9fc4!important}
+body.daylight-catalog #canvas .node[data-behavior="transform"]{border-left-color:#6fae9d!important}
+body.daylight-catalog #canvas .node[data-behavior="data"]{border-left-color:#91a0b6!important}
