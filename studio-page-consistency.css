@@ -874,3 +874,18 @@ body.daylight-catalog #integrationGrid .integration-card .integration-status,
 body.daylight-catalog #integrationGrid .integration-card .meta{
   color:#68758b!important;
 }
+
+
+/* Let the Settings navigation wrap into a compact two-column mobile grid. */
+@media(max-width:700px){
+  body.daylight-catalog .settings-nav{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:8px!important;min-width:0!important;
+  }
+  body.daylight-catalog .settings-nav .section-kicker{grid-column:1/-1!important;}
+  body.daylight-catalog .settings-nav a{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;white-space:normal!important;text-align:center!important;
+    padding:10px 8px!important;line-height:1.2!important;
+  }
+}
