@@ -693,12 +693,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         let overlaps=0;
         for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
         const images=[...document.querySelectorAll("#canvas .node-visual img")];
-        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
+        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),saveStatus:rect(".workflow-save-status-float"),zoom:rect(".workflow-zoom-float"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
       });
       assert.ok(builder.stage && builder.stage.width >= 500, "1120px Agent Builder canvas should have a usable width: "+JSON.stringify(builder));
       assert.ok(builder.inspector && builder.inspector.top >= builder.stage.bottom - 2, "1120px inspector should sit below the widened canvas: "+JSON.stringify(builder));
       assert.equal(builder.toolbar, "none", "the original toolbar must not overlap the compact editing dock: "+JSON.stringify(builder));
       assert.ok(builder.dock && builder.canvas && builder.dock.bottom <= builder.canvas.top + 2, "desktop editing dock must sit above, not over, the canvas: "+JSON.stringify(builder));
+      assert.ok(builder.saveStatus && builder.saveStatus.top >= builder.canvas.bottom - 2, "desktop save status must sit below the canvas: "+JSON.stringify(builder));
+      assert.ok(builder.zoom && builder.zoom.top >= builder.saveStatus.bottom - 2, "desktop zoom controls must sit below the canvas and save status: "+JSON.stringify(builder));
       assert.equal(builder.panelHead, "rgb(255, 255, 255)", "Agent Builder inspector heading must use the light surface: "+JSON.stringify(builder));
       assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
       assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
@@ -787,11 +789,13 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       const mobileBuilder = await page.evaluate(() => {
         const nodes=[...document.querySelectorAll("#canvas .node")].map(node=>node.getBoundingClientRect());let overlaps=0;
         for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
-        const dock=document.querySelector(".workflow-edit-float")?.getBoundingClientRect(),canvas=document.querySelector("#canvas")?.getBoundingClientRect();return {overlaps,toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,dockBottom:dock?.bottom,canvasTop:canvas?.top};
+        const dock=document.querySelector(".workflow-edit-float")?.getBoundingClientRect(),canvas=document.querySelector("#canvas")?.getBoundingClientRect();return {overlaps,toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,dockBottom:dock?.bottom,canvasTop:canvas?.top,canvasBottom:canvas?.bottom,saveStatusTop:document.querySelector(".workflow-save-status-float")?.getBoundingClientRect().top,saveStatusBottom:document.querySelector(".workflow-save-status-float")?.getBoundingClientRect().bottom,zoomTop:document.querySelector(".workflow-zoom-float")?.getBoundingClientRect().top};
       });
       assert.equal(mobileBuilder.overlaps, 0, "mobile starter workflow nodes must not overlap: "+JSON.stringify(mobileBuilder));
       assert.equal(mobileBuilder.toolbar, "none", "mobile original toolbar must be hidden behind the compact editing dock: "+JSON.stringify(mobileBuilder));
       assert.ok(mobileBuilder.dockBottom <= mobileBuilder.canvasTop + 2, "mobile editing dock must sit above the canvas: "+JSON.stringify(mobileBuilder));
+      assert.ok(mobileBuilder.saveStatusTop >= mobileBuilder.canvasBottom - 2, "mobile save status must sit below the canvas: "+JSON.stringify(mobileBuilder));
+      assert.ok(mobileBuilder.zoomTop >= mobileBuilder.saveStatusBottom - 2, "mobile zoom controls must sit below the canvas and save status: "+JSON.stringify(mobileBuilder));
       assert.equal(mobileBuilder.panelHead, "rgb(255, 255, 255)", "mobile inspector heading must be light: "+JSON.stringify(mobileBuilder));
     }
     if (pageName === "workflows" || pageName === "overview") {
