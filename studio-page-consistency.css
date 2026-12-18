@@ -821,3 +821,20 @@ body.daylight-catalog .page-head #chooseKnowledge{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
   gap:8px!important;
 }
+
+
+/* Give Integrations capability cards a readable two-column layout at 1120px. */
+@media(min-width:701px) and (max-width:1200px){
+  body.daylight-catalog #integrationGrid.agent-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;
+  }
+  body.daylight-catalog #integrationGrid .integration-card{min-width:0!important;}
+  body.daylight-catalog #integrationGrid .integration-card .meta{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    flex-wrap:wrap!important;gap:8px!important;min-width:0!important;
+  }
+  body.daylight-catalog #integrationGrid .integration-card .integration-status{
+    min-width:0!important;overflow-wrap:anywhere!important;
+  }
+  body.daylight-catalog #integrationGrid .integration-card .integration-state{flex:0 0 auto!important;}
+}
