@@ -832,9 +832,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(mobileBuilder.zoomTop >= mobileBuilder.saveStatusBottom - 2, "mobile zoom controls must sit below the canvas and save status: "+JSON.stringify(mobileBuilder));
       assert.equal(mobileBuilder.panelHead, "rgb(255, 255, 255)", "mobile inspector heading must be light: "+JSON.stringify(mobileBuilder));
     }
-    if (pageName === "workflows" || pageName === "overview") {
-      await page.screenshot({ path: path.join(screenshotDir, `${pageName}-mobile-390.png`), fullPage: true, animations: "disabled" });
-    }
+    await page.screenshot({ path: path.join(screenshotDir, `${pageName}-mobile-390.png`), fullPage: true, animations: "disabled" });
     if (pageName !== mobilePages[mobilePages.length - 1]) {
       await page.evaluate(() => document.getElementById("sidebarToggle")?.click());
       const opened = await page.evaluate(() => document.querySelector(".app")?.classList.contains("mobile-nav-open"));
