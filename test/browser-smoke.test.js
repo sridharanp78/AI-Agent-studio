@@ -300,6 +300,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerY - zoomedPlacement.pointerY) <= 4, "node should be visually centered on the original pointer y-coordinate: " + JSON.stringify(zoomedPlacement));
+  const targetInputDiagnostics = await targetNode.locator(".node-input-port").evaluate(el => { const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement?.getBoundingClientRect(); return {display:s.display,visibility:s.visibility,opacity:s.opacity,width:r.width,height:r.height,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},parent:{left:p?.left,top:p?.top,right:p?.right,bottom:p?.bottom},parentDisplay:getComputedStyle(el.parentElement).display,parentVisibility:getComputedStyle(el.parentElement).visibility,parentOpacity:getComputedStyle(el.parentElement).opacity}; });
+  assert.ok(targetInputDiagnostics.display!=="none" && targetInputDiagnostics.visibility!=="hidden" && Number(targetInputDiagnostics.opacity)>0 && targetInputDiagnostics.width>0 && targetInputDiagnostics.height>0, "target input connector must be visibly rendered before connecting: "+JSON.stringify(targetInputDiagnostics));
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
