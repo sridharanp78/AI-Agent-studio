@@ -811,7 +811,22 @@ if(page==='workflows'){
   stage.appendChild(workflowCanvas);
   const workflowSaveStatus=document.getElementById('workflowSaveStatus');if(workflowSaveStatus){workflowSaveStatus.classList.add('workflow-save-status-float');stage.appendChild(workflowSaveStatus)}
   if(zoomControls)stage.appendChild(zoomDock);
-  if(editDock.children.length)stage.appendChild(editDock);
+  if(editDock.children.length){
+   editDock.style.setProperty('position','relative','important');
+   editDock.style.setProperty('top','auto','important');editDock.style.setProperty('left','auto','important');editDock.style.setProperty('right','auto','important');
+   editDock.style.setProperty('display','grid','important');editDock.style.setProperty('grid-template-columns','repeat(3,minmax(0,1fr))','important');
+   editDock.style.setProperty('align-items','stretch','important');editDock.style.setProperty('gap','4px','important');
+   editDock.style.setProperty('width','calc(100% - 16px)','important');editDock.style.setProperty('margin','8px','important');
+   editDock.style.setProperty('pointer-events','auto','important');
+   [...editDock.children].forEach(control=>{
+    control.style.setProperty('display','flex','important');control.style.setProperty('width','100%','important');
+    control.style.setProperty('min-width','0','important');control.style.setProperty('min-height','28px','important');
+    control.style.setProperty('padding','5px 4px','important');control.style.setProperty('font-size','10px','important');
+    control.style.setProperty('line-height','1.15','important');control.style.setProperty('white-space','nowrap','important');
+    control.style.setProperty('justify-content','center','important');
+   });
+   stage.insertBefore(editDock,workflowCanvas);
+  }
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
   toolRail.innerHTML='<button class="rail-add" type="button" data-rail-search title="Search and add nodes" aria-label="Search and add nodes">＋</button><button type="button" data-rail-category="All nodes" title="All node categories">⌕<small>All</small></button><button type="button" data-rail-category="AI Agents" title="AI agents">✦<small>Agents</small></button><button type="button" data-rail-category="Triggers" title="Workflow triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models" title="AI models and memory">⬡<small>Models</small></button><button type="button" data-rail-category="Logic" title="Logic and routing">⌁<small>Logic</small></button><button type="button" data-rail-category="Data" title="Data transformation">▤<small>Data</small></button><button type="button" data-rail-category="Utilities" title="Files and utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations" title="App integrations">♧<small>Apps</small></button>';
   layout.append(toolRail,stage,workflowConfig);
