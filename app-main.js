@@ -816,7 +816,7 @@ if(page==='workflows'){
   toolRail.innerHTML='<button class="rail-add" type="button" data-rail-search title="Search and add nodes" aria-label="Search and add nodes">＋</button><button type="button" data-rail-category="All nodes" title="All node categories">⌕<small>All</small></button><button type="button" data-rail-category="AI Agents" title="AI agents">✦<small>Agents</small></button><button type="button" data-rail-category="Triggers" title="Workflow triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models" title="AI models and memory">⬡<small>Models</small></button><button type="button" data-rail-category="Logic" title="Logic and routing">⌁<small>Logic</small></button><button type="button" data-rail-category="Data" title="Data transformation">▤<small>Data</small></button><button type="button" data-rail-category="Utilities" title="Files and utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations" title="App integrations">♧<small>Apps</small></button>';
   layout.append(toolRail,stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
-  /* Repair only overlapping starter layouts; preserve user-arranged workflows. */
+  /* Repair only overlapping starter layouts; preserve workflows that are already arranged. */
   requestAnimationFrame(()=>{
    const canvas=document.getElementById('canvas');if(!canvas)return;
    const nodes=[...canvas.querySelectorAll('.node')];
@@ -824,8 +824,23 @@ if(page==='workflows'){
     const a=node.getBoundingClientRect(),b=other.getBoundingClientRect();
     return a.left<b.right-8&&a.right>b.left+8&&a.top<b.bottom-8&&a.bottom>b.top+8;
    }));
-   if(overlaps)document.getElementById('autoArrangeNodes')?.click();
-   requestAnimationFrame(()=>document.getElementById('fitWorkflowCanvas')?.click());
+   if(!overlaps||!nodes.length)return;
+   const compact=window.matchMedia('(max-width:700px)').matches;
+   const columns=compact?1:Math.min(2,nodes.length);
+   const nodeW=Math.max(228,...nodes.map(node=>node.offsetWidth));
+   const nodeH=Math.max(132,...nodes.map(node=>node.offsetHeight));
+   const gapX=compact?24:72,gapY=36,rows=Math.ceil(nodes.length/columns);
+   const graphWidth=columns*nodeW+Math.max(0,columns-1)*gapX;
+   const canvasWidth=Math.max(canvas.clientWidth,graphWidth+64);
+   const canvasHeight=Math.max(620,48+rows*nodeH+Math.max(0,rows-1)*gapY);
+   const baseX=compact?24:Math.max(32,(canvasWidth-graphWidth)/2);
+   canvas.style.minWidth=canvasWidth+'px';canvas.style.height=canvasHeight+'px';
+   nodes.forEach((node,index)=>{
+    const column=compact?0:index%columns,row=compact?index:Math.floor(index/columns);
+    node.style.left=(baseX+column*(nodeW+gapX))+'px';
+    node.style.top=(24+row*(nodeH+gapY))+'px';
+   });
+   persistWorkflow();drawWorkflowLinks();
   });
   const appRoot=document.querySelector('.app'),mainRoot=document.querySelector('.main'),oldTopbar=document.querySelector('.main>.topbar');
   document.body.classList.add('agent-builder-reference-mode');
