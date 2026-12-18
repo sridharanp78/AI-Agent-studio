@@ -806,7 +806,7 @@ if(page==='workflows'){
   if(zoomControls)zoomDock.appendChild(zoomControls);
   const editDock=document.createElement('div');editDock.className='workflow-edit-float';editDock.setAttribute('aria-label','Workflow editing actions');
   ['undoWorkflow','redoWorkflow','connectNodes','removeWorkflowLink','duplicateWorkflowNode','deleteWorkflowNode','autoArrangeNodes','centerWorkflowCanvas','fitWorkflowCanvas','panWorkflowCanvas','groupWorkflowNodes','ungroupWorkflowNodes'].forEach(id=>{const control=workflowToolbar?.querySelector('#'+id);if(control)editDock.appendChild(control)});
-  if(workflowToolbar){workflowToolbar.hidden=true;workflowToolbar.setAttribute('aria-hidden','true');stage.appendChild(workflowToolbar);}
+  if(workflowToolbar){workflowToolbar.hidden=true;workflowToolbar.setAttribute('aria-hidden','true');workflowToolbar.style.setProperty('display','none','important');stage.appendChild(workflowToolbar);}
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
   const workflowSaveStatus=document.getElementById('workflowSaveStatus');if(workflowSaveStatus){workflowSaveStatus.classList.add('workflow-save-status-float');stage.appendChild(workflowSaveStatus)}
@@ -1008,7 +1008,7 @@ if(page==='workflows'){
   const applyWorkflowBuilderGrid=()=>{
    const mobile=window.matchMedia('(max-width:700px)').matches;
    const narrow=window.matchMedia('(max-width:380px)').matches;
-   const tablet=window.matchMedia('(max-width:1100px)').matches;
+   const tablet=window.matchMedia('(max-width:1200px)').matches;
    const railWidth=narrow?'42px':mobile?'48px':tablet?'58px':'64px';
    layout.style.setProperty('display','grid','important');
    layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'64px minmax(0,1fr) minmax(300px,340px)','important');
