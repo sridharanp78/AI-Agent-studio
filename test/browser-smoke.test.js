@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createServer as createHttpServer } from "node:http";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,9 @@ async function unusedPort() {
 
 test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Playground", async t => {
   const dataDir = await mkdtemp(path.join(tmpdir(), "ai-agent-studio-browser-"));
+  const screenshotDir = path.resolve("artifacts/visual-audit");
+  await rm(screenshotDir, { recursive: true, force: true });
+  await mkdir(screenshotDir, { recursive: true });
   const port = await unusedPort();
   const providerPort = await unusedPort();
   const base = `http://127.0.0.1:${port}`;
@@ -681,6 +684,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     });
     assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+    await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
   // Exercise the remaining common desktop breakpoints. Every audited page
@@ -760,6 +764,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(dimensions.alignment.stage.right<=dimensions.viewport+2, "mobile Agent Builder canvas exceeds the viewport: "+JSON.stringify(dimensions.alignment));
       assert.ok(Math.abs(dimensions.alignment.inspector.left-dimensions.alignment.stage.left)<=2 && Math.abs(dimensions.alignment.inspector.right-dimensions.alignment.stage.right)<=2, "mobile Agent Builder inspector must align below the canvas: "+JSON.stringify(dimensions.alignment));
       assert.ok(dimensions.alignment.inspector.top>=dimensions.alignment.stage.bottom-2, "mobile Agent Builder inspector must sit below the canvas: "+JSON.stringify(dimensions.alignment));
+    }
+    if (pageName === "workflows" || pageName === "overview") {
+      await page.screenshot({ path: path.join(screenshotDir, `${pageName}-mobile-390.png`), fullPage: true, animations: "disabled" });
     }
     if (pageName !== mobilePages[mobilePages.length - 1]) {
       await page.evaluate(() => document.getElementById("sidebarToggle")?.click());
