@@ -818,14 +818,29 @@ if(page==='workflows'){
    editDock.style.setProperty('align-items','stretch','important');editDock.style.setProperty('gap','4px','important');
    editDock.style.setProperty('width','calc(100% - 16px)','important');editDock.style.setProperty('margin','8px','important');
    editDock.style.setProperty('pointer-events','auto','important');
+   const compactDock=window.matchMedia('(max-width:700px)').matches;
    [...editDock.children].forEach(control=>{
     control.style.setProperty('display','flex','important');control.style.setProperty('width','100%','important');
-    control.style.setProperty('min-width','0','important');control.style.setProperty('min-height','28px','important');
-    control.style.setProperty('padding','5px 4px','important');control.style.setProperty('font-size','10px','important');
+    control.style.setProperty('min-width','0','important');control.style.setProperty('min-height',compactDock?'26px':'28px','important');
+    control.style.setProperty('padding',compactDock?'4px 2px':'5px 4px','important');control.style.setProperty('font-size',compactDock?'8px':'10px','important');
     control.style.setProperty('line-height','1.15','important');control.style.setProperty('white-space','nowrap','important');
     control.style.setProperty('justify-content','center','important');
    });
    stage.insertBefore(editDock,workflowCanvas);
+  }
+  if(workflowSaveStatus){
+   workflowSaveStatus.style.setProperty('position','relative','important');
+   workflowSaveStatus.style.setProperty('left','auto','important');workflowSaveStatus.style.setProperty('right','auto','important');
+   workflowSaveStatus.style.setProperty('top','auto','important');workflowSaveStatus.style.setProperty('bottom','auto','important');
+   workflowSaveStatus.style.setProperty('align-self','flex-end','important');workflowSaveStatus.style.setProperty('margin','4px 8px','important');
+   workflowSaveStatus.style.setProperty('max-width','calc(100% - 16px)','important');
+  }
+  if(zoomDock){
+   zoomDock.style.setProperty('position','relative','important');
+   zoomDock.style.setProperty('left','auto','important');zoomDock.style.setProperty('right','auto','important');
+   zoomDock.style.setProperty('top','auto','important');zoomDock.style.setProperty('bottom','auto','important');
+   zoomDock.style.setProperty('align-self','flex-start','important');zoomDock.style.setProperty('margin','4px 8px 8px','important');
+   zoomDock.style.setProperty('width','max-content','important');
   }
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
   toolRail.innerHTML='<button class="rail-add" type="button" data-rail-search title="Search and add nodes" aria-label="Search and add nodes">＋</button><button type="button" data-rail-category="All nodes" title="All node categories">⌕<small>All</small></button><button type="button" data-rail-category="AI Agents" title="AI agents">✦<small>Agents</small></button><button type="button" data-rail-category="Triggers" title="Workflow triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models" title="AI models and memory">⬡<small>Models</small></button><button type="button" data-rail-category="Logic" title="Logic and routing">⌁<small>Logic</small></button><button type="button" data-rail-category="Data" title="Data transformation">▤<small>Data</small></button><button type="button" data-rail-category="Utilities" title="Files and utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations" title="App integrations">♧<small>Apps</small></button>';
