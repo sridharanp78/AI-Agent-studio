@@ -591,6 +591,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#agentModel").inputValue(), "claude-sonnet", "model catalog should carry the selected model into Agent Builder");
 
   const auditedPages = ["overview", "agents", "workflows", "workflow-library", "store", "playground", "tools", "knowledge", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews"];
+  const renderedPageSnapshots = [];
   for (const pageName of auditedPages) {
     const navButton = page.locator(`.sidebar .nav button[data-page='${pageName}']`);
     await navButton.click();
@@ -637,6 +638,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       })()
     }));
     console.log("PAGE_ALIGNMENT_AUDIT", pageName, JSON.stringify(desktopLayout.alignment));
+    assert.ok(!renderedPageSnapshots.some(snapshot => snapshot.text === desktopLayout.pageText), `${pageName} rendered the same content as ${renderedPageSnapshots.find(snapshot => snapshot.text === desktopLayout.pageText)?.page}; navigation must replace the page content, not only update the active sidebar item`);
+    renderedPageSnapshots.push({ page: pageName, text: desktopLayout.pageText });
     assert.ok(desktopLayout.documentWidth <= desktopLayout.viewport + 2, `${pageName} overflows the desktop viewport: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.viewScrollWidth <= desktopLayout.viewClientWidth + 2, `${pageName} content has horizontal overflow on desktop: ${JSON.stringify(desktopLayout)}`);
     assert.ok(desktopLayout.pageHeadVisible, `${pageName} page heading is hidden: ${JSON.stringify(desktopLayout)}`);
