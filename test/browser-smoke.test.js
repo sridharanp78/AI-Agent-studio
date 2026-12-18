@@ -684,6 +684,18 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     });
     assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+    if (pageName === "agents") {
+      const gallery = await page.evaluate(() => {
+        const grid=document.querySelector(".agent-category-grid"),card=grid?.querySelector(".agent-gallery-card");
+        const main=card?.querySelector(".agent-gallery-main"),title=card?.querySelector(".agent-gallery-title-row h3");
+        const box=element=>{const r=element?.getBoundingClientRect();return r?{width:Math.round(r.width),height:Math.round(r.height)}:null;};
+        return {columns:grid?getComputedStyle(grid).gridTemplateColumns.split(" ").length:0,card:box(card),main:box(main),title:box(title),titleScroll:title?.scrollWidth||0,titleClient:title?.clientWidth||0};
+      });
+      assert.equal(gallery.columns, 2, "1120px Agents gallery should use two readable cards per row: "+JSON.stringify(gallery));
+      assert.ok(gallery.card && gallery.card.width >= 350, "Agents cards must retain enough width for their content: "+JSON.stringify(gallery));
+      assert.ok(gallery.main && gallery.main.width >= 150, "Agent title and details must not collapse into a narrow vertical strip: "+JSON.stringify(gallery));
+      assert.ok(gallery.title && gallery.titleScroll <= gallery.titleClient + 2, "Agent title must fit its content track without horizontal overflow: "+JSON.stringify(gallery));
+    }
     if (pageName === "workflows") {
       await page.waitForTimeout(300);
       await page.waitForFunction(() => [...document.querySelectorAll("#canvas .node-visual img")].every(img => img.complete), null, { timeout: 5000 });
