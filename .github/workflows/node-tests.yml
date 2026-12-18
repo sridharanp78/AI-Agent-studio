@@ -47,3 +47,11 @@ jobs:
         run: npm test
       - name: Validate server and browser scripts
         run: npm run prestart
+      - name: Upload responsive visual audit screenshots
+        if: always() && matrix.postgres-version == 16
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-visual-audit-screenshots
+          path: artifacts/visual-audit/*.png
+          if-no-files-found: warn
+          retention-days: 7
