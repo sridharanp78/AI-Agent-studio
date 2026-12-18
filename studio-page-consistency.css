@@ -813,3 +813,11 @@ body.agent-builder-reference-mode .workflow-edit-float button{
     max-width:100%!important;word-break:normal!important;overflow-wrap:break-word!important;
   }
 }
+
+
+/* Keep the Knowledge Base header action on one line at desktop and mobile widths. */
+body.daylight-catalog .page-head #chooseKnowledge{
+  min-width:156px!important;flex:0 0 auto!important;white-space:nowrap!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;
+}
