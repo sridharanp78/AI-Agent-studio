@@ -460,7 +460,7 @@ body.daylight-catalog .agent-detail-node-index{
 #view:has(#canvas) .workflow-builder-fullscreen .workflow-edit-float{
   max-width:calc(100% - 20px)!important;
 }
-@media(max-width:1100px){
+@media(max-width:1200px){
   #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
     grid-template-columns:58px minmax(0,1fr)!important;
     grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
@@ -735,5 +735,63 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   }
   body.daylight-catalog .main:has(#view #canvas) > .topbar {
     padding-inline: 28px !important;
+  }
+}
+
+
+/* Screenshot-led Agent Builder corrections: give the canvas usable width at
+   the supplied 1120px preview size, keep the original controls in one dock,
+   and force the legacy inspector heading into the light theme. */
+@media(max-width:1200px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:58px minmax(0,1fr)!important;
+    grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
+    height:auto!important;min-height:0!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    grid-column:1!important;grid-row:1 / span 2!important;
+    width:58px!important;min-width:58px!important;max-width:58px!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+    grid-column:2!important;grid-row:1!important;min-height:480px!important;height:auto!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>#nodeConfigPanel{
+    grid-column:2!important;grid-row:2!important;max-height:46vh!important;min-height:220px!important;
+  }
+}
+body.agent-builder-reference-mode .workflow-builder-stage>.canvas-tools{
+  display:none!important;visibility:hidden!important;
+}
+body.agent-builder-reference-mode .workflow-edit-float{
+  top:8px!important;left:8px!important;right:8px!important;
+  display:flex!important;flex-wrap:wrap!important;align-content:flex-start!important;
+  gap:4px!important;max-width:calc(100% - 16px)!important;
+}
+body.agent-builder-reference-mode .workflow-edit-float button{
+  flex:0 0 auto!important;min-width:0!important;min-height:28px!important;
+  padding:5px 7px!important;font-size:10px!important;line-height:1.15!important;
+  white-space:nowrap!important;
+}
+#view:has(#canvas) #nodeConfigPanel>.panel-head{
+  background:#fff!important;color:#263247!important;border-color:#e2e7f0!important;
+}
+#view:has(#canvas) #nodeConfigPanel>.panel-head h3,
+#view:has(#canvas) #nodeConfigPanel>.panel-head .panel-sub{
+  color:#263247!important;
+}
+@media(max-width:700px){
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:48px!important;min-width:48px!important;max-width:48px!important;
+  }
+  body.agent-builder-reference-mode .workflow-edit-float{
+    top:6px!important;left:6px!important;right:6px!important;gap:3px!important;
+  }
+  body.agent-builder-reference-mode .workflow-edit-float button{
+    min-height:25px!important;padding:4px 5px!important;font-size:9px!important;
+  }
+}
+@media(max-width:380px){
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:42px!important;min-width:42px!important;max-width:42px!important;
   }
 }

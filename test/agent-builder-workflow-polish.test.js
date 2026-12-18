@@ -399,8 +399,8 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=f1309ca'));
-  assert.ok(html.includes('studio-page-consistency.css?v=188-wide-shell-align-3'));
-  assert.ok(html.includes('app-main.js?v=f1309ca'));
+  assert.ok(html.includes('studio-page-consistency.css?v=193-agent-builder-responsive-4'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -427,7 +427,7 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.ok(html.includes('app-main.js?v=f1309ca'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
   assert.match(html, /workflow-fullscreen-grid-track-override/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
   assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
@@ -569,7 +569,7 @@ test("Agent Builder browser exposes canonical categories and every original node
 test("Agent Builder keeps the canvas and inspector usable on narrow screens", () => {
   assert.match(app, /matchMedia\('\(max-width:700px\)'\)/);
   assert.match(app, /matchMedia\('\(max-width:380px\)'\)/);
-  assert.match(app, /matchMedia\('\(max-width:1100px\)'\)/);
+  assert.match(app, /matchMedia\('\(max-width:1200px\)'\)/);
   assert.match(app, /grid-template-rows',mobile\?'minmax\(390px,1fr\) minmax\(220px,auto\)':tablet\?'minmax\(480px,1fr\) minmax\(220px,auto\)'/);
   assert.match(app, /max-height',mobile\?'42vh':tablet\?'46vh':'100%'/);
   assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'64px minmax\(0,1fr\) minmax\(300px,340px\)'/);

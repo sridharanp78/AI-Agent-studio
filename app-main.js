@@ -430,7 +430,7 @@ function workflowNodeImageElement(label){
  img.alt=String(label||'Workflow node')+' logo';
  img.loading='lazy';img.decoding='async';img.draggable=false;
  img.src=spec.brand?'https://cdn.simpleicons.org/'+spec.brand:'https://api.iconify.design/lucide/'+spec.icon+'.svg?color=%2364758b';
- img.onerror=()=>{img.onerror=null;img.src='https://api.iconify.design/lucide/puzzle.svg?color=%2364758b'};
+ img.onerror=()=>{img.onerror=null;const words=String(label||'Workflow node').trim().split(/\s+/).filter(Boolean);const glyph=(words.slice(0,2).map(word=>word[0]).join('')||'WF').toUpperCase().replace(/[^A-Z0-9]/g,'');const palette=['#765be8','#438da8','#39956b','#b36a8d','#6b82b8','#9a7a43'];const hash=Array.from(String(label||'')).reduce((value,char)=>(value*31+char.charCodeAt(0))>>>0,7);const color=palette[hash%palette.length];const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="#f2efff"/><path d="M7 8h18v16H7z" fill="none" stroke="'+color+'" stroke-width="1.5" opacity=".45"/><text x="16" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="'+color+'">'+glyph+'</text></svg>';img.src='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)};
  return img;
 }
 function applyRealWorkflowNodeImages(root=document){
@@ -806,16 +806,72 @@ if(page==='workflows'){
   if(zoomControls)zoomDock.appendChild(zoomControls);
   const editDock=document.createElement('div');editDock.className='workflow-edit-float';editDock.setAttribute('aria-label','Workflow editing actions');
   ['undoWorkflow','redoWorkflow','connectNodes','removeWorkflowLink','duplicateWorkflowNode','deleteWorkflowNode','autoArrangeNodes','centerWorkflowCanvas','fitWorkflowCanvas','panWorkflowCanvas','groupWorkflowNodes','ungroupWorkflowNodes'].forEach(id=>{const control=workflowToolbar?.querySelector('#'+id);if(control)editDock.appendChild(control)});
-  if(workflowToolbar)stage.appendChild(workflowToolbar);
+  if(workflowToolbar){workflowToolbar.hidden=true;workflowToolbar.setAttribute('aria-hidden','true');workflowToolbar.style.setProperty('display','none','important');stage.appendChild(workflowToolbar);}
   if(workflowHeading)stage.appendChild(workflowHeading);
   stage.appendChild(workflowCanvas);
   const workflowSaveStatus=document.getElementById('workflowSaveStatus');if(workflowSaveStatus){workflowSaveStatus.classList.add('workflow-save-status-float');stage.appendChild(workflowSaveStatus)}
   if(zoomControls)stage.appendChild(zoomDock);
-  if(editDock.children.length)stage.appendChild(editDock);
+  if(editDock.children.length){
+   editDock.style.setProperty('position','relative','important');
+   editDock.style.setProperty('top','auto','important');editDock.style.setProperty('left','auto','important');editDock.style.setProperty('right','auto','important');
+   editDock.style.setProperty('display','grid','important');editDock.style.setProperty('grid-template-columns','repeat(3,minmax(0,1fr))','important');
+   editDock.style.setProperty('align-items','stretch','important');editDock.style.setProperty('gap','4px','important');
+   editDock.style.setProperty('width','calc(100% - 16px)','important');editDock.style.setProperty('margin','8px','important');
+   editDock.style.setProperty('pointer-events','auto','important');
+   const compactDock=window.matchMedia('(max-width:700px)').matches;
+   [...editDock.children].forEach(control=>{
+    control.style.setProperty('display','flex','important');control.style.setProperty('width','100%','important');
+    control.style.setProperty('min-width','0','important');control.style.setProperty('min-height',compactDock?'26px':'28px','important');
+    control.style.setProperty('padding',compactDock?'4px 2px':'5px 4px','important');control.style.setProperty('font-size',compactDock?'8px':'10px','important');
+    control.style.setProperty('line-height','1.15','important');control.style.setProperty('white-space','nowrap','important');
+    control.style.setProperty('justify-content','center','important');
+   });
+   stage.insertBefore(editDock,workflowCanvas);
+  }
+  if(workflowSaveStatus){
+   workflowSaveStatus.style.setProperty('position','relative','important');
+   workflowSaveStatus.style.setProperty('left','auto','important');workflowSaveStatus.style.setProperty('right','auto','important');
+   workflowSaveStatus.style.setProperty('top','auto','important');workflowSaveStatus.style.setProperty('bottom','auto','important');
+   workflowSaveStatus.style.setProperty('align-self','flex-end','important');workflowSaveStatus.style.setProperty('margin','4px 8px','important');
+   workflowSaveStatus.style.setProperty('max-width','calc(100% - 16px)','important');
+  }
+  if(zoomDock){
+   zoomDock.style.setProperty('position','relative','important');
+   zoomDock.style.setProperty('left','auto','important');zoomDock.style.setProperty('right','auto','important');
+   zoomDock.style.setProperty('top','auto','important');zoomDock.style.setProperty('bottom','auto','important');
+   zoomDock.style.setProperty('align-self','flex-start','important');zoomDock.style.setProperty('margin','4px 8px 8px','important');
+   zoomDock.style.setProperty('width','max-content','important');
+  }
   const toolRail=document.createElement('aside');toolRail.className='agent-builder-tool-rail';toolRail.setAttribute('aria-label','Node categories');
   toolRail.innerHTML='<button class="rail-add" type="button" data-rail-search title="Search and add nodes" aria-label="Search and add nodes">＋</button><button type="button" data-rail-category="All nodes" title="All node categories">⌕<small>All</small></button><button type="button" data-rail-category="AI Agents" title="AI agents">✦<small>Agents</small></button><button type="button" data-rail-category="Triggers" title="Workflow triggers">◉<small>Triggers</small></button><button type="button" data-rail-category="Models" title="AI models and memory">⬡<small>Models</small></button><button type="button" data-rail-category="Logic" title="Logic and routing">⌁<small>Logic</small></button><button type="button" data-rail-category="Data" title="Data transformation">▤<small>Data</small></button><button type="button" data-rail-category="Utilities" title="Files and utilities">⚒<small>Utilities</small></button><button type="button" data-rail-category="Integrations" title="App integrations">♧<small>Apps</small></button>';
   layout.append(toolRail,stage,workflowConfig);
   workflowEditorPanel.insertBefore(layout,workflowEditorPanel.firstChild);
+  /* Repair only overlapping starter layouts; preserve workflows that are already arranged. */
+  requestAnimationFrame(()=>{
+   const canvas=document.getElementById('canvas');if(!canvas)return;
+   const nodes=[...canvas.querySelectorAll('.node')];
+   const overlaps=nodes.some((node,index)=>nodes.slice(index+1).some(other=>{
+    const a=node.getBoundingClientRect(),b=other.getBoundingClientRect();
+    return a.left<b.right-8&&a.right>b.left+8&&a.top<b.bottom-8&&a.bottom>b.top+8;
+   }));
+   if(!overlaps||!nodes.length)return;
+   const compact=window.matchMedia('(max-width:700px)').matches;
+   const columns=compact?1:Math.min(2,nodes.length);
+   const nodeW=Math.max(228,...nodes.map(node=>node.offsetWidth));
+   const nodeH=Math.max(132,...nodes.map(node=>node.offsetHeight));
+   const gapX=compact?24:72,gapY=36,rows=Math.ceil(nodes.length/columns);
+   const graphWidth=columns*nodeW+Math.max(0,columns-1)*gapX;
+   const canvasWidth=Math.max(canvas.clientWidth,graphWidth+64);
+   const canvasHeight=Math.max(620,48+rows*nodeH+Math.max(0,rows-1)*gapY);
+   const baseX=compact?24:Math.max(32,(canvasWidth-graphWidth)/2);
+   canvas.style.minWidth=canvasWidth+'px';canvas.style.height=canvasHeight+'px';
+   nodes.forEach((node,index)=>{
+    const column=compact?0:index%columns,row=compact?index:Math.floor(index/columns);
+    node.style.left=(baseX+column*(nodeW+gapX))+'px';
+    node.style.top=(24+row*(nodeH+gapY))+'px';
+   });
+   persistWorkflow();drawWorkflowLinks();
+  });
   const appRoot=document.querySelector('.app'),mainRoot=document.querySelector('.main'),oldTopbar=document.querySelector('.main>.topbar');
   document.body.classList.add('agent-builder-reference-mode');
   if(oldTopbar)oldTopbar.hidden=false;
@@ -982,7 +1038,7 @@ if(page==='workflows'){
   const applyWorkflowBuilderGrid=()=>{
    const mobile=window.matchMedia('(max-width:700px)').matches;
    const narrow=window.matchMedia('(max-width:380px)').matches;
-   const tablet=window.matchMedia('(max-width:1100px)').matches;
+   const tablet=window.matchMedia('(max-width:1200px)').matches;
    const railWidth=narrow?'42px':mobile?'48px':tablet?'58px':'64px';
    layout.style.setProperty('display','grid','important');
    layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'64px minmax(0,1fr) minmax(300px,340px)','important');
