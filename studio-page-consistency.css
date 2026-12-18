@@ -780,10 +780,18 @@ body.agent-builder-reference-mode .workflow-edit-float button{
   color:#263247!important;
 }
 @media(max-width:700px){
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:48px!important;min-width:48px!important;max-width:48px!important;
+  }
   body.agent-builder-reference-mode .workflow-edit-float{
     top:6px!important;left:6px!important;right:6px!important;gap:3px!important;
   }
   body.agent-builder-reference-mode .workflow-edit-float button{
     min-height:25px!important;padding:4px 5px!important;font-size:9px!important;
+  }
+}
+@media(max-width:380px){
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:42px!important;min-width:42px!important;max-width:42px!important;
   }
 }
