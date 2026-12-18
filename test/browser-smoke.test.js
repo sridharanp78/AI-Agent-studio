@@ -820,6 +820,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(dimensions.pageHeadVisible, `${pageName} mobile page heading is hidden: ${JSON.stringify(dimensions)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarLeft - dimensions.alignment.headLeft) <= 2, `${pageName} mobile topbar left edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarRight - dimensions.alignment.headRight) <= 2, `${pageName} mobile topbar right edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
+    if(pageName==="settings"){
+      const nav=await page.evaluate(()=>{
+        const root=document.querySelector(".settings-nav"),tabs=[...document.querySelectorAll(".settings-nav a")];
+        return {columns:root?getComputedStyle(root).gridTemplateColumns.split(" ").length:0,width:Math.round(root?.getBoundingClientRect().width||0),overflow:root?root.scrollWidth>root.clientWidth+2:true,clippedTabs:tabs.filter(tab=>tab.scrollWidth>tab.clientWidth+2).length,minTabWidth:tabs.length?Math.min(...tabs.map(tab=>Math.round(tab.getBoundingClientRect().width))):0};
+      });
+      assert.equal(nav.columns, 2, "mobile Settings navigation should wrap into two columns: "+JSON.stringify(nav));
+      assert.ok(nav.width>300 && nav.minTabWidth>=120, "mobile Settings tabs must have readable widths: "+JSON.stringify(nav));
+      assert.equal(nav.overflow, false, "mobile Settings navigation must not overflow horizontally: "+JSON.stringify(nav));
+      assert.equal(nav.clippedTabs, 0, "mobile Settings tab labels must remain visible: "+JSON.stringify(nav));
+    }
     if(pageName==="workflows"){
       assert.ok(dimensions.alignment.rail && dimensions.alignment.stage && dimensions.alignment.inspector, "mobile Agent Builder must show the rail, canvas and inspector: "+JSON.stringify(dimensions.alignment));
       assert.ok(dimensions.alignment.rail.right+6<=dimensions.alignment.stage.left, "mobile Agent Builder canvas overlaps its category rail: "+JSON.stringify(dimensions.alignment));
