@@ -684,6 +684,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     });
     assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+    if (pageName === "integrations") {
+      const catalog = await page.evaluate(() => {
+        const grid=document.querySelector("#integrationGrid"),cards=[...document.querySelectorAll("#integrationGrid .integration-card")];
+        const widths=cards.map(card=>Math.round(card.getBoundingClientRect().width));
+        return {columns:grid?getComputedStyle(grid).gridTemplateColumns.split(" ").length:0,count:cards.length,minCardWidth:widths.length?Math.min(...widths):0,overflowing:cards.filter(card=>card.scrollWidth>card.clientWidth+2).length};
+      });
+      assert.equal(catalog.columns, 2, "1120px Integrations catalog should use two readable columns: "+JSON.stringify(catalog));
+      assert.ok(catalog.count >= 6 && catalog.minCardWidth >= 350, "Integration cards must have room for status details: "+JSON.stringify(catalog));
+      assert.equal(catalog.overflowing, 0, "Integration card contents must not overflow their card width: "+JSON.stringify(catalog));
+    }
     if (pageName === "knowledge") {
       const action = await page.evaluate(() => {
         const button=document.querySelector("#chooseKnowledge");
