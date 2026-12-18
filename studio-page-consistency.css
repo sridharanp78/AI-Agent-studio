@@ -795,3 +795,21 @@ body.agent-builder-reference-mode .workflow-edit-float button{
     width:42px!important;min-width:42px!important;max-width:42px!important;
   }
 }
+
+
+/* Keep the existing three-column agent gallery readable at 1120px previews. */
+@media(min-width:701px) and (max-width:1200px){
+  body.daylight-catalog .agent-category-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  body.daylight-catalog .agent-gallery-card{min-width:0!important;}
+  body.daylight-catalog .agent-gallery-top{
+    grid-template-columns:76px minmax(0,1fr) 30px!important;
+    gap:14px!important;
+  }
+  body.daylight-catalog .agent-gallery-main,
+  body.daylight-catalog .agent-gallery-title-row{min-width:0!important;}
+  body.daylight-catalog .agent-gallery-title-row h3{
+    max-width:100%!important;word-break:normal!important;overflow-wrap:break-word!important;
+  }
+}
