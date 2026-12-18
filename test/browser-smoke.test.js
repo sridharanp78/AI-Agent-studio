@@ -684,6 +684,24 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     });
     assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+    if (pageName === "workflows") {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(() => [...document.querySelectorAll("#canvas .node-visual img")].every(img => img.complete), null, { timeout: 5000 });
+      const builder = await page.evaluate(() => {
+        const rect = selector => { const r=document.querySelector(selector)?.getBoundingClientRect(); return r?{left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom),width:Math.round(r.width)}:null; };
+        const nodes=[...document.querySelectorAll("#canvas .node")].map(node=>node.getBoundingClientRect());
+        let overlaps=0;
+        for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
+        const images=[...document.querySelectorAll("#canvas .node-visual img")];
+        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
+      });
+      assert.ok(builder.stage && builder.stage.width >= 500, "1120px Agent Builder canvas should have a usable width: "+JSON.stringify(builder));
+      assert.ok(builder.inspector && builder.inspector.top >= builder.stage.bottom - 2, "1120px inspector should sit below the widened canvas: "+JSON.stringify(builder));
+      assert.equal(builder.toolbar, "none", "the original toolbar must not overlap the compact editing dock: "+JSON.stringify(builder));
+      assert.equal(builder.panelHead, "rgb(255, 255, 255)", "Agent Builder inspector heading must use the light surface: "+JSON.stringify(builder));
+      assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
+      assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
+    }
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
@@ -743,6 +761,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
     }
+    if (pageName === "workflows") await page.waitForTimeout(300);
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
@@ -764,6 +783,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(dimensions.alignment.stage.right<=dimensions.viewport+2, "mobile Agent Builder canvas exceeds the viewport: "+JSON.stringify(dimensions.alignment));
       assert.ok(Math.abs(dimensions.alignment.inspector.left-dimensions.alignment.stage.left)<=2 && Math.abs(dimensions.alignment.inspector.right-dimensions.alignment.stage.right)<=2, "mobile Agent Builder inspector must align below the canvas: "+JSON.stringify(dimensions.alignment));
       assert.ok(dimensions.alignment.inspector.top>=dimensions.alignment.stage.bottom-2, "mobile Agent Builder inspector must sit below the canvas: "+JSON.stringify(dimensions.alignment));
+      const mobileBuilder = await page.evaluate(() => {
+        const nodes=[...document.querySelectorAll("#canvas .node")].map(node=>node.getBoundingClientRect());let overlaps=0;
+        for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
+        return {overlaps,toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor};
+      });
+      assert.equal(mobileBuilder.overlaps, 0, "mobile starter workflow nodes must not overlap: "+JSON.stringify(mobileBuilder));
+      assert.equal(mobileBuilder.toolbar, "none", "mobile original toolbar must be hidden behind the compact editing dock: "+JSON.stringify(mobileBuilder));
+      assert.equal(mobileBuilder.panelHead, "rgb(255, 255, 255)", "mobile inspector heading must be light: "+JSON.stringify(mobileBuilder));
     }
     if (pageName === "workflows" || pageName === "overview") {
       await page.screenshot({ path: path.join(screenshotDir, `${pageName}-mobile-390.png`), fullPage: true, animations: "disabled" });
