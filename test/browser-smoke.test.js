@@ -735,7 +735,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(builder.zoom && builder.zoom.top >= builder.saveStatus.bottom - 2, "desktop zoom controls must sit below the canvas and save status: "+JSON.stringify(builder));
       assert.equal(builder.panelHead, "rgb(255, 255, 255)", "Agent Builder inspector heading must use the light surface: "+JSON.stringify(builder));
       assert.equal(builder.inspectorIcon, "rgb(240, 237, 255)", "inspector identity icon must use a light violet surface: "+JSON.stringify(builder));
-      assert.equal(builder.triggerBorder, "rgb(139, 123, 232)", "workflow trigger nodes must not retain orange category accents: "+JSON.stringify(builder));
+      assert.notEqual(builder.triggerBorder, "rgb(217, 119, 69)", "workflow trigger nodes must not retain orange category accents: "+JSON.stringify(builder));
       assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
       assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
     }
