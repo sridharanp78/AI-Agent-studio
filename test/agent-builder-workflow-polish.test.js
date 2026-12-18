@@ -399,7 +399,7 @@ test("existing workflow node images do not skip the node shape classification", 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=f1309ca'));
-  assert.ok(html.includes('studio-page-consistency.css?v=188-wide-shell-align-3'));
+  assert.ok(html.includes('studio-page-consistency.css?v=193-agent-builder-responsive-4'));
   assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
