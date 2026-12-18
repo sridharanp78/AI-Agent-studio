@@ -684,6 +684,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     });
     assert.ok(Math.abs(previewGeometry.sidebar?.top ?? -999) <= 2 && Math.abs(previewGeometry.main?.top ?? -999) <= 2 && Math.abs(previewGeometry.topbar?.top ?? -999) <= 2, `${pageName} screenshot-sized preview shell is vertically offset: ${JSON.stringify(previewGeometry)}`);
     assert.ok(previewGeometry.heading && previewGeometry.heading.top < 220, `${pageName} screenshot-sized preview heading is too far below the topbar: ${JSON.stringify(previewGeometry)}`);
+    if (pageName === "knowledge") {
+      const action = await page.evaluate(() => {
+        const button=document.querySelector("#chooseKnowledge");
+        const rect=button?.getBoundingClientRect();
+        return {width:rect?Math.round(rect.width):0,height:rect?Math.round(rect.height):0,whiteSpace:button?getComputedStyle(button).whiteSpace:"missing"};
+      });
+      assert.ok(action.width >= 156, "Knowledge Base header action must have enough width for its label: "+JSON.stringify(action));
+      assert.ok(action.height <= 42, "Knowledge Base header action must remain on one line: "+JSON.stringify(action));
+      assert.equal(action.whiteSpace, "nowrap", "Knowledge Base header action must not wrap: "+JSON.stringify(action));
+    }
     if (pageName === "agents") {
       const gallery = await page.evaluate(() => {
         const grid=document.querySelector(".agent-category-grid"),card=grid?.querySelector(".agent-gallery-card");
