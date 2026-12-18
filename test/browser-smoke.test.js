@@ -591,6 +591,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(await page.locator("#agentModel").inputValue(), "claude-sonnet", "model catalog should carry the selected model into Agent Builder");
 
   const auditedPages = ["overview", "agents", "workflows", "workflow-library", "store", "playground", "tools", "knowledge", "integrations", "drive", "schedules", "analytics", "docs", "billing", "settings", "crews"];
+  const routeFingerprints = new Map();
   for (const pageName of auditedPages) {
     const navButton = page.locator(`.sidebar .nav button[data-page='${pageName}']`);
     await navButton.click();
@@ -600,6 +601,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
     }
+    const routeIdentity = await page.evaluate(() => {
+      const root = document.getElementById("view");
+      const visible = node => { const style = getComputedStyle(node), rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0; };
+      const heading = [...root.querySelectorAll("h1,h2,[role=heading]")].find(node => visible(node) && (node.innerText || node.textContent || "").trim());
+      const text = (root.innerText || "").replace(/\\s+/g, " ").trim();
+      return { heading: (heading?.innerText || heading?.textContent || "").replace(/\\s+/g, " ").trim(), fingerprint: text.slice(0, 360), textLength: text.length };
+    });
+    assert.ok(routeIdentity.heading, `${pageName} must render its own visible page heading: ${JSON.stringify(routeIdentity)}`);
+    assert.ok(routeIdentity.textLength >= 40, `${pageName} must render meaningful page content: ${JSON.stringify(routeIdentity)}`);
+    for (const [otherPage, fingerprint] of routeFingerprints) {
+      assert.notEqual(routeIdentity.fingerprint, fingerprint, `${pageName} rendered the same page content as ${otherPage}; navigation may be reusing a generic or stale view`);
+    }
+    routeFingerprints.set(pageName, routeIdentity.fingerprint);
     const desktopLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
