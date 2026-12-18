@@ -866,3 +866,11 @@ body.daylight-catalog #canvas .node[data-behavior="logic"]{border-left-color:#9a
 body.daylight-catalog #canvas .node[data-behavior="integration"]{border-left-color:#6b9fc4!important}
 body.daylight-catalog #canvas .node[data-behavior="transform"]{border-left-color:#6fae9d!important}
 body.daylight-catalog #canvas .node[data-behavior="data"]{border-left-color:#91a0b6!important}
+
+
+/* Integration descriptions and status copy use the same cool slate palette as the rest of the workspace. */
+body.daylight-catalog #integrationGrid .integration-card p,
+body.daylight-catalog #integrationGrid .integration-card .integration-status,
+body.daylight-catalog #integrationGrid .integration-card .meta{
+  color:#68758b!important;
+}

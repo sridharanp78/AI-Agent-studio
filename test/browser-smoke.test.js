@@ -739,6 +739,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
       assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
     }
+    if(pageName==="integrations"){
+      const integrationCopy=await page.locator("#integrationGrid .integration-card").first().locator("p").evaluate(el=>getComputedStyle(el).color);
+      const integrationStatus=await page.locator("#integrationGrid .integration-card .integration-status").first().evaluate(el=>getComputedStyle(el).color);
+      assert.equal(integrationCopy,"rgb(104, 117, 139)","integration descriptions must use cool slate text, not the legacy warm brown palette");
+      assert.equal(integrationStatus,"rgb(104, 117, 139)","integration status copy must use the shared slate text palette");
+    }
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
