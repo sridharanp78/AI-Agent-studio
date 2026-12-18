@@ -3477,6 +3477,65 @@ body.daylight-catalog .bubble.user{background:#f0edff!important;color:#49358f!im
   body.daylight-catalog #view:has(#canvas) .workflow-builder-stage #canvas,
   body.daylight-catalog #canvas{height:62vh!important;min-height:420px!important}
 }
+
+
+/* Unified light workflow surfaces: neutralize legacy dark node overrides */
+body #view .n8n-node-library{
+  background:#fff!important;border:1px solid #e2e7f0!important;color:#263247!important;
+}
+body #view .n8n-node-library details{
+  background:#f8f9fd!important;border:1px solid #e2e7f0!important;
+}
+body #view .n8n-node-library summary{
+  color:#263247!important;background:#f8f9fd!important;
+}
+body #view .n8n-node-library summary small{color:#68758b!important}
+body #view .n8n-node-grid button{
+  background:#fff!important;border:1px solid #e2e7f0!important;color:#344158!important;
+}
+body #view .n8n-node-grid button:before{
+  background:#f0edff!important;color:#765be8!important;
+}
+body #view .n8n-node-grid button:hover{
+  background:#f7f5ff!important;border-color:#9b88ef!important;color:#4d3bb0!important;
+}
+body #view .canvas .node,
+body #view .canvas .node[data-kind]{
+  background:#fff!important;border:1px solid #dce2ee!important;color:#263247!important;
+  box-shadow:0 5px 16px rgba(38,50,71,.09)!important;
+}
+body #view .canvas .node b{color:#263247!important}
+body #view .canvas .node small{color:#68758b!important}
+body #view .canvas .node .node-type{
+  background:#f0edff!important;border:1px solid #ddd5ff!important;color:#654bd0!important;
+}
+body #view .canvas .node:before{background:#8b75ed!important}
+body #view .canvas .node:after{background:#fff!important;border-color:#9b88ef!important}
+body #view .canvas .node .node-input-port,
+body #view .canvas .node .node-output-port{
+  background:#fff!important;border-color:#8b75ed!important;
+  box-shadow:0 0 0 3px rgba(139,117,237,.12)!important;
+}
+body #view .canvas .node .node-output-port[data-branch="true"]{border-color:#39956b!important}
+body #view .canvas .node .node-output-port[data-branch="false"]{border-color:#c85c68!important}
+body #view #appNodeSettings{
+  background:#f8f9fd!important;border:1px solid #dce2ee!important;color:#263247!important;
+}
+body #view #appNodeSettings:before{color:#654bd0!important}
+body #view #nodeConfigPanel{background:#fff!important;color:#263247!important}
+body #view #nodeConfigPanel .node-config-intro{
+  background:#f8f9fd!important;border-color:#e2e7f0!important;
+}
+body #view #nodeConfigPanel #nodeConfigHeading{color:#263247!important}
+body #view #nodeConfigPanel #nodeConfigHelp{color:#68758b!important}
+body #view #nodeConfigPanel .node-config-section-label{color:#53627a!important}
+body #view #nodeConfigPanel input,
+body #view #nodeConfigPanel textarea,
+body #view #nodeConfigPanel select{
+  background:#fff!important;border-color:#d7deea!important;color:#263247!important;
+}
+body #view .canvas .workflow-links path{filter:none!important}
+
 </style>
 
 <link rel="stylesheet" href="/workflow-editor-polish.css?v=f1309ca">
