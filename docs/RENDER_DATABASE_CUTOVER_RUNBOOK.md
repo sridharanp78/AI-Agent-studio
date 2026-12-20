@@ -24,8 +24,13 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 
    ```powershell
    $env:PGDATABASE = Read-Host -Prompt "Paste the external connection URI"
-   pg_dump --format=custom --no-owner --no-acl --file="$PWD\ai-agent-studio-pre-cutover.dump" --dbname="$env:PGDATABASE"
-   Remove-Item Env:PGDATABASE
+   try {
+     if ([string]::IsNullOrWhiteSpace($env:PGDATABASE)) { throw "A connection URI is required." }
+     pg_dump --format=custom --no-owner --no-acl --file="$PWD\ai-agent-studio-pre-cutover.dump" --dbname="$env:PGDATABASE"
+     if ($LASTEXITCODE -ne 0) { throw "pg_dump failed with exit code $LASTEXITCODE." }
+   } finally {
+     Remove-Item Env:PGDATABASE -ErrorAction SilentlyContinue
+   }
    ```
 
    The URI is not stored in command history, but the typed value is visible in the terminal while entering it. It is temporarily held in this PowerShell process environment and removed immediately after the command. For stricter secret handling or recorded terminals, use a protected PostgreSQL service file. Protect the resulting dump as sensitive data.
@@ -34,6 +39,7 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 
    ```powershell
    pg_restore --list .\ai-agent-studio-pre-cutover.dump
+   if ($LASTEXITCODE -ne 0) { throw "The dump archive catalog could not be read." }
    ```
 
    This checks the archive catalog only; it does not replace a full restore test.
@@ -54,8 +60,13 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 
    ```powershell
    $env:PGDATABASE = Read-Host -Prompt "Paste the test database connection URI"
-   pg_restore --no-owner --no-acl --exit-on-error --dbname="$env:PGDATABASE" .\ai-agent-studio-pre-cutover.dump
-   Remove-Item Env:PGDATABASE
+   try {
+     if ([string]::IsNullOrWhiteSpace($env:PGDATABASE)) { throw "A connection URI is required." }
+     pg_restore --no-owner --no-acl --exit-on-error --dbname="$env:PGDATABASE" .\ai-agent-studio-pre-cutover.dump
+     if ($LASTEXITCODE -ne 0) { throw "pg_restore failed with exit code $LASTEXITCODE." }
+   } finally {
+     Remove-Item Env:PGDATABASE -ErrorAction SilentlyContinue
+   }
    ```
 
 3. Verify restored schemas, tables, row counts, and application-specific state against the source. At minimum inspect `app_state`, `knowledge_documents`, and any other non-system tables. Confirm JSON payloads and document chunks are present. Capture the successful restore exit code and compare key row counts; do not include sensitive payloads in the verification record.
