@@ -891,85 +891,13 @@ body.daylight-catalog #integrationGrid .integration-card .meta{
 }
 
 
-/* Responsive inspector placement: keep the settings panel beside the canvas
-   on compact desktop/tablet widths; move it below only on narrow phones. */
-@media (min-width: 761px) and (max-width: 1200px) {
-  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen {
-    grid-template-columns: 58px minmax(0, 1fr) minmax(260px, 300px) !important;
-    grid-template-rows: minmax(480px, 1fr) !important;
-    align-items: stretch !important;
-    height: auto !important;
-    min-height: 0 !important;
-    gap: 10px !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen > .agent-builder-tool-rail {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-    max-height: calc(100vh - 110px) !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen > .workflow-builder-stage {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    min-width: 0 !important;
-    min-height: 480px !important;
-    height: auto !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen > #nodeConfigPanel {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 300px !important;
-    max-height: calc(100vh - 110px) !important;
-    min-height: 0 !important;
-    align-self: stretch !important;
-    overflow: auto !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen #canvas {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 480px !important;
-  }
-}
-
-/* Narrow screens retain a compact tool rail and place node settings below
-   the canvas, where the inspector remains reachable without horizontal scroll. */
+/* On narrow phones, keep the settings inspector below the canvas and give it
+   enough vertical room to use its controls without an overly short scroll box. */
 @media (max-width: 760px) {
-  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen {
-    grid-template-columns: 48px minmax(0, 1fr) !important;
-    grid-template-rows: minmax(300px, 1fr) minmax(180px, auto) !important;
-    gap: 8px !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen > .agent-builder-tool-rail {
-    grid-column: 1 !important;
-    grid-row: 1 / span 2 !important;
-    width: 48px !important;
-    min-width: 48px !important;
-    max-width: 48px !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen > .workflow-builder-stage {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    min-width: 0 !important;
-    min-height: 300px !important;
-  }
   #view:has(#canvas) .workflow-builder-fullscreen > #nodeConfigPanel {
-    grid-column: 2 !important;
-    grid-row: 2 !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    min-height: 180px !important;
-    max-height: 36vh !important;
+    max-height: min(60vh, 520px) !important;
+    min-height: 220px !important;
     overflow: auto !important;
-  }
-  #view:has(#canvas) .workflow-builder-fullscreen #canvas {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 300px !important;
-    height: 100% !important;
+    overscroll-behavior: contain !important;
   }
 }
