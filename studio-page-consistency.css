@@ -889,3 +889,15 @@ body.daylight-catalog #integrationGrid .integration-card .meta{
     padding:10px 8px!important;line-height:1.2!important;
   }
 }
+
+
+/* On narrow phones, keep the settings inspector below the canvas and give it
+   enough vertical room to use its controls without an overly short scroll box. */
+@media (max-width: 760px) {
+  #view:has(#canvas) .workflow-builder-fullscreen > #nodeConfigPanel {
+    max-height: min(60vh, 520px) !important;
+    min-height: 220px !important;
+    overflow: auto !important;
+    overscroll-behavior: contain !important;
+  }
+}
