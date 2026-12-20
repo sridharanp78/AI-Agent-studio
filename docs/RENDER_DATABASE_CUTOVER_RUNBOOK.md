@@ -15,15 +15,15 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 1. Open the Render Dashboard and verify the database resource ID and status.
 2. Obtain its **external** connection details from the database's Connect page. Do not paste the connection string into GitHub, chat, logs, or a committed file.
 3. Use a trusted workstation with PostgreSQL client tools installed. If Render's database IP allowlist blocks the workstation, add only the workstation's current public IP temporarily through the Dashboard, then remove it immediately after the export. Do not open the database to all IPs.
-4. In PowerShell, set the connection string in the current process only (replace the placeholder locally; do not commit it):
+4. In PowerShell, enter the connection URI at a prompt so it is not embedded in the command history:
 
    ```powershell
-   $env:PGPASSWORD = "<database-password>"
-   pg_dump --format=custom --no-owner --no-acl --file="$PWD\ai-agent-studio-pre-cutover.dump" "<external-connection-string>"
-   Remove-Item Env:PGPASSWORD
+   $env:PGDATABASE = Read-Host -Prompt "Paste the external connection URI"
+   pg_dump --format=custom --no-owner --no-acl --file="$PWD\ai-agent-studio-pre-cutover.dump" --dbname="$env:PGDATABASE"
+   Remove-Item Env:PGDATABASE
    ```
 
-   Prefer using a PostgreSQL service file or interactive password prompt if your local `pg_dump` supports it, so the password is not placed in command history. Protect the resulting dump as a sensitive credential-bearing artifact.
+   The URI is temporarily held in this PowerShell process environment and is removed immediately after the command. For stricter secret handling, use a protected PostgreSQL service file. Protect the resulting dump as sensitive data.
 
 5. Confirm the file exists and is non-empty; record its SHA-256 hash:
 
@@ -40,9 +40,9 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 2. Restore the dump into that test database:
 
    ```powershell
-   $env:PGPASSWORD = "<test-database-password>"
-   pg_restore --no-owner --no-acl --exit-on-error --dbname="<test-database-connection-string>" .\ai-agent-studio-pre-cutover.dump
-   Remove-Item Env:PGPASSWORD
+   $env:PGDATABASE = Read-Host -Prompt "Paste the test database connection URI"
+   pg_restore --no-owner --no-acl --exit-on-error --dbname="$env:PGDATABASE" .\ai-agent-studio-pre-cutover.dump
+   Remove-Item Env:PGDATABASE
    ```
 
 3. Verify restored schemas, tables, row counts, and application-specific state against the source. At minimum inspect `app_state`, `knowledge_documents`, and any other non-system tables. Confirm JSON payloads and document chunks are present.
