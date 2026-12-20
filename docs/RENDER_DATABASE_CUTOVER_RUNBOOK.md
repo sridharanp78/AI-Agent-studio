@@ -33,7 +33,7 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 5. Verify the archive can be read by PostgreSQL's restore tool before considering it a valid export:
 
    ```powershell
-   pg_restore --list .\\ai-agent-studio-pre-cutover.dump
+   pg_restore --list .\ai-agent-studio-pre-cutover.dump
    ```
 
    This checks the archive catalog only; it does not replace a full restore test.
