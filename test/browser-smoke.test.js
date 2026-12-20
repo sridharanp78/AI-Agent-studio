@@ -266,8 +266,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   await page.locator("#canvas").evaluate((el, point) => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y })), secondBlankPoint);
   await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
-  await page.locator("#workflowContextNodeSearch").fill("HTTP Request");
-  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
+  await page.locator("#workflowContextNodeSearch").fill("Code");
+  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Code" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   /* The catalog action inserts synchronously and positions on the next animation
      frame; wait for the frame before asserting pointer alignment. */
