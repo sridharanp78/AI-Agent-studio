@@ -3095,6 +3095,8 @@ body.daylight-catalog .agent-gallery-card .agent-flow-logo{
   background:#fff!important;border-color:#e4e7ef!important;color:#765be8!important;
 }
 body.daylight-catalog #canvas .node-input-port,
+/* Real input/output port elements are interactive; hide the obsolete pseudo-element marker that duplicates the output port at mid-node height. */
+body.daylight-catalog #canvas .node:after{display:none!important;content:none!important}
 body.daylight-catalog #canvas .node-output-port,
 body.daylight-catalog #canvas .node-ai-input-port,
 body.daylight-catalog #canvas .node-ai-output-port{

@@ -266,8 +266,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   await page.locator("#canvas").evaluate((el, point) => el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, view: window, button: 2, buttons: 2, clientX: point.x, clientY: point.y })), secondBlankPoint);
   await page.locator("#workflowContextNodeSearch").waitFor({ state: "visible" });
-  await page.locator("#workflowContextNodeSearch").fill("HTTP Request");
-  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "HTTP Request" }).first().click();
+  await page.locator("#workflowContextNodeSearch").fill("Code");
+  await page.locator("#workflowNodeContextMenu button").filter({ hasText: "Code" }).first().click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length > previous, nodesBefore + 1);
   /* The catalog action inserts synchronously and positions on the next animation
      frame; wait for the frame before asserting pointer alignment. */
@@ -281,6 +281,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
   }, secondBlankPoint);
   const targetNode = page.locator("#canvas .node").last();
+  await targetNode.locator(".node-input-port").waitFor({ state: "visible" });
   const zoomedPlacement = await targetNode.evaluate((node, point) => {
     const pointer = window.__lastWorkflowContextPointer, rect = node.getBoundingClientRect();
     return {
@@ -300,6 +301,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerY - zoomedPlacement.pointerY) <= 4, "node should be visually centered on the original pointer y-coordinate: " + JSON.stringify(zoomedPlacement));
+  const targetInputDiagnostics = await targetNode.locator(".node-input-port").evaluate(el => { const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement?.getBoundingClientRect(); return {display:s.display,visibility:s.visibility,opacity:s.opacity,width:r.width,height:r.height,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},parent:{left:p?.left,top:p?.top,right:p?.right,bottom:p?.bottom},parentDisplay:getComputedStyle(el.parentElement).display,parentVisibility:getComputedStyle(el.parentElement).visibility,parentOpacity:getComputedStyle(el.parentElement).opacity}; });
+  assert.ok(targetInputDiagnostics.display!=="none" && targetInputDiagnostics.visibility!=="hidden" && Number(targetInputDiagnostics.opacity)>0 && targetInputDiagnostics.width>0 && targetInputDiagnostics.height>0, "target input connector must be visibly rendered before connecting: "+JSON.stringify(targetInputDiagnostics));
   await sourceNode.locator(".node-output-port").click();
   await targetNode.locator(".node-input-port").click();
   await page.waitForTimeout(150);
@@ -725,7 +728,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         let overlaps=0;
         for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
         const images=[...document.querySelectorAll("#canvas .node-visual img")];
-        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),saveStatus:rect(".workflow-save-status-float"),zoom:rect(".workflow-zoom-float"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,inspectorIcon:getComputedStyle(document.querySelector("#nodeConfigPanel .node-config-icon")).backgroundColor,triggerBorder:getComputedStyle(document.querySelector("#canvas .node[data-behavior=\"trigger\"]")).borderLeftColor,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
+        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),saveStatus:rect(".workflow-save-status-float"),zoom:rect(".workflow-zoom-float"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,inspectorIcon:getComputedStyle(document.querySelector("#nodeConfigPanel .node-config-icon")).backgroundColor,triggerBorder:getComputedStyle(document.querySelector("#canvas .node[data-behavior=\"trigger\"]")).borderLeftColor,duplicatePortMarker:getComputedStyle(document.querySelector("#canvas .node"),"::after").display,realInputPorts:document.querySelectorAll("#canvas .node .node-input-port").length,realOutputPorts:document.querySelectorAll("#canvas .node .node-output-port").length,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
       });
       assert.ok(builder.stage && builder.stage.width >= 500, "1120px Agent Builder canvas should have a usable width: "+JSON.stringify(builder));
       assert.ok(builder.inspector && builder.inspector.top >= builder.stage.bottom - 2, "1120px inspector should sit below the widened canvas: "+JSON.stringify(builder));
@@ -736,6 +739,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.equal(builder.panelHead, "rgb(255, 255, 255)", "Agent Builder inspector heading must use the light surface: "+JSON.stringify(builder));
       assert.equal(builder.inspectorIcon, "rgb(240, 237, 255)", "inspector identity icon must use a light violet surface: "+JSON.stringify(builder));
       assert.notEqual(builder.triggerBorder, "rgb(217, 119, 69)", "workflow trigger nodes must not retain orange category accents: "+JSON.stringify(builder));
+      assert.equal(builder.duplicatePortMarker, "none", "obsolete pseudo output markers must not duplicate the interactive node ports: "+JSON.stringify(builder));
+      assert.ok(builder.realInputPorts > 0 && builder.realOutputPorts > 0, "workflow nodes must retain their real interactive input and output ports: "+JSON.stringify(builder));
       assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
       assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
     }
