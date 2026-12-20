@@ -28,7 +28,7 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
    Remove-Item Env:PGDATABASE
    ```
 
-   The URI is temporarily held in this PowerShell process environment and is removed immediately after the command. For stricter secret handling, use a protected PostgreSQL service file. Protect the resulting dump as sensitive data.
+   The URI is not stored in command history, but the typed value is visible in the terminal while entering it. It is temporarily held in this PowerShell process environment and removed immediately after the command. For stricter secret handling or recorded terminals, use a protected PostgreSQL service file. Protect the resulting dump as sensitive data.
 
 5. Verify the archive can be read by PostgreSQL's restore tool before considering it a valid export:
 
