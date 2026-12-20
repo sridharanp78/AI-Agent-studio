@@ -173,6 +173,21 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "2", "canvas must occupy the wide middle grid column after the node-category rail");
   assert.equal(builderGeometry.inspectorColumn, "3", "inspector must occupy the compact right grid column");
+  const previousViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1120, height: 900 });
+  await page.waitForTimeout(80);
+  const desktopInspectorLayout = await page.evaluate(() => {
+    const stage = document.querySelector(".workflow-builder-fullscreen>.workflow-builder-stage");
+    const inspector = document.querySelector(".workflow-builder-fullscreen>#nodeConfigPanel");
+    const rail = document.querySelector(".workflow-builder-fullscreen>.agent-builder-tool-rail");
+    const a = stage.getBoundingClientRect(), b = inspector.getBoundingClientRect(), r = rail.getBoundingClientRect();
+    return { viewport: innerWidth, stage: { x:a.x, y:a.y, width:a.width }, inspector: { x:b.x, y:b.y, width:b.width }, rail: { x:r.x, y:r.y, width:r.width }, grid: getComputedStyle(stage.parentElement).gridTemplateColumns };
+  });
+  assert.ok(desktopInspectorLayout.stage.width >= 450, "1120px desktop canvas must retain a wide primary track: " + JSON.stringify(desktopInspectorLayout));
+  assert.ok(desktopInspectorLayout.inspector.width >= 300 && desktopInspectorLayout.inspector.width <= 340, "1120px desktop inspector must remain visible at the right: " + JSON.stringify(desktopInspectorLayout));
+  assert.ok(desktopInspectorLayout.inspector.x > desktopInspectorLayout.stage.x && Math.abs(desktopInspectorLayout.inspector.y-desktopInspectorLayout.stage.y) < 24, "1120px desktop inspector must sit beside, not below, the canvas: " + JSON.stringify(desktopInspectorLayout));
+  await page.setViewportSize(previousViewport || { width: 1440, height: 1000 });
+
   assert.equal(await page.locator(".agent-builder-tool-rail").isVisible(), true, "the slim node-category rail must remain visible beside the canvas");
   await page.locator("#n8nNodeLibrary button[data-node='Chat Trigger']").first().waitFor({ state: "attached" });
   assert.equal(await page.locator("#n8nNodeLibrary").isVisible(), false, "node catalog should stay hidden until requested from the canvas");
