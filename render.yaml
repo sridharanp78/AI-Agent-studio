@@ -4,8 +4,10 @@ services:
     runtime: node
     plan: free
     region: singapore
+    branch: main
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
         fromDatabase:
