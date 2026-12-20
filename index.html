@@ -3544,3 +3544,37 @@ body #view .canvas .workflow-links path{filter:none!important}
 <link rel="stylesheet" href="/studio-page-consistency.css?v=200-settings-mobile-tabs-1">
 </body></html>
 
+
+
+<style id="agent-builder-desktop-three-track-layout">
+/* Desktop: reserve a node-category rail, a flexible canvas, and a persistent inspector. */
+@media (min-width: 981px) {
+  body.daylight-catalog .workflow-builder-layout.workflow-builder-fullscreen {
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) minmax(300px, 320px) !important;
+    column-gap: 12px !important;
+    align-items: stretch !important;
+  }
+  body.daylight-catalog .workflow-builder-layout.workflow-builder-fullscreen > .agent-builder-tool-rail {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+  }
+  body.daylight-catalog .workflow-builder-layout.workflow-builder-fullscreen > .workflow-builder-stage {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  body.daylight-catalog .workflow-builder-layout.workflow-builder-fullscreen > #nodeConfigPanel {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 320px !important;
+    max-height: calc(100vh - 150px) !important;
+    overflow: auto !important;
+    margin-top: 0 !important;
+  }
+}
+</style>
