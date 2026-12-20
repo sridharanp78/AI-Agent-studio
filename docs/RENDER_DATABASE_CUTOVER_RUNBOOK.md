@@ -15,7 +15,12 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 1. Open the Render Dashboard and verify the database resource ID and status.
 2. Obtain its **external** connection details from the database's Connect page. Do not paste the connection string into GitHub, chat, logs, or a committed file.
 3. Use a trusted workstation with PostgreSQL client tools installed. If Render's database IP allowlist blocks the workstation, add only the workstation's current public IP temporarily through the Dashboard, then remove it immediately after the export. Do not open the database to all IPs.
-4. In PowerShell, enter the connection URI at a prompt so it is not embedded in the command history:
+4. Confirm the PostgreSQL client tools are version 18 or newer (the source database is PostgreSQL 18), then enter the connection URI at a prompt so it is not embedded in the command history:
+
+   ```powershell
+   pg_dump --version
+   pg_restore --version
+   ```
 
    ```powershell
    $env:PGDATABASE = Read-Host -Prompt "Paste the external connection URI"
@@ -25,18 +30,26 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
 
    The URI is temporarily held in this PowerShell process environment and is removed immediately after the command. For stricter secret handling, use a protected PostgreSQL service file. Protect the resulting dump as sensitive data.
 
-5. Confirm the file exists and is non-empty; record its SHA-256 hash:
+5. Verify the archive can be read by PostgreSQL's restore tool before considering it a valid export:
+
+   ```powershell
+   pg_restore --list .\\ai-agent-studio-pre-cutover.dump
+   ```
+
+   This checks the archive catalog only; it does not replace a full restore test.
+
+6. Confirm the file exists and is non-empty; record its SHA-256 hash:
 
    ```powershell
    Get-Item .\ai-agent-studio-pre-cutover.dump
    Get-FileHash .\ai-agent-studio-pre-cutover.dump -Algorithm SHA256
    ```
 
-6. Store the dump in durable, access-controlled storage outside the Render service filesystem and outside this Git repository.
+7. Store the dump in durable, access-controlled storage outside the Render service filesystem and outside this Git repository.
 
 ## Phase 2 — restore-test before any cutover
 
-1. Provision a separate temporary PostgreSQL database with a compatible major version.
+1. Prefer a local, isolated PostgreSQL 18 instance for the restore test to avoid creating a second Render Free database (Render allows only one active Free Postgres per workspace). A separate paid/test database is also acceptable if its cost is approved. Do not restore over the source database.
 2. Restore the dump into that test database:
 
    ```powershell
@@ -45,7 +58,7 @@ This runbook is intentionally separate from deployment. Do not set `DATABASE_URL
    Remove-Item Env:PGDATABASE
    ```
 
-3. Verify restored schemas, tables, row counts, and application-specific state against the source. At minimum inspect `app_state`, `knowledge_documents`, and any other non-system tables. Confirm JSON payloads and document chunks are present.
+3. Verify restored schemas, tables, row counts, and application-specific state against the source. At minimum inspect `app_state`, `knowledge_documents`, and any other non-system tables. Confirm JSON payloads and document chunks are present. Capture the successful restore exit code and compare key row counts; do not include sensitive payloads in the verification record.
 4. Run application-level read-only checks against the restored copy. Do not point the production service at the test database.
 5. Record the dump hash, restore timestamp, test database identifier, and verification outcome without recording passwords or connection strings.
 
