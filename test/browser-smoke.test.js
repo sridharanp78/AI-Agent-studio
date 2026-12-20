@@ -280,7 +280,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const expectedTop = (pointer.y - pointer.rectTop) / pointer.zoom + pointer.scrollTop - node.offsetHeight / 2;
     return Math.abs(Number.parseFloat(node.style.left) - expectedLeft) < 2 && Math.abs(Number.parseFloat(node.style.top) - expectedTop) < 2;
   }, secondBlankPoint);
-  const targetNode = page.locator("#canvas .node").last();
+  const targetNode = page.locator(`#canvas .node:not([data-node-id="${sourceNodeId}"])`).filter({ has: page.locator(".node-input-port:visible") }).first();
   const zoomedPlacement = await targetNode.evaluate((node, point) => {
     const pointer = window.__lastWorkflowContextPointer, rect = node.getBoundingClientRect();
     return {
