@@ -756,7 +756,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   // Exercise the remaining common desktop breakpoints. Every audited page
   // must keep the shell at the viewport top, retain the sidebar, align the
   // heading with the header, and avoid horizontal document overflow.
-  for (const width of [1024, 1440, 1920]) {
+  for (const width of [1024, 1440, 1800, 1840, 1880, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const pageName of auditedPages) {
       await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
