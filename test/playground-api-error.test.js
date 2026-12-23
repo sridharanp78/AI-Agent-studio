@@ -15,7 +15,7 @@ test("missing provider key gives provider-neutral backend configuration guidance
   const result = explain(new Error("AI provider is not configured yet. Add OPENAI_API_KEY to your backend environment."));
   assert.match(result.message, /backend is responding/i);
   assert.match(result.message, /OPENAI_API_KEY/);
-  assert.match(result.message, /redeploy the backend, and retry/i);
+  assert.match(result.message, /redeploy and retry/i);
 });
 
 test("other HTTP 503 failures are described as temporary service failures", () => {
