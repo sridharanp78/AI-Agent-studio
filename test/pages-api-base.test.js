@@ -28,7 +28,7 @@ function createDemo(apiBaseUrl = "") {
   const context = {
     window,
     document: { getElementById: () => null },
-    location: { href: "https://sridharanp78.github.io/AI-Agent-studio/" },
+    location: { href: "https://sridharanp78.github.io/AI-Agent-studio/", origin: "https://sridharanp78.github.io" },
     URL,
     Response: MockResponse,
     Map,
