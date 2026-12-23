@@ -11,6 +11,7 @@ import { createWorkspaceKnowledgeRepository } from "./workspace-knowledge-reposi
 import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { parseAllowedOrigins } from "./allowed-origins.js";
+import { applyApiCors } from "./cors-policy.js";
 import { createWorkspaceAuthServerBoundary } from "./workspace-auth-server-boundary.js";
 import { runIdentityMigrations } from "./identity-migration-runner.js";
 import { validateWorkspaceAgentId, validateWorkspaceKnowledgeIds, validateWorkspaceMcpTools } from "./workspace-resource-validation.js";
@@ -940,6 +941,7 @@ async function handleApi(req, res, url) {
 }
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
+  if (applyApiCors(req, res, allowedOrigins)) return;
   const pathname = url.pathname;
   if (req.method === "GET" && pathname === "/api/health" && !req.headers.authorization) {
     return json(res, 200, { ok: true, service: "AI Agent Studio API" });
