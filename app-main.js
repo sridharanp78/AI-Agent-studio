@@ -1453,7 +1453,7 @@ function assistantMessageMarkup(message,index,extra='',canRegenerate=false){retu
 async function regenerateLastResponse(){if(playgroundBusy)return;let lastAssistant=chatHistory.length-1;if(lastAssistant>=0&&chatHistory[lastAssistant].role==='assistant')chatHistory.pop();let lastUser=chatHistory[chatHistory.length-1];if(!lastUser||lastUser.role!=='user'){toast('There is no response to regenerate');return}const prompt=lastUser.content;chatHistory.pop();persistConversation();renderConversationMessages();const input=document.getElementById('chatInput');if(input){input.value=prompt;input.dispatchEvent(new Event('input',{bubbles:true}));await sendMessage()}}
 function playgroundRequestFailure(error){
  const detail=String(error?.message||'Request unavailable');
- if(/AI provider is not configured yet|OPENAI_API_KEY/i.test(detail))return {message:'The backend is responding, but no AI provider key is configured. Add OPENAI_API_KEY to your backend environment settings, redeploy the backend, and retry.',detail};
+ if(/AI provider is not configured yet|OPENAI_API_KEY/i.test(detail))return {message:'The backend is responding, but no AI provider key is configured. Add OPENAI_API_KEY to your backend environment settings, then redeploy and retry.',detail};
  if(Number(error?.status)===503)return {message:'The AI service is temporarily unavailable (HTTP 503). Check the backend provider configuration and service logs, then retry.',detail};
  return {message:'The request could not be completed. Check your connection and backend availability, then retry.',detail};
 }
