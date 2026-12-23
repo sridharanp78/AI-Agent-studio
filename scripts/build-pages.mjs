@@ -32,7 +32,7 @@ for (const file of files) await cp(path.join(root, file), path.join(out, file));
 await cp(path.join(root, "public"), path.join(out, "public"), { recursive: true });
 await writeFile(
   path.join(out, "runtime-config.js"),
-  "window.AI_STUDIO_CONFIG = Object.freeze({ apiBaseUrl: " + JSON.stringify(apiBaseUrl) + " });\\n",
+  "window.AI_STUDIO_CONFIG = Object.freeze({ apiBaseUrl: " + JSON.stringify(apiBaseUrl) + " });\n",
   "utf8",
 );
 
