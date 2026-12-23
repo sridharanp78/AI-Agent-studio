@@ -4,6 +4,7 @@
   window.__AI_STUDIO_STATIC_DEMO__ = true;
   const nativeFetch = window.fetch.bind(window);
   const PREFIX = "ai-studio-pages-demo:";
+  const apiBaseUrl = String(window.AI_STUDIO_CONFIG?.apiBaseUrl || "").trim();
   const memory = new Map();
   const read = (key, fallback) => {
     try { const raw = localStorage.getItem(PREFIX + key); return raw ? JSON.parse(raw) : fallback; }
@@ -26,6 +27,13 @@
     try { url = new URL(typeof input === "string" ? input : input.url, location.href); }
     catch { return nativeFetch(input, init); }
     if (url.origin !== location.origin || !url.pathname.startsWith("/api/")) return nativeFetch(input, init);
+    if (apiBaseUrl) {
+      const target = new URL(url.pathname + url.search, apiBaseUrl);
+      const forwardedInput = typeof Request === "function" && input instanceof Request
+        ? new Request(target.toString(), input)
+        : target.toString();
+      return nativeFetch(forwardedInput, { ...init, credentials: init.credentials || "include" });
+    }
     const method = String(init.method || (typeof input !== "string" && input.method) || "GET").toUpperCase();
     const pathname = decodeURIComponent(url.pathname);
     const body = method === "GET" || method === "HEAD" ? {} : await parseBody(init);
