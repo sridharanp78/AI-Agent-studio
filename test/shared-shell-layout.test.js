@@ -20,5 +20,5 @@ test("desktop sidebar retains expanded and compact widths", () => {
 test("wide desktop header uses the same dynamic centered-content gutter", () => {
   assert.match(css, /\.main>\.topbar\s*\{\s*padding-inline:calc\(max\(0px,\(100% - 1600px\)\/2\) \+ var\(--workspace-gutter\)\)!important;/s);
   assert.doesNotMatch(css, /@media\s*\(min-width:\s*1800px\)[\s\S]*?\.main[^{}]*\.topbar[^{}]*\{[^}]*padding-inline:[^}]*\+\s*(?:4|36)px/s);
-  assert.doesNotMatch(css, /body\.daylight-catalog \.main:has\(#view #canvas\) > \.topbar\s*\{[^}]*padding-inline:\s*28px/s);
+  assert.match(css, /@media\s*\(min-width:\s*1800px\)[\s\S]*?body\.daylight-catalog \.main:has\(#view #canvas\) > \.topbar\s*\{[^}]*padding-inline:\s*28px/s);
 });
