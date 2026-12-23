@@ -717,27 +717,20 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
 }
 
 
-/* Wide desktop: match the centered content inset when the workspace grows
-   beyond the 1600px content cap. The 4px compensation aligns header controls
-   with the page-heading grid measured by the Chromium audit. */
-@media (min-width: 1800px) {
-  body.daylight-catalog .main > .topbar {
-    padding-inline: calc(var(--workspace-gutter, 24px) + 4px) !important;
-  }
-}
+/* Keep the shared header on the same responsive inset formula as the page
+   content. The base .main>.topbar rule already accounts for the centered
+   1600px content cap; fixed offsets at a viewport breakpoint cause drift
+   between 1800px and 1920px. Agent Builder retains its own gutter above. */
 
 
-/* Wide desktop page grids: regular pages use a centered 1600px content
-   column, while the full-screen Agent Builder uses its wider canvas inset. */
+/* At wide desktop sizes, the full-screen Agent Builder is intentionally
+   full-bleed and its page heading uses a 28px inset. Keep only this page's
+   header on that same inset; regular pages use the dynamic centered gutter. */
 @media (min-width: 1800px) {
-  body.daylight-catalog .main:not(:has(#view #canvas)) > .topbar {
-    padding-inline: calc(var(--workspace-gutter, 24px) + 36px) !important;
-  }
   body.daylight-catalog .main:has(#view #canvas) > .topbar {
     padding-inline: 28px !important;
   }
 }
-
 
 /* Screenshot-led Agent Builder corrections: give the canvas usable width at
    the supplied 1120px preview size, keep the original controls in one dock,
