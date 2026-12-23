@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      STUDIO_API_BASE_URL: ${{ vars.STUDIO_API_BASE_URL }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -36,9 +38,11 @@ jobs:
         run: |
           test -f dist/index.html
           test -f dist/pages-demo-api.js
+          test -f dist/runtime-config.js
           test -f dist/public/brand/ai-agent-studio-mark.webp
           test ! -e dist/server.js
           test ! -e dist/workspace-auth-ui.js
+          grep -q 'runtime-config.js' dist/index.html
           grep -q 'pages-demo-api.js' dist/index.html
           ! grep -q 'workspace-auth-ui.js' dist/index.html
       - name: Configure GitHub Pages
