@@ -11,7 +11,7 @@ const context = { String, Number };
 vm.runInNewContext(source.slice(start, end), context);
 const explain = context.playgroundRequestFailure;
 
-test("missing provider key gives Railway configuration guidance", () => {
+test("missing provider key gives provider-neutral backend configuration guidance", () => {
   const result = explain(new Error("AI provider is not configured yet. Add OPENAI_API_KEY to your backend environment."));
   assert.match(result.message, /backend is responding/i);
   assert.match(result.message, /OPENAI_API_KEY/);
