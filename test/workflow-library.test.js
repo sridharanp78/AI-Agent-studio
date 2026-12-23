@@ -223,3 +223,11 @@ test("workflow imports do not claim an unverified MIT license", () => {
   assert.match(library, /license:meta\.license\|\|'See source repository license',format:'ComfyUI'/);
   assert.doesNotMatch(library, /sourceLicense:'MIT'|license:'MIT',format:'ComfyUI'/);
 });
+
+
+test("workflow library keeps desktop density but limits mobile pages to eight cards", () => {
+  assert.match(library, /const DESKTOP_PAGE_SIZE=24,MOBILE_PAGE_SIZE=8/);
+  assert.match(library, /function pageSize\(\)\{return typeof window\.matchMedia==='function'&&window\.matchMedia\('\(max-width: 680px\)'\)\.matches\?MOBILE_PAGE_SIZE:DESKTOP_PAGE_SIZE;\}/);
+  assert.match(library, /const size=pageSize\(\),total=state\.filtered\.length,pages=/);
+  assert.match(library, /__workflowLibraryResizeBound/);
+});

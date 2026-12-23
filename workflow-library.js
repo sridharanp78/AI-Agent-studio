@@ -5,9 +5,10 @@
   const INDEX_URL=BASE+'templates/index.json';
   const REPO_URL='https://github.com/Comfy-Org/workflow_templates';
   const LOGO_URL='https://avatars.githubusercontent.com/u/166579949?v=4';
-  const PAGE_SIZE=24;
+  const DESKTOP_PAGE_SIZE=24,MOBILE_PAGE_SIZE=8;
   const state={all:[],filtered:[],page:1,category:'All categories',query:''};
   let indexPromise=null;
+  function pageSize(){return typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 680px)').matches?MOBILE_PAGE_SIZE:DESKTOP_PAGE_SIZE;}
 
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function count(v){const n=Number(v||0);return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':String(n);}
@@ -57,7 +58,7 @@
   function filter(){
     const q=state.query.trim().toLowerCase();
     state.filtered=state.all.filter(x=>(state.category==='All categories'||x.category===state.category)&&(!q||[x.title,x.name,x.description,x.category,(x.tags||[]).join(' '),(x.models||[]).join(' ')].join(' ').toLowerCase().includes(q)));
-    state.page=Math.min(state.page,Math.max(1,Math.ceil(state.filtered.length/PAGE_SIZE)));renderCards();
+    const size=pageSize();state.page=Math.min(state.page,Math.max(1,Math.ceil(state.filtered.length/size)));renderCards();
   }
   function card(x){
     const tags=(x.tags||[]).slice(0,3).map(t=>'<span class="workflow-project-tag">'+esc(t)+'</span>').join('');
@@ -80,15 +81,16 @@
   function renderCards(){
     const grid=document.getElementById('workflowLibraryGrid'),countEl=document.getElementById('workflowLibraryCount'),pager=document.getElementById('workflowLibraryPagination');
     if(!grid||!countEl||!pager)return;
-    const total=state.filtered.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE)),start=(state.page-1)*PAGE_SIZE;
+    const size=pageSize(),total=state.filtered.length,pages=Math.max(1,Math.ceil(total/size)),start=(state.page-1)*size;
     countEl.textContent=total+' open-source workflows · '+state.all.length+' templates in this collection';
-    const visible=state.filtered.slice(start,start+PAGE_SIZE);
+    const visible=state.filtered.slice(start,start+size);
     grid.innerHTML=visible.length?visible.map(card).join(''):'<div class="workflow-library-empty">No workflows match this search. Try another keyword or category.</div>';
     pager.innerHTML='<button type="button" data-workflow-page="'+(state.page-1)+'"'+(state.page<=1?' disabled':'')+'>← Previous</button><span>Page '+state.page+' of '+pages+'</span><button type="button" data-workflow-page="'+(state.page+1)+'"'+(state.page>=pages?' disabled':'')+'>Next →</button>';
   }
   function initialize(){
     if(!document.getElementById('workflowLibraryGrid'))return;
     const search=document.getElementById('workflowLibrarySearch'),select=document.getElementById('workflowLibraryCategory');
+    if(!window.__workflowLibraryResizeBound){let previousSize=pageSize();window.addEventListener('resize',()=>{const nextSize=pageSize();if(nextSize!==previousSize){previousSize=nextSize;state.page=1;renderCards();}});window.__workflowLibraryResizeBound=true;}
     if(search&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{state.query=search.value;state.page=1;filter();});}
     if(select&&!select.dataset.bound){select.dataset.bound='1';select.addEventListener('change',()=>{state.category=select.value;state.page=1;filter();});}
     loadIndex().then(()=>{
