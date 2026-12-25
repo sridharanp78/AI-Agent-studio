@@ -1414,3 +1414,29 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
  }
  #view:has(#canvas) .agent-builder-tool-rail button small{font-size:8px!important;white-space:nowrap!important}
 }
+
+
+/* Mobile editor grid must reserve a real rail column beside the canvas. */
+@media(max-width:760px){
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout,
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+  display:grid!important;
+  grid-template-columns:76px minmax(0,1fr)!important;
+  column-gap:8px!important;
+ }
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .agent-builder-tool-rail,
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen > .agent-builder-tool-rail{
+  grid-column:1!important;grid-row:1 / span 2!important;
+  width:76px!important;min-width:76px!important;max-width:76px!important;
+ }
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > .workflow-builder-stage,
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen > .workflow-builder-stage{
+  grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;
+ }
+ #view.content:has(#canvas) > .panel:has(#canvas) > .workflow-builder-layout > #nodeConfigPanel,
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen > #nodeConfigPanel{
+  grid-column:2!important;grid-row:2!important;min-width:0!important;width:100%!important;
+ }
+}
+
+

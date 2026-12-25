@@ -633,3 +633,18 @@ test("mobile Agent Builder category rail keeps its full 76px width and readable 
   assert.match(styles, /width:76px!important;min-width:76px!important;max-width:76px!important/);
   assert.match(styles, /width:60px!important;min-width:60px!important;max-width:60px!important/);
 });
+
+
+test("mobile Agent Builder reserves a dedicated 76px grid column for the category rail", () => {
+  assert.match(styles, /Mobile editor grid must reserve a real rail column beside the canvas/);
+  assert.match(styles, /grid-template-columns:76px minmax\(0,1fr\)!important/);
+  assert.match(styles, /\.agent-builder-tool-rail\{[\s\S]*?grid-column:1!important;grid-row:1 \/ span 2!important/);
+  assert.match(styles, /\.workflow-builder-stage\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(styles, /#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:2!important/);
+});
+
+
+test("mobile Agent Builder runtime grid reserves the full 76px category rail", () => {
+  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
+  assert.doesNotMatch(app, /mobile\?'48px'/);
+});
