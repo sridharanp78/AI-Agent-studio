@@ -644,8 +644,8 @@ test("mobile Agent Builder reserves a dedicated 76px grid column for the categor
 });
 
 
-test("mobile Agent Builder content lane clears the fixed category rail", () => {
-  assert.match(styles, /The rail is fixed on compact screens; offset the content lane past its right edge/);
-  assert.match(styles, /\.workflow-builder-stage\{[\s\S]*?left:21px!important;width:calc\(100% - 21px\)!important/);
-  assert.match(styles, /#nodeConfigPanel\{[\s\S]*?left:21px!important;width:calc\(100% - 21px\)!important/);
+test("mobile Agent Builder runtime grid reserves the full 76px category rail", () => {
+  const appMain = fs.readFileSync(path.join(root, "app-main.js"), "utf8");
+  assert.match(appMain, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
+  assert.doesNotMatch(appMain, /mobile\?'48px'/);
 });
