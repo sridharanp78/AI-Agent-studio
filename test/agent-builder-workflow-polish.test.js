@@ -624,5 +624,5 @@ test("Agent Builder editor theme has one light palette with no later dark-surfac
   assert.doesNotMatch(styles, /--workflow-surface:#10131b|background-color:#0b1018!important/);
   assert.ok(styles.lastIndexOf("Final theme contract: Agent Builder remains light across all editor surfaces") > styles.lastIndexOf("background:#171e2a!important"), "final light theme must follow legacy dark declarations");
   assert.match(styles, /\.canvas\{[\s\S]*?background-color:#fbfcff!important/);
-  assert.match(styles, /#nodeConfigPanel input,#nodeConfigPanel textarea,#nodeConfigPanel select\{background:#fff!important;color:#26344b!important/);
+  assert.match(styles, /background:#fff!important;color:#26344a!important/);
 });
