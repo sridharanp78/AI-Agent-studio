@@ -609,3 +609,12 @@ test("remaining workspace pages have explicit responsive grid and overflow rules
   assert.match(sharedCss, /body\.daylight-catalog \.drive-file[\s\S]*?grid-template-columns:minmax\(0,2fr\)/);
   assert.match(sharedCss, /@media\(max-width:700px\)[\s\S]*?body\.daylight-catalog \.model-grid/);
 });
+
+
+test("mobile workflow canvas supports native two-axis touch panning without leaking overflow", () => {
+  assert.match(styles, /@media\(max-width:760px\)[\s\S]*?overscroll-behavior:contain!important/);
+  assert.match(styles, /-webkit-overflow-scrolling:touch!important/);
+  assert.match(styles, /touch-action:pan-x pan-y!important/);
+  assert.match(styles, /workflow-builder-fullscreen>\.workflow-builder-stage[\s\S]*?overflow:hidden!important/);
+  assert.match(styles, /workflow-zoom-float[\s\S]*?position:sticky!important/);
+});

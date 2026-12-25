@@ -1428,3 +1428,25 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
   display:block!important;position:static!important;margin:0!important;
   font-size:10px!important;line-height:1.4!important;
 }
+
+
+/* Mobile canvas interaction: preserve native two-axis touch panning and keep the
+   scrollable graph from leaking into the page or clipping its control dock. */
+@media(max-width:760px){
+ #view:has(#canvas) .workflow-builder-fullscreen #canvas{
+   max-width:100%!important;min-width:0!important;overscroll-behavior:contain!important;
+   -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+   scrollbar-width:thin!important;scrollbar-color:#c7c0ed #f4f5fa!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen>.workflow-builder-stage{
+   width:100%!important;max-width:100%!important;overflow:hidden!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen .workflow-zoom-float{
+   position:sticky!important;bottom:6px!important;z-index:12!important;
+   align-self:flex-start!important;max-width:100%!important;
+ }
+ #view:has(#canvas) .workflow-builder-fullscreen .workflow-zoom-float .canvas-zoom-controls{
+   display:flex!important;align-items:center!important;gap:5px!important;
+   max-width:100%!important;flex-wrap:wrap!important;
+ }
+}
