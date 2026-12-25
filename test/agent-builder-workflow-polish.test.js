@@ -337,7 +337,7 @@ test("Agent Builder final layout overrides legacy dark and fixed-width workspace
   assert.ok(finalRules.length > 0, "final workspace rules must exist at the end of the stylesheet");
   assert.match(finalRules, /grid-template-columns:minmax\(190px,220px\) minmax\(0,1fr\) minmax\(260px,290px\)/);
   assert.match(finalRules, /background:#fff!important/);
-  assert.match(finalRules, /color:#26344b!important/);
+  assert.match(finalRules, /color:#26344a!important/);
   assert.match(finalRules, /@media\(max-width:1120px\)/);
   assert.match(finalRules, /@media\(max-width:700px\)/);
   assert.ok(!finalRules.includes('min-width:1000px!important'));
