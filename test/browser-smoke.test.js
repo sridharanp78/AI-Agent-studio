@@ -607,6 +607,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
     }
+    if (pageName === "workflow-library") {
+      await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
+      await page.locator("#workflowLibraryGrid .workflow-project-graph-mark").first().waitFor({ state: "visible", timeout: 5000 });
+    }
     const desktopLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
