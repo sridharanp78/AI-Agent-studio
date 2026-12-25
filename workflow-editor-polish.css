@@ -1438,3 +1438,18 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
   grid-column:2!important;grid-row:2!important;min-width:0!important;width:100%!important;
  }
 }
+
+
+/* The rail is fixed on compact screens; offset the content lane past its right edge. */
+@media(max-width:760px){
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen > .workflow-builder-stage,
+ #view:has(#canvas) .workflow-builder-layout > .workflow-builder-stage{
+  position:relative!important;left:21px!important;width:calc(100% - 21px)!important;
+  min-width:0!important;box-sizing:border-box!important;
+ }
+ #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen > #nodeConfigPanel,
+ #view:has(#canvas) .workflow-builder-layout > #nodeConfigPanel{
+  position:relative!important;left:21px!important;width:calc(100% - 21px)!important;
+  min-width:0!important;box-sizing:border-box!important;
+ }
+}
