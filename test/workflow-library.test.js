@@ -231,3 +231,13 @@ test("workflow library keeps desktop density but limits mobile pages to eight ca
   assert.match(library, /const size=pageSize\(\),total=state\.filtered\.length,pages=/);
   assert.match(library, /__workflowLibraryResizeBound/);
 });
+
+
+test("workflow cards render distinct original flowchart marks instead of category initials", () => {
+  assert.match(library, /function workflowGraphMark\(seed,brand\)/);
+  assert.match(library, /workflow-project-graph-mark/);
+  assert.match(library, /workflowGraphMark\(String\(x\.name\|\|x\.title\|\|category\),brand\)/);
+  assert.match(library, /const patterns=\[/);
+  assert.match(library, /stroke-linecap="round"/);
+  assert.doesNotMatch(library, /workflow-project-mark[^\n]*esc\(initials\)/);
+});
