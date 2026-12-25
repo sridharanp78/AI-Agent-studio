@@ -618,3 +618,11 @@ test("mobile workflow canvas supports native two-axis touch panning without leak
   assert.match(styles, /workflow-builder-fullscreen>\.workflow-builder-stage[\s\S]*?overflow:hidden!important/);
   assert.match(styles, /workflow-zoom-float[\s\S]*?position:sticky!important/);
 });
+
+
+test("Agent Builder editor theme has one light palette with no later dark-surface override", () => {
+  assert.doesNotMatch(styles, /--workflow-surface:#10131b|background-color:#0b1018!important|background:#171e2a!important|color:#edf1f8!important/);
+  assert.match(styles, /Final theme contract: Agent Builder remains light across all editor surfaces/);
+  assert.match(styles, /\.canvas\{[\s\S]*?background-color:#fbfcff!important/);
+  assert.match(styles, /#nodeConfigPanel input,#nodeConfigPanel textarea,#nodeConfigPanel select\{background:#fff!important;color:#26344b!important/);
+});
