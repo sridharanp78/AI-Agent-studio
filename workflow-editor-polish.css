@@ -1400,3 +1400,17 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
 .template-flow-node-icon,.store-mini-node-icon{background:#eef0f7!important;color:#46516a!important;border-color:#dce1ec!important}
 .store-mini-edge{background:#8290a7!important}
 .store-mini-edge:after{border-color:#8290a7!important}
+
+
+/* Mobile Agent Builder category rail: preserve the full 76px touch target lane. */
+@media(max-width:760px){
+ #view:has(#canvas) .agent-builder-tool-rail{
+  box-sizing:border-box!important;width:76px!important;min-width:76px!important;max-width:76px!important;
+  padding:9px 7px!important;overflow-x:hidden!important;
+ }
+ #view:has(#canvas) .agent-builder-tool-rail button{
+  box-sizing:border-box!important;width:60px!important;min-width:60px!important;max-width:60px!important;
+  flex:0 0 48px!important;white-space:nowrap!important;
+ }
+ #view:has(#canvas) .agent-builder-tool-rail button small{font-size:8px!important;white-space:nowrap!important}
+}
