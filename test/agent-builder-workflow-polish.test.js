@@ -337,7 +337,7 @@ test("Agent Builder final layout overrides legacy dark and fixed-width workspace
   assert.ok(finalRules.length > 0, "final workspace rules must exist at the end of the stylesheet");
   assert.match(finalRules, /grid-template-columns:minmax\(190px,220px\) minmax\(0,1fr\) minmax\(260px,290px\)/);
   assert.match(finalRules, /background:#fff!important/);
-  assert.match(finalRules, /color:#26344b!important/);
+  assert.match(finalRules, /color:#26344a!important/);
   assert.match(finalRules, /@media\(max-width:1120px\)/);
   assert.match(finalRules, /@media\(max-width:700px\)/);
   assert.ok(!finalRules.includes('min-width:1000px!important'));
@@ -617,4 +617,12 @@ test("mobile workflow canvas supports native two-axis touch panning without leak
   assert.match(styles, /touch-action:pan-x pan-y!important/);
   assert.match(styles, /workflow-builder-fullscreen>\.workflow-builder-stage[\s\S]*?overflow:hidden!important/);
   assert.match(styles, /workflow-zoom-float[\s\S]*?position:sticky!important/);
+});
+
+
+test("Agent Builder editor theme has one light palette with no later dark-surface override", () => {
+  assert.doesNotMatch(styles, /--workflow-surface:#10131b|background-color:#0b1018!important/);
+  assert.ok(styles.lastIndexOf("Final theme contract: Agent Builder remains light across all editor surfaces") > styles.lastIndexOf("background:#171e2a!important"), "final light theme must follow legacy dark declarations");
+  assert.match(styles, /\.canvas\{[\s\S]*?background-color:#fbfcff!important/);
+  assert.match(styles, /background:#fff!important;color:#26344a!important/);
 });

@@ -163,144 +163,6 @@
 .agent-detail-step[data-node-shape="logic"]{border-radius:18px!important;border:2px solid #8e82dc!important;background:#fbfaff!important}
 @media(max-width:760px){.canvas .node[data-node-shape="integration"],.canvas .node[data-node-shape="data"]{width:220px}.canvas .node[data-node-shape="logic"]{width:204px}}
 
-/* Theme alignment: use the existing AI Agent Studio dark palette, not a separate light editor theme. */
-:root{
-  --workflow-ink:#edf1f8;
-  --workflow-muted:#8791a5;
-  --workflow-line:#252b39;
-  --workflow-surface:#10131b;
-  --workflow-soft:#141925;
-  --workflow-violet:#9274ff;
-  --workflow-red:#f17b85;
-  --workflow-cyan:#65d8d0;
-  --workflow-green:#53cf9a;
-}
-.workflow-settings-drawer,.workflow-input-drawer,
-.canvas-tools,#nodeConfigPanel,.n8n-node-library,
-.workflow-node-library-dock{
-  color:var(--workflow-ink)!important;
-  background:var(--workflow-surface)!important;
-  border-color:var(--workflow-line)!important;
-  box-shadow:0 8px 24px rgba(0,0,0,.18);
-}
-.workflow-settings-drawer>summary,.workflow-input-drawer>summary,
-.n8n-node-library summary,.workflow-node-library-dock summary,
-.workflow-section-heading{color:var(--workflow-ink)!important}
-.canvas-tools>.btn,.canvas-zoom-controls .btn,
-.n8n-node-grid button,.workflow-node-library-dock details{
-  color:#dce3ef!important;background:#171d29!important;border-color:#30394b!important
-}
-.canvas-tools>.btn:hover,.canvas-zoom-controls .btn:hover,
-.n8n-node-grid button:hover{
-  color:#fff!important;background:#211d34!important;border-color:#9274ff!important
-}
-.canvas-tools>.btn.primary{background:#765be8!important;border-color:#9274ff!important;color:#fff!important}
-.canvas-tools>.btn.danger{background:#2a171d!important;border-color:#63313b!important;color:#ff9ca5!important}
-.canvas-tools .node-palette-search,.node-palette-search,
-.canvas-zoom-controls{background:#0e131d!important;border-color:#30394b!important}
-.canvas-tools .node-palette-search input,.node-palette-search input,
-.canvas-tools input{color:#edf1f8!important}
-.canvas-tools .node-palette-search input::placeholder,
-.node-palette-search input::placeholder{color:#78869d!important}
-.canvas-tools .palette-hint,.n8n-node-library summary small{color:#8791a5!important}
-.canvas-tools #connectHint{background:#211d34!important;color:#c6baff!important}
-.n8n-node-library details,.workflow-node-library-dock details{background:#141925!important}
-.n8n-node-grid button:before{background:#9274ff!important}
-.canvas{
-  background-color:#0b1018!important;
-  background-image:radial-gradient(#30394a 1px,transparent 1px)!important;
-  border-color:#252b39!important;
-  box-shadow:inset 0 1px 4px rgba(0,0,0,.28)!important;
-  scrollbar-color:#39465d #101722!important
-}
-.canvas .node,.template-flow-node,.store-mini-node,.agent-detail-step{
-  color:#edf1f8!important;
-  background:#171e2a!important;
-  border-color:#39445a!important;
-  box-shadow:0 8px 22px rgba(0,0,0,.28)!important
-}
-.canvas .node b,.agent-detail-step b{color:#edf1f8!important}
-.canvas .node small,.agent-detail-step small{color:#a2aec2!important}
-.canvas .node .node-type{color:#aeb9cb!important;background:#20283a!important;border-color:#30394b!important}
-.canvas .node .node-visual-icon{background:color-mix(in srgb,var(--node-brand,#9274ff) 18%,#171e2a)!important;border-color:color-mix(in srgb,var(--node-brand,#9274ff) 42%,#30394b)!important}
-.canvas .node[data-node-shape="agent"],.template-flow-node[data-node-shape="agent"],
-.store-mini-node[data-node-shape="agent"],.agent-detail-step[data-node-shape="agent"]{
-  background:linear-gradient(145deg,#201b34,#171e2a)!important;
-  border-color:#7560c8!important
-}
-.canvas .node[data-node-shape="agent"] .node-visual,
-.agent-detail-step[data-node-shape="agent"] .agent-detail-step-num{
-  background:#30264b!important;color:#c7b9ff!important;border:1px solid #514477!important
-}
-.canvas .node[data-node-shape="trigger"],.template-flow-node[data-node-shape="trigger"],
-.store-mini-node[data-node-shape="trigger"],.agent-detail-step[data-node-shape="trigger"]{
-  background:linear-gradient(145deg,#142a2d,#171e2a)!important;border-color:#397d7c!important
-}
-.canvas .node[data-node-shape="trigger"] .node-visual,
-.agent-detail-step[data-node-shape="trigger"] .agent-detail-step-num{
-  background:#1d3b3d!important;color:#81e2dc!important;border:1px solid #397d7c!important
-}
-.canvas .node[data-node-shape="socket"],.template-flow-node[data-node-shape="socket"],
-.store-mini-node[data-node-shape="socket"],.agent-detail-step[data-node-shape="socket"]{
-  background:#191a2a!important;border-color:#6655a6!important
-}
-.canvas .node[data-node-shape="socket"] .node-visual,
-.agent-detail-step[data-node-shape="socket"] .agent-detail-step-num{
-  background:#292442!important;color:#c0b3ff!important
-}
-.canvas .node[data-node-shape="logic"],.template-flow-node[data-node-shape="logic"],
-.store-mini-node[data-node-shape="logic"],.agent-detail-step[data-node-shape="logic"]{
-  background:#14232a!important;border-color:#397c8a!important
-}
-.canvas .node[data-node-shape="logic"] .node-visual{background:#1c3942!important;color:#83d9e5!important}
-.canvas .node[data-node-shape="data"],.template-flow-node[data-node-shape="data"],
-.store-mini-node[data-node-shape="data"],.agent-detail-step[data-node-shape="data"]{
-  background:#17251f!important;border-color:#3c785f!important
-}
-.canvas .node[data-node-shape="data"] .node-visual{background:#203d30!important;color:#8be0b6!important}
-.canvas .node[data-node-shape="integration"],.template-flow-node[data-node-shape="integration"],
-.store-mini-node[data-node-shape="integration"],.agent-detail-step[data-node-shape="integration"]{
-  background:#171e2a!important;border-color:#394b64!important
-}
-.canvas .node[data-node-shape="integration"] .node-visual{background:#222d40!important;color:#a9c0e2!important}
-.canvas .node .node-visual img{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
-.canvas .node-input-port,.canvas .node-output-port,
-.canvas .node-ai-input-port,.canvas .node-ai-output-port,
-.store-mini-port{
-  border-color:#171e2a!important;background:#8998b2!important;
-  box-shadow:0 0 0 1.5px #53627a!important
-}
-.canvas .node-output-port{background:#9274ff!important;box-shadow:0 0 0 1.5px #6f5bc4!important}
-.canvas .node-ai-output-port,.canvas .node-ai-input-port{background:#65d8d0!important;box-shadow:0 0 0 1.5px #397d7c!important}
-.canvas .node:hover{border-color:#7665bb!important;box-shadow:0 12px 30px rgba(0,0,0,.38)!important}
-.canvas .node.node-selected,.canvas .node.node-multi-selected{
-  border-color:#a995ff!important;
-  box-shadow:0 0 0 3px rgba(146,116,255,.22),0 14px 32px rgba(0,0,0,.38)!important
-}
-.canvas .workflow-links path{stroke:#7d8ba5!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
-.template-flow-node-icon,.store-mini-node-icon{background:#242039!important;color:#c7b9ff!important;border-color:#514477!important}
-.store-mini-edge{background:#7d8ba5!important}
-.store-mini-edge:after{border-color:#7d8ba5!important}
-#nodeConfigPanel>.panel-head{border-color:#252b39!important}
-.node-config-intro{background:linear-gradient(110deg,#211d34,#141925)!important;border-color:#40365f!important}
-.node-config-icon{background:#292342!important;border-color:#514477!important;color:#c7b9ff!important}
-.node-config-intro strong{color:#edf1f8!important}
-.node-config-intro p,.node-config-step{color:#a2aec2!important}
-.node-config-basics,#conditionNodeSettings,#toolNodeSettings,#agentNodeSettings{
-  background:#141925!important;border-color:#30394b!important
-}
-.node-config-section-label,#nodeConfigPanel .field label{color:#aeb9cb!important}
-#nodeConfigPanel input,#nodeConfigPanel textarea,#nodeConfigPanel select{
-  background:#0c111a!important;color:#edf1f8!important;border-color:#30394b!important
-}
-#nodeConfigPanel input:disabled,#nodeConfigPanel textarea:disabled,#nodeConfigPanel select:disabled{background:#171d29!important;color:#78869d!important}
-#nodeConfigPanel input:not(:disabled):focus,#nodeConfigPanel textarea:not(:disabled):focus,#nodeConfigPanel select:not(:disabled):focus{
-  border-color:#9274ff!important;box-shadow:0 0 0 3px rgba(146,116,255,.16)!important
-}
-.canvas:focus-visible{outline-color:rgba(146,116,255,.38)!important}
-
-
-
 /* Agent Builder workspace correction: compact palette, dominant canvas, usable inspector. */
 .workflow-builder-layout{
  display:grid!important;grid-template-columns:minmax(205px,250px) minmax(420px,1fr) minmax(290px,330px)!important;
@@ -1450,3 +1312,91 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
    max-width:100%!important;flex-wrap:wrap!important;
  }
 }
+
+
+/* Final theme contract: Agent Builder remains light across all editor surfaces. */
+:root{
+ --workflow-ink:#182235;--workflow-muted:#68758a;--workflow-line:#dce3ee;
+ --workflow-surface:#fff;--workflow-soft:#f6f8fc;--workflow-violet:#6755d9;
+ --workflow-red:#d94c58;
+}
+.workflow-settings-drawer,.workflow-input-drawer,.canvas-tools,#nodeConfigPanel,
+.n8n-node-library,.workflow-node-library-dock{
+ color:#26344b!important;background:#fff!important;border-color:#dce3ee!important;
+ box-shadow:0 3px 12px rgba(27,42,70,.05)!important;
+}
+.workflow-settings-drawer>summary,.workflow-input-drawer>summary,
+.n8n-node-library summary,.workflow-node-library-dock summary,
+.workflow-section-heading{color:#26344b!important}
+.canvas-tools>.btn,.canvas-zoom-controls .btn,.n8n-node-grid button,
+.workflow-node-library-dock details{
+ color:#344157!important;background:#fff!important;border-color:#dce2ed!important;
+}
+.canvas-tools>.btn:hover,.canvas-zoom-controls .btn:hover,.n8n-node-grid button:hover{
+ color:#4d3db7!important;background:#f5f3ff!important;border-color:#a99ef0!important;
+}
+.canvas-tools>.btn.primary{color:#fff!important;background:#6755d9!important;border-color:#6755d9!important}
+.canvas-tools .node-palette-search,.node-palette-search,.canvas-zoom-controls{
+ color:#344157!important;background:#fbfcff!important;border-color:#dce3ee!important;
+}
+.canvas-tools .node-palette-search input,.node-palette-search input,.canvas-tools input{color:#26344b!important}
+.canvas-tools .node-palette-search input::placeholder,.node-palette-search input::placeholder{color:#8994a7!important}
+.canvas-tools #connectHint{background:#f5f3ff!important;color:#5b4bb8!important}
+.n8n-node-library details,.workflow-node-library-dock details{background:#fff!important}
+.canvas{
+ background-color:#fbfcff!important;background-image:radial-gradient(#d8deea 1px,transparent 1px)!important;
+ border-color:#dce3ee!important;box-shadow:inset 0 1px 3px rgba(30,45,70,.03)!important;
+ scrollbar-color:#b8c2d3 #f3f5fa!important;
+}
+.canvas .node,.template-flow-node,.store-mini-node,.agent-detail-step{
+ color:#26344b!important;background:#fff!important;border-color:#dce3ee!important;
+ box-shadow:0 3px 10px rgba(29,42,67,.09)!important;
+}
+.canvas .node b,.agent-detail-step b{color:#27334a!important}
+.canvas .node small,.agent-detail-step small{color:#718097!important}
+.canvas .node .node-type{color:#69758b!important;background:#f6f7fb!important;border-color:#e4e7ef!important}
+.canvas .node .node-visual-icon{background:color-mix(in srgb,var(--node-brand,#6d5bd0) 10%,white)!important;border-color:color-mix(in srgb,var(--node-brand,#6d5bd0) 28%,white)!important}
+.canvas .node[data-node-shape="agent"],.template-flow-node[data-node-shape="agent"],
+.store-mini-node[data-node-shape="agent"],.agent-detail-step[data-node-shape="agent"]{
+ background:#f8f9fd!important;border-color:#aab5c8!important;
+}
+.canvas .node[data-node-shape="trigger"],.template-flow-node[data-node-shape="trigger"],
+.store-mini-node[data-node-shape="trigger"],.agent-detail-step[data-node-shape="trigger"]{
+ background:#f7fbfb!important;border-color:#8eb9b8!important;
+}
+.canvas .node[data-node-shape="socket"],.template-flow-node[data-node-shape="socket"],
+.store-mini-node[data-node-shape="socket"],.agent-detail-step[data-node-shape="socket"]{
+ background:#f7f8fc!important;border-color:#aeb8ca!important;
+}
+.canvas .node[data-node-shape="logic"],.template-flow-node[data-node-shape="logic"],
+.store-mini-node[data-node-shape="logic"],.agent-detail-step[data-node-shape="logic"]{
+ background:#fbfaff!important;border-color:#8e82dc!important;
+}
+.canvas .node[data-node-shape="data"],.template-flow-node[data-node-shape="data"],
+.store-mini-node[data-node-shape="data"],.agent-detail-step[data-node-shape="data"]{
+ background:#f9fbff!important;border-color:#a9b8cb!important;
+}
+.canvas .node[data-node-shape="integration"],.template-flow-node[data-node-shape="integration"],
+.store-mini-node[data-node-shape="integration"],.agent-detail-step[data-node-shape="integration"]{
+ background:#fff!important;border-color:#b8c4d6!important;
+}
+.canvas .node-input-port,.canvas .node-output-port,.canvas .node-ai-input-port,
+.canvas .node-ai-output-port,.store-mini-port{border-color:#fff!important;box-shadow:0 0 0 1.5px #9ba8bd!important}
+.canvas .node-output-port{background:#6755d9!important;box-shadow:0 0 0 1.5px #a99dec!important}
+.canvas .workflow-links path{stroke:#8290a7!important;filter:none!important}
+#nodeConfigPanel>.panel-head{border-color:#e8ecf3!important}
+.node-config-intro{background:linear-gradient(110deg,#f7f5ff,#fbfcff)!important;border-color:#e5e1fb!important}
+.node-config-icon{background:#f0edff!important;border-color:#ded8ff!important;color:#6250cb!important}
+.node-config-intro strong{color:#26334a!important}
+.node-config-intro p,.node-config-step{color:#6f7c91!important}
+.node-config-basics,#conditionNodeSettings,#toolNodeSettings,#agentNodeSettings{background:#fafbfe!important;border-color:#e4e9f1!important}
+.node-config-section-label,#nodeConfigPanel .field label{color:#59677d!important}
+#nodeConfigPanel input,#nodeConfigPanel textarea,#nodeConfigPanel select{background:#fff!important;color:#26344a!important;border-color:#dce3ee!important}
+#nodeConfigPanel input:disabled,#nodeConfigPanel textarea:disabled,#nodeConfigPanel select:disabled{background:#f3f5f9!important;color:#8994a7!important}
+#nodeConfigPanel input:not(:disabled):focus,#nodeConfigPanel textarea:not(:disabled):focus,#nodeConfigPanel select:not(:disabled):focus{border-color:#8d80e4!important;box-shadow:0 0 0 3px rgba(103,85,217,.10)!important}
+.workflow-builder-palette #n8nNodeLibrary.workflow-node-library-dock{color:#26344b!important;background:#f8f9fc!important;border-color:#dce2ec!important}
+.workflow-builder-palette #n8nNodeLibrary details,.workflow-builder-palette #n8nNodeLibrary details[open]{background:#fff!important}
+.workflow-builder-palette #n8nNodeLibrary .n8n-node-grid button{color:#40506a!important;background:#fff!important;border-color:#e2e7f0!important}
+.template-flow-node-icon,.store-mini-node-icon{background:#eef0f7!important;color:#46516a!important;border-color:#dce1ec!important}
+.store-mini-edge{background:#8290a7!important}
+.store-mini-edge:after{border-color:#8290a7!important}
