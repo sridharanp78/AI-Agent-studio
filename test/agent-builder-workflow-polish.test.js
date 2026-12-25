@@ -645,7 +645,6 @@ test("mobile Agent Builder reserves a dedicated 76px grid column for the categor
 
 
 test("mobile Agent Builder runtime grid reserves the full 76px category rail", () => {
-  const appMain = fs.readFileSync(path.join(root, "app-main.js"), "utf8");
-  assert.match(appMain, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
-  assert.doesNotMatch(appMain, /mobile\?'48px'/);
+  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
+  assert.doesNotMatch(app, /mobile\?'48px'/);
 });
