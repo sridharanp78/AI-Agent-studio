@@ -25,7 +25,7 @@
     ".workflow-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}"+
     ".workflow-project-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid #e4e7ef;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(30,40,70,.035);transition:border-color .15s,box-shadow .15s}"+
     ".workflow-project-card:hover{border-color:#b9aaf5;box-shadow:0 9px 24px rgba(91,68,190,.09)}"+
-    ".workflow-project-top{display:flex;align-items:center;gap:11px;margin-bottom:13px}.workflow-project-logo{width:42px;height:42px;flex:none;border:1px solid #e5e8ef;border-radius:11px;background:#fff;object-fit:contain;padding:3px}.workflow-project-mark{display:grid;place-items:center;padding:0;color:var(--project-brand);font-size:12px;font-weight:850;letter-spacing:-.4px;background:color-mix(in srgb,var(--project-brand) 10%,white);border-color:color-mix(in srgb,var(--project-brand) 24%,white)}"+
+    ".workflow-project-top{display:flex;align-items:center;gap:11px;margin-bottom:13px}.workflow-project-logo{width:42px;height:42px;flex:none;border:1px solid #e5e8ef;border-radius:11px;background:#fff;object-fit:contain;padding:3px}.workflow-project-mark{display:grid;place-items:center;padding:4px;background:color-mix(in srgb,var(--project-brand) 7%,white);border-color:color-mix(in srgb,var(--project-brand) 24%,white)}.workflow-project-graph-mark{display:block;width:32px;height:32px;overflow:visible}"+
     ".workflow-project-source{font-size:11px;color:#737d91;line-height:1.4}.workflow-project-source b{display:block;color:#424b60;font-size:12px;font-weight:650}"+
     ".workflow-project-title{font-size:16px;line-height:1.35;color:#252b3a;margin:0 0 7px;overflow-wrap:anywhere}.workflow-project-desc{font-size:12px;line-height:1.55;color:#667085;margin:0 0 14px;min-height:56px}"+
     ".workflow-project-tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.workflow-project-tag{font-size:10px;padding:4px 7px;border-radius:20px;background:#f2efff;color:#6248cb;border:1px solid #e5dfff}"+
@@ -60,6 +60,22 @@
     state.filtered=state.all.filter(x=>(state.category==='All categories'||x.category===state.category)&&(!q||[x.title,x.name,x.description,x.category,(x.tags||[]).join(' '),(x.models||[]).join(' ')].join(' ').toLowerCase().includes(q)));
     const size=pageSize();state.page=Math.min(state.page,Math.max(1,Math.ceil(state.filtered.length/size)));renderCards();
   }
+  function workflowGraphMark(seed,brand){
+    const key=String(seed||'workflow');let hash=0;
+    for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;
+    const patterns=[
+      {p:[[9,10],[32,10],[20,32]],e:[[0,1],[0,2],[1,2]]},
+      {p:[[9,9],[9,32],[32,20]],e:[[0,1],[0,2],[1,2]]},
+      {p:[[9,20],[20,8],[32,20],[20,32]],e:[[0,1],[1,2],[2,3],[3,0]]},
+      {p:[[9,9],[32,9],[9,32],[32,32]],e:[[0,1],[0,2],[1,3],[2,3]]},
+      {p:[[9,20],[20,9],[32,20]],e:[[0,1],[1,2]]},
+      {p:[[9,9],[20,20],[32,9],[20,32]],e:[[0,1],[1,2],[1,3]]}
+    ];
+    const shape=patterns[hash%patterns.length];
+    const edges=shape.e.map(([a,b])=>'<path d="M '+shape.p[a][0]+' '+shape.p[a][1]+' L '+shape.p[b][0]+' '+shape.p[b][1]+'" fill="none" stroke="'+brand+'" stroke-width="2" stroke-linecap="round" opacity=".72"/>').join('');
+    const nodes=shape.p.map(([x,y])=>'<rect x="'+(x-4)+'" y="'+(y-4)+'" width="8" height="8" rx="2.2" fill="#fff" stroke="'+brand+'" stroke-width="1.8"/><circle cx="'+x+'" cy="'+y+'" r="1.3" fill="'+brand+'"/>').join('');
+    return '<svg class="workflow-project-graph-mark" viewBox="0 0 42 42" aria-hidden="true" focusable="false">'+edges+nodes+'</svg>';
+  }
   function card(x){
     const tags=(x.tags||[]).slice(0,3).map(t=>'<span class="workflow-project-tag">'+esc(t)+'</span>').join('');
     const models=(x.models||[]).slice(0,2).join(', ')||'Not specified';
@@ -71,7 +87,7 @@
     const brand=palette[hash%palette.length];
     const nodeCount=Number(x.nodeCount||x.nodes||0),linkCount=Number(x.linkCount||x.links||0);
     const graphMeta=(nodeCount?'<span><b>'+count(nodeCount)+'</b> nodes</span>':'')+(linkCount?'<span><b>'+count(linkCount)+'</b> connections</span>':'');
-    return '<article class="workflow-project-card" data-workflow-card="'+esc(x.name)+'"><div class="workflow-project-top"><div class="workflow-project-logo workflow-project-mark" style="--project-brand:'+brand+'" aria-hidden="true">'+esc(initials)+'</div><div class="workflow-project-source"><b>'+esc(x.project)+'</b>GitHub · Open-source template</div></div>'+
+    return '<article class="workflow-project-card" data-workflow-card="'+esc(x.name)+'"><div class="workflow-project-top"><div class="workflow-project-logo workflow-project-mark" style="--project-brand:'+brand+'" aria-hidden="true">'+workflowGraphMark(String(x.name||x.title||category),brand)+'</div><div class="workflow-project-source"><b>'+esc(x.project)+'</b>GitHub · Open-source template</div></div>'+
     '<h2 class="workflow-project-title">'+esc(x.title||x.name)+'</h2><p class="workflow-project-desc">'+esc(x.description||'Open-source workflow template from Comfy-Org.')+'</p>'+
     '<div class="workflow-project-tags"><span class="workflow-project-tag">'+esc(category)+'</span>'+tags+'</div>'+
     (graphMeta?'<div class="workflow-project-graph-meta">'+graphMeta+'</div>':'')+
