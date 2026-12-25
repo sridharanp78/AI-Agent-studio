@@ -626,3 +626,10 @@ test("Agent Builder editor theme has one light palette with no later dark-surfac
   assert.match(styles, /\.canvas\{[\s\S]*?background-color:#fbfcff!important/);
   assert.match(styles, /background:#fff!important;color:#26344a!important/);
 });
+
+
+test("mobile Agent Builder category rail keeps its full 76px width and readable 60px controls", () => {
+  assert.match(styles, /Mobile Agent Builder category rail: preserve the full 76px touch target lane/);
+  assert.match(styles, /width:76px!important;min-width:76px!important;max-width:76px!important/);
+  assert.match(styles, /width:60px!important;min-width:60px!important;max-width:60px!important/);
+});
