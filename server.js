@@ -718,7 +718,29 @@ async function executeWorkflow(body) {
     } else if (["Sort", "Limit", "Aggregate", "Split Out", "Remove Duplicates"].includes(type)) { const dataResult = executeWorkflowDataNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}" }); output = { ...dataResult, items: dataResult.items }; detail = dataResult.detail;
     } else if (type === "Date & Time") { const dateResult = executeWorkflowDateTimeNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "Format date" }); output = { ...dateResult, items: dateResult.items }; detail = dateResult.detail;
     } else if (type === "Convert to File" || type === "Extract from File") { const fileResult = executeWorkflowFileNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "" }); output = { ...fileResult, items: fileResult.items }; detail = fileResult.detail;
-    } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
+    } else if (type === "No Operation") { output = { ...context, context }; detail = "Passed the incoming context through unchanged.";
+    } else if (type === "Wait") {
+      const operation = safeString(node.appOperation, 40) || "Wait duration";
+      let waitOptions = {};
+      try { waitOptions = typeof node.appParameters === "string" ? JSON.parse(node.appParameters || "{}") : (node.appParameters || {}); } catch { throw new Error("Wait parameters must be valid JSON."); }
+      if (!waitOptions || typeof waitOptions !== "object" || Array.isArray(waitOptions) || JSON.stringify(waitOptions).length > 10_000) throw new Error("Wait parameters must be a JSON object no larger than 10 KB.");
+      let delayMs = 0;
+      if (operation === "Wait duration") {
+        const amount = Number(waitOptions.amount ?? 1), unit = String(waitOptions.unit || "seconds");
+        const multipliers = { milliseconds: 1, seconds: 1000, minutes: 60_000 };
+        if (!Number.isFinite(amount) || amount < 0 || !Object.prototype.hasOwnProperty.call(multipliers, unit)) throw new Error("Wait duration needs a non-negative amount and a supported unit.");
+        delayMs = amount * multipliers[unit];
+      } else if (operation === "Wait until date") {
+        const rawDate = waitOptions.dateTime ?? waitOptions.until;
+        const resolvedDate = transformWorkflowContext({ mapping: { waitUntil: rawDate }, context }).waitUntil;
+        const target = new Date(resolvedDate);
+        if (!Number.isFinite(target.getTime())) throw new Error("Wait until date needs a valid date/time value.");
+        delayMs = Math.max(0, target.getTime() - Date.now());
+      } else throw new Error("Unsupported Wait operation: " + operation + ".");
+      if (delayMs > 30_000) throw new Error("Wait nodes are limited to 30 seconds per execution.");
+      if (delayMs > 0) await new Promise(resolve => setTimeout(resolve, delayMs));
+      output = { ...context, context, wait: { operation, delayMs: Math.round(delayMs) } };
+      detail = "Waited for " + Math.round(delayMs) + " ms before continuing.";
     } else if (type === "Transform") {
       const mapping = node.transformMapping ?? node.appParameters ?? "{}";
       const loopBatch = context.payload?.loop && typeof context.payload.loop === "object" ? (Array.isArray(context.items) ? context.items : Array.isArray(context.payload.items) ? context.payload.items : null) : null;
