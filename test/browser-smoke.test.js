@@ -461,6 +461,37 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.greeting), ["Hello Ada", "Hello Lin", "Hello Grace"]);
   assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.loop.iteration), [1, 1, 2]);
 
+  const loopBodyRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop Over Items cyclic body integration test",
+        input: { items: [{ id: 1 }, { id: 2 }, { id: 3 }] },
+        nodes: [
+          { id: "body-trigger", type: "Manual Trigger", title: "Loop input" },
+          { id: "body-loop", type: "Loop Over Items", title: "Loop", appParameters: JSON.stringify({ batchSize: 2 }) },
+          { id: "loop-body", type: "No Operation", title: "Loop body pass-through" },
+          { id: "loop-done", type: "No Operation", title: "After loop" }
+        ],
+        links: [
+          { from: "body-trigger", to: "body-loop" },
+          { from: "body-loop", to: "loop-body", branch: "loop" },
+          { from: "loop-body", to: "body-loop" },
+          { from: "body-loop", to: "loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopBodyRun.status, 200, "Loop Over Items should execute a cyclic body graph");
+  assert.equal(loopBodyRun.body.status, "completed", "the loop body should complete without a cycle error");
+  assert.equal(loopBodyRun.body.outputs["body-loop"].loop.iterations, 2, "the body should execute once per batch");
+  assert.equal(loopBodyRun.body.outputs["loop-body"].iterations.length, 2, "the body node should run twice");
+  assert.deepEqual(loopBodyRun.body.stepRecords.filter(step => step.nodeId === "loop-body").map(step => step.loopIteration), [1, 2]);
+  assert.deepEqual(loopBodyRun.body.outputs["body-loop"].items.map(item => item.id), [1, 2, 3]);
+
+
 
 
   await page.reload({ waitUntil: "domcontentloaded" });
