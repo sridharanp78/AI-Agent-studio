@@ -67,6 +67,9 @@ test("HTTP Request blocks credential and hop-by-hop headers and GET bodies", asy
 
 test("HTTP Request enforces timeout, request-count and payload-size bounds", async () => {
   const base = { context: {}, allowedHosts: ["api.example.com"], lookupImpl: publicLookup, requestImpl: async () => ({ statusCode: 200, headers: {}, body: "" }) };
+  let invalidFormatRequestCount = 0;
+  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", responseFormat: "xml" }, requestImpl: async () => { invalidFormatRequestCount++; return { statusCode: 200, headers: {}, body: "" }; } }), /responseFormat/);
+  assert.equal(invalidFormatRequestCount, 0, "invalid response formats must fail before network access");
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", timeoutMs: 20_000 } }), /timeoutMs/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, context: { items: [1, 2] }, parameters: { url: "https://api.example.com", maxRequests: 1 } }), /exceeds maxRequests/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "POST", body: "x".repeat(256_001) } }), /256 KB limit/);
