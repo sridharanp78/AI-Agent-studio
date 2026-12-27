@@ -13,7 +13,7 @@ test("HTTP Request resolves templated URLs and bodies once per input item", asyn
     parameters: {
       url: "https://api.example.com/customers/{{id}}",
       method: "POST",
-      headers: { "x-customer": "{{name}}" },
+      headers: { "x-request-id": "{{name}}" },
       body: { name: "{{name}}", active: true },
       responseFormat: "auto",
     },
@@ -29,7 +29,7 @@ test("HTTP Request resolves templated URLs and bodies once per input item", asyn
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url.pathname, "/customers/7");
   assert.equal(calls[1].url.pathname, "/customers/8");
-  assert.equal(calls[0].headers["x-customer"], "Ada");
+  assert.equal(calls[0].headers["x-request-id"], "Ada");
   assert.deepEqual(JSON.parse(calls[0].body.toString()), { name: "Ada", active: true });
   assert.equal(result.items[0].httpResponse.body.received, JSON.stringify({ name: "Ada", active: true }));
   assert.equal(result.items[1].httpResponse.statusCode, 200);
@@ -60,7 +60,7 @@ test("HTTP Request blocks credential and hop-by-hop headers and GET bodies", asy
   const base = { context: {}, allowedHosts: ["api.example.com"], lookupImpl: publicLookup, requestImpl: async () => ({ statusCode: 200, headers: {}, body: "" }) };
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", headers: { authorization: "Bearer secret" } } }), /header is not permitted/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "GET", body: { q: "x" } } }), /cannot include a body/);
-  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", headers: { "x-test": "line1\r\nline2" } } }), /single-line/);
+  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", headers: { "x-request-id": "line1\r\nline2" } } }), /single-line/);
   const unsafeBody = JSON.parse('{"__proto__":{"polluted":true}}');
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "POST", body: unsafeBody } }), /forbidden property name/);
 });
@@ -73,7 +73,7 @@ test("HTTP Request enforces timeout, request-count and payload-size bounds", asy
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", timeoutMs: 20_000 } }), /timeoutMs/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, context: { items: [1, 2] }, parameters: { url: "https://api.example.com", maxRequests: 1 } }), /exceeds maxRequests/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "POST", body: "x".repeat(256_001) } }), /256 KB limit/);
-  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "GET", headers: { "x-test": "x".repeat(4097) } } }), /4 KB/);
+  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "GET", headers: { "x-request-id": "x".repeat(4097) } } }), /4 KB/);
 });
 
 test("HTTP Request bounds response size and does not follow redirects", async () => {
