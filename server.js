@@ -652,7 +652,20 @@ async function executeWorkflow(body) {
     } else if (type === "Date & Time") { const dateResult = executeWorkflowDateTimeNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "Format date" }); output = { ...dateResult, items: dateResult.items }; detail = dateResult.detail;
     } else if (type === "Convert to File" || type === "Extract from File") { const fileResult = executeWorkflowFileNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "" }); output = { ...fileResult, items: fileResult.items }; detail = fileResult.detail;
     } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
-    } else if (type === "Transform") { const mapping = node.transformMapping ?? node.appParameters ?? "{}"; const transformedContext = transformWorkflowContext({ mapping, context }); output = { transformed: true, result: transformedContext, items: inputItems.map(x => x.data), context: transformedContext }; detail = "Applied configured JSON field mappings to the incoming workflow context."; }
+    } else if (type === "Transform") {
+      const mapping = node.transformMapping ?? node.appParameters ?? "{}";
+      const loopBatch = Array.isArray(context.payload?.items) && context.payload?.loop && typeof context.payload.loop === "object" ? context.payload.items : null;
+      if (loopBatch) {
+        const transformedItems = loopBatch.map((item, itemIndex) => transformWorkflowContext({ mapping, context: { ...context, payload: item, loop: { ...context.payload.loop, itemIndex } } }));
+        const transformedContext = { ...context, items: transformedItems, loop: context.payload.loop };
+        output = { transformed: true, result: transformedItems, items: transformedItems, context: transformedContext };
+        detail = "Applied configured JSON field mappings to each item in the current loop batch.";
+      } else {
+        const transformedContext = transformWorkflowContext({ mapping, context });
+        output = { transformed: true, result: transformedContext, items: inputItems.map(x => x.data), context: transformedContext };
+        detail = "Applied configured JSON field mappings to the incoming workflow context.";
+      }
+    }
     else if (type === "Loop") {
       const loopEdges = (mainEdgesByPair.get(id) ? [...mainEdgesByPair.get(id).entries()] : []).flatMap(([to, edges]) => edges.map(edge => ({ to, branch: safeString(edge.branch, 40) })));
       const loopEdge = loopEdges.find(edge => edge.branch === "loop"), doneEdges = loopEdges.filter(edge => edge.branch === "done");
@@ -687,9 +700,8 @@ async function executeWorkflow(body) {
         if (iterationResult.status === "blocked") throw new Error("Loop Over Items stopped because a node in its loop body is not configured.");
         const bodyOutput = iterationResult.outputs?.[loopBackSource];
         if (bodyOutput === undefined) throw new Error("Loop Over Items did not receive output from its loop-back node.");
-        const resultContext = bodyOutput.context && typeof bodyOutput.context === "object" ? bodyOutput.context : null;
-        if (resultContext) processedItems.push(resultContext);
-        else if (Array.isArray(bodyOutput.items)) processedItems.push(...bodyOutput.items);
+        if (Array.isArray(bodyOutput.items)) processedItems.push(...bodyOutput.items);
+        else if (bodyOutput.context && typeof bodyOutput.context === "object") processedItems.push(bodyOutput.context);
         else processedItems.push(bodyOutput);
         for (const record of iterationResult.stepRecords || []) iterationRecords.push({ ...record, loopNodeId: id, iteration: iteration + 1 });
       }
