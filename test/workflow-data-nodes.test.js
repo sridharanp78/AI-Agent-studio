@@ -202,6 +202,8 @@ test("Merge append preserves branch order and flattens parent item collections",
   assert.deepEqual(result.items, [{ id: 1 }, { id: 2 }, { id: 3 }]);
   assert.deepEqual(result.merge.inputItemCounts, [2, 1]);
   assert.equal(result.merge.outputCount, 3);
+  const withEmptyBranch = executeWorkflowMergeNode({ inputItems: [{ data: { items: [] } }, { data: { items: [{ id: 4 }] } }] });
+  assert.deepEqual(withEmptyBranch.items, [{ id: 4 }]);
 });
 
 test("Merge combineByPosition merges objects and applies conflict resolution", () => {
