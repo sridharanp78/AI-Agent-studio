@@ -437,6 +437,30 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(dataNodeRun.body.stepRecords.find(step => step.nodeId === "data-empty-limit").status, "completed", "empty Filter results should not skip downstream nodes");
   assert.deepEqual(dataNodeRun.body.outputs["data-file-extract"].items[0].extractedData, { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" }, "Convert to File and Extract from File should round-trip JSON data");
 
+  const loopRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop Over Items execution integration test",
+        input: { items: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }, { id: 3, name: "Grace" }] },
+        nodes: [
+          { id: "loop-trigger", type: "Manual Trigger", title: "Loop input" },
+          { id: "loop-items", type: "Loop Over Items", title: "Process batches", appParameters: JSON.stringify({ batchSize: 2, mapping: { greeting: "Hello {{name}}" } }) }
+        ],
+        links: [{ from: "loop-trigger", to: "loop-items" }]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopRun.status, 200, "Loop Over Items should execute through the workflow API");
+  assert.equal(loopRun.body.status, "completed", "Loop Over Items should complete successfully");
+  assert.equal(loopRun.body.outputs["loop-items"].loop.iterations, 3, "Loop Over Items should execute once for every source item");
+  assert.equal(loopRun.body.outputs["loop-items"].loop.batchCount, 2, "Loop Over Items should respect the configured batch size");
+  assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.greeting), ["Hello Ada", "Hello Lin", "Hello Grace"]);
+  assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.loop.iteration), [1, 2, 3]);
+
+
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
