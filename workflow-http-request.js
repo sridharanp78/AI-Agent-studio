@@ -103,6 +103,10 @@ function requestOnce(url, method, headers, body, address) {
         chunks.push(chunk);
       });
       response.on("end", () => {
+        if (response.statusCode >= 300 && response.statusCode < 400) {
+          reject(new Error("HTTP Request redirects are not followed."));
+          return;
+        }
         const text = Buffer.concat(chunks).toString("utf8");
         let data = text;
         const contentType = String(response.headers["content-type"] || "");
