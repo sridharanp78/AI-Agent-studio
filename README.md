@@ -94,6 +94,7 @@ The workflow editor's built-in data nodes support bounded, in-memory item proces
 - **Aggregate**: collect items into one result; optionally select one field. Parameters: `{"field":"status"}`.
 - **Split Out**: expand an array field into separate items while retaining the parent fields. Parameters: `{"field":"items"}`.
 - **Remove Duplicates**: remove structurally identical items, or deduplicate by a selected field. Parameters: `{"field":"email"}`.
+- **Loop Over Items**: iterate through each input item with a bounded `maxIterations` (1–5,000), optional `batchSize` (1–1,000), and optional per-item JSON mapping. Each output item includes stable iteration/batch metadata (`loop.iteration`, `loop.batchIndex`, `loop.isFirst`, `loop.isLast`); the node also exposes `batches` and a completion summary. Parameters: `{"batchSize":25,"maxIterations":5000,"mapping":{"displayName":"{{name}}"}}`.
 
 These nodes accept an incoming `items` array or an array in `payload`, preserve the workflow context, and cap processing at 5,000 items per node. They do not call external services.
 
