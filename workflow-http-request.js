@@ -191,6 +191,7 @@ export async function executeWorkflowHttpRequestNode({
   }
   const sourceItems = Array.isArray(context.items) ? context.items
     : Array.isArray(context.payload?.items) ? context.payload.items
+    : Array.isArray(context.payload?.data) ? context.payload.data
     : Array.isArray(context.payload) ? context.payload
     : [context];
   const maxRequests = Number(options.maxRequests ?? 10);
@@ -211,7 +212,11 @@ export async function executeWorkflowHttpRequestNode({
     if (net.isIP(hostname) || !hostAllowlist.has(hostname)) {
       throw new Error("HTTP Request hostname is not in HTTP_REQUEST_ALLOWED_HOSTS.");
     }
-    const addresses = await lookupImpl(hostname, { all: true, verbatim: true });
+    const resolvedAddresses = await lookupImpl(hostname, { all: true, verbatim: true });
+    if (!Array.isArray(resolvedAddresses) || !resolvedAddresses.length || resolvedAddresses.some(entry => !isPublicHttpRequestAddress(entry.address))) {
+      throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
+    }
+    const addresses = resolvedAddresses.map(entry => ({ address: entry.address, family: net.isIP(entry.address) }));
     if (!Array.isArray(addresses) || !addresses.length || addresses.some(entry => !isPublicHttpRequestAddress(entry.address))) {
       throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
     }
