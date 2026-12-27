@@ -49,7 +49,7 @@ function parseParameters(parameters) {
 }
 
 function resolvePath(context, path) {
-  if (typeof path !== "string" || /^[\w$]+(?:\.(?:[\w$]+)|\[\d+\])*$/.test(path)) throw new Error("HTTP Request expressions must use a valid context path.");
+  if (typeof path !== "string" || !/^[\w$]+(?:\.(?:[\w$]+)|\[\d+\])*$/.test(path)) throw new Error("HTTP Request expressions must use a valid context path.");
   const segments = path.replace(/\[(\d+)\]/g, ".$1").split(".");
   if (segments.some(segment => ["__proto__", "prototype", "constructor"].includes(segment))) throw new Error("HTTP Request expressions cannot access prototype properties.");
   let value = context;
