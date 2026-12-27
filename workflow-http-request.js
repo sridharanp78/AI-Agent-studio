@@ -188,6 +188,8 @@ export async function executeWorkflowHttpRequestNode({
   if (!["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"].includes(method)) {
     throw new Error("HTTP Request method must be GET, POST, PUT, PATCH, DELETE, or HEAD.");
   }
+  const responseFormat = String(options.responseFormat || "auto").toLowerCase();
+  if (!["auto", "json", "text"].includes(responseFormat)) throw new Error("HTTP Request responseFormat must be auto, json, or text.");
   const timeoutMs = Number(options.timeoutMs ?? 10_000);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 10_000) {
     throw new Error("HTTP Request timeoutMs must be a whole number between 1,000 and 10,000.");
@@ -237,13 +239,10 @@ export async function executeWorkflowHttpRequestNode({
     if (responseBytes.byteLength > MAX_RESPONSE_BYTES) throw new Error("HTTP Request response exceeds the 1 MB limit.");
     const responseText = responseBytes.toString("utf8");
     const contentType = String(response.headers?.["content-type"] || "").toLowerCase();
-    const responseFormat = String(options.responseFormat || "auto").toLowerCase();
     let responseBody = responseText;
     if (responseFormat === "json" || (responseFormat === "auto" && contentType.includes("json"))) {
       try { responseBody = responseText ? JSON.parse(responseText) : null; }
       catch { throw new Error("HTTP Request response could not be parsed as JSON."); }
-    } else if (!["auto", "json", "text"].includes(responseFormat)) {
-      throw new Error("HTTP Request responseFormat must be auto, json, or text.");
     }
     results.push({
       ...itemContext,
