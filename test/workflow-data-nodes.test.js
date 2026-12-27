@@ -171,11 +171,13 @@ test("Loop Over Items iterates every item, applies mappings and exposes stable b
     parameters: { batchSize: 2, mapping: { label: "Item {{name}}", active: true } },
   });
   assert.equal(result.loop.completed, true);
-  assert.equal(result.loop.iterations, 3);
+  assert.equal(result.loop.iterations, 2);
+  assert.equal(result.loop.itemIterations, 3);
   assert.equal(result.loop.batchCount, 2);
   assert.deepEqual(result.batches.map(batch => batch.length), [2, 1]);
   assert.deepEqual(result.items.map(item => item.label), ["Item c", "Item a", "Item b"]);
-  assert.deepEqual(result.items.map(item => item.loop.iteration), [1, 2, 3]);
+  assert.deepEqual(result.items.map(item => item.loop.iteration), [1, 1, 2]);
+  assert.deepEqual(result.items.map(item => item.loop.itemIteration), [1, 2, 3]);
   assert.deepEqual(result.items.map(item => item.loop.batchIndex), [0, 0, 1]);
   assert.equal(result.items[0].loop.isFirst, true);
   assert.equal(result.items[2].loop.isLast, true);
