@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, filterWorkflowItems } from "../workflow-data-nodes.js";
+import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, executeWorkflowLoopNode, filterWorkflowItems } from "../workflow-data-nodes.js";
 
 const context = { items: [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "b" }] };
 
