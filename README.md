@@ -73,6 +73,8 @@ Example mapping:
 }
 ```
 
+The **Edit Fields (Set)** node uses the same safe JSON mapping syntax as Transform and merges the mapped fields into the existing context. For example, `{"displayName":"{{payload.name}}","active":true}` keeps the source context and adds the two configured fields.
+
 ## Workflow data nodes
 
 The workflow editor's built-in data nodes support bounded, in-memory item processing:
