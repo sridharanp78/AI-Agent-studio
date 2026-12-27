@@ -48,6 +48,40 @@ function parseParameters(parameters) {
   }
 }
 
+function resolvePath(context, path) {
+  if (typeof path !== "string" || !/^[\\w$]+(?:\\.(?:[\\w$]+)|\\[\\d+\\])*$/.test(path)) throw new Error("HTTP Request expressions must use a valid context path.");
+  const segments = path.replace(/\\[(\\d+)\\]/g, ".$1").split(".");
+  if (segments.some(segment => ["__proto__", "prototype", "constructor"].includes(segment))) throw new Error("HTTP Request expressions cannot access prototype properties.");
+  let value = context;
+  for (const segment of segments) {
+    if (value === null || value === undefined || !Object.prototype.hasOwnProperty.call(Object(value), segment)) return undefined;
+    value = value[segment];
+  }
+  return value;
+}
+
+export function resolveHttpRequestValue(value, context = {}, depth = 0) {
+  if (depth > 10) throw new Error("HTTP Request parameters are nested too deeply.");
+  if (typeof value === "string") {
+    const exact = value.match(/^\\{\\{\\s*([\\w.$\\[\\]]+)\\s*\\}\\}$/);
+    if (exact) return resolvePath(context, exact[1]) ?? null;
+    return value.replace(/\\{\\{\\s*([\\w.$\\[\\]]+)\\s*\\}\\}/g, (_, path) => {
+      const resolved = resolvePath(context, path);
+      return resolved === undefined || resolved === null ? "" : typeof resolved === "object" ? JSON.stringify(resolved) : String(resolved);
+    });
+  }
+  if (Array.isArray(value)) return value.map(item => resolveHttpRequestValue(item, context, depth + 1));
+  if (value && typeof value === "object") {
+    const result = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (["__proto__", "prototype", "constructor"].includes(key)) throw new Error("HTTP Request parameters contain a forbidden field.");
+      result[key] = resolveHttpRequestValue(child, context, depth + 1);
+    }
+    return result;
+  }
+  return value;
+}
+
 function normalizeHeaders(value) {
   if (value == null) return {};
   if (typeof value !== "object" || Array.isArray(value)) throw new Error("HTTP Request headers must be a JSON object.");
@@ -130,14 +164,15 @@ function requestOnce(url, method, headers, body, address) {
 
 export async function executeWorkflowHttpRequestNode({ context = {}, inputItems = [], parameters, requestUrl, operation } = {}) {
   const options = parseParameters(parameters);
-  const rawUrl = String(requestUrl || options.url || "").trim();
+  const resolvedOptions = resolveHttpRequestValue(options, context);
+  const rawUrl = String(resolveHttpRequestValue(requestUrl || options.url || "", context) || "").trim();
   if (!rawUrl || rawUrl.length > 2048) throw new Error("HTTP Request requires a URL up to 2,048 characters.");
   let url;
   try { url = new URL(rawUrl); } catch { throw new Error("HTTP Request URL is invalid."); }
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || url.hash) throw new Error("HTTP Request only supports HTTPS URLs on the default port without embedded credentials or fragments.");
-  if (options.query !== undefined) {
-    if (!options.query || typeof options.query !== "object" || Array.isArray(options.query)) throw new Error("HTTP Request query parameters must be a JSON object.");
-    const entries = Object.entries(options.query);
+  if (resolvedOptions.query !== undefined) {
+    if (!resolvedOptions.query || typeof resolvedOptions.query !== "object" || Array.isArray(resolvedOptions.query)) throw new Error("HTTP Request query parameters must be a JSON object.");
+    const entries = Object.entries(resolvedOptions.query);
     if (entries.length > 50) throw new Error("HTTP Request supports at most 50 query parameters.");
     for (const [key, value] of entries) {
       if (!key || key.length > 100 || value === null || typeof value === "object") throw new Error("HTTP Request query parameters must have simple non-null values.");
@@ -146,20 +181,22 @@ export async function executeWorkflowHttpRequestNode({ context = {}, inputItems 
   }
   const method = String(operation || options.method || "GET").toUpperCase();
   if (!METHODS.has(method)) throw new Error("HTTP Request method must be GET, POST, PUT, PATCH, DELETE, or HEAD.");
-  const headers = normalizeHeaders(options.headers);
+  const headers = normalizeHeaders(resolvedOptions.headers);
   let body;
-  if (options.body !== undefined && !["GET", "HEAD"].includes(method)) {
-    body = typeof options.body === "string" ? options.body : JSON.stringify(options.body);
+  if (resolvedOptions.body !== undefined && !["GET", "HEAD"].includes(method)) {
+    body = typeof resolvedOptions.body === "string" ? resolvedOptions.body : JSON.stringify(resolvedOptions.body);
     if (Buffer.byteLength(body, "utf8") > MAX_REQUEST_BYTES) throw new Error("HTTP Request body exceeds the 256 KB limit.");
     if (!Object.keys(headers).some(name => name === "content-type")) headers["content-type"] = "application/json";
   }
   const address = await resolvePublicHost(url.hostname);
   const result = await requestOnce(url, method, headers, body, address);
+  const httpRequest = { method, url: url.origin + url.pathname, statusCode: result.statusCode, headers: result.headers, data: result.data };
+  const nextContext = { ...context, httpRequest };
   return {
-    ...context,
-    httpRequest: { method, url: url.origin + url.pathname, statusCode: result.statusCode, headers: result.headers, data: result.data },
+    ...nextContext,
+    httpRequest,
     items: [{ json: result.data, statusCode: result.statusCode }],
-    context,
+    context: nextContext,
     detail: "HTTP " + method + " completed with status " + result.statusCode + ".",
   };
 }
