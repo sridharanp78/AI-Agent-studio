@@ -721,11 +721,15 @@ async function executeWorkflow(body) {
       }
       const bodyNodes = nodes.filter(candidate => bodyIds.has(String(candidate.id)));
       const bodyLinks = mainLinks.filter(link => bodyIds.has(String(link.from)) && bodyIds.has(String(link.to)));
-      const processedItems = [], iterationRecords = [];
+      const processedItems = [], iterationRecords = [], loopStartedAt = Date.now();
+      const iterationCount = Math.ceil(loopItems.length / batchSize);
+      if (iterationCount > 1000) throw new Error("Loop Over Items supports at most 1,000 batches per execution. Increase batchSize.");
       for (let offset = 0, iteration = 0; offset < loopItems.length; offset += batchSize, iteration++) {
+        if (Date.now() - loopStartedAt > 60_000) throw new Error("Loop Over Items exceeded its 60-second execution budget.");
         const batch = loopItems.slice(offset, offset + batchSize), first = batch[0] && typeof batch[0] === "object" && !Array.isArray(batch[0]) ? batch[0] : { value: batch[0] };
         const loopInput = { ...first, items: batch, loop: { index: iteration, batchIndex: iteration, batchSize, totalItems: loopItems.length } };
         const iterationResult = await executeWorkflow({ nodes: bodyNodes, links: bodyLinks, input: loopInput });
+        if (Date.now() - loopStartedAt > 60_000) throw new Error("Loop Over Items exceeded its 60-second execution budget.");
         if (iterationResult.status === "blocked") throw new Error("Loop Over Items stopped because a node in its loop body is not configured.");
         const bodyOutput = iterationResult.outputs?.[loopBackSource];
         if (bodyOutput === undefined) throw new Error("Loop Over Items did not receive output from its loop-back node.");
