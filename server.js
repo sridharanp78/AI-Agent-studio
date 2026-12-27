@@ -607,6 +607,32 @@ async function executeWorkflow(body) {
     mainLinks.push(link);
     outgoing.get(from).push(to); incoming.get(to).push(from);
   }
+  // Infer an unlabelled loop-back edge from the directed cycle. This keeps
+  // imported and manually-created loop graphs usable even when the editor
+  // did not persist an explicit loopBack branch marker.
+  for (const [loopId, loopNode] of byId) {
+    if (loopNode.type !== "Loop") continue;
+    const loopStart = mainLinks.find(link => String(link.from) === loopId && link.branch === "loop");
+    if (!loopStart) continue;
+    const reachableFromLoop = new Set(), pendingLoopNodes = [String(loopStart.to)];
+    while (pendingLoopNodes.length) {
+      const current = pendingLoopNodes.pop();
+      if (reachableFromLoop.has(current)) continue;
+      reachableFromLoop.add(current);
+      for (const next of outgoing.get(current) || []) pendingLoopNodes.push(next);
+    }
+    const inferredBackEdges = mainLinks.filter(link => String(link.to) === loopId && reachableFromLoop.has(String(link.from)));
+    if (inferredBackEdges.length > 1 || (loopBackSources.has(loopId) && inferredBackEdges.length)) {
+      throw new Error("Each Loop Over Items node must have exactly one loop-back connection.");
+    }
+    if (inferredBackEdges.length === 1) {
+      const backEdge = inferredBackEdges[0];
+      loopBackSources.set(loopId, String(backEdge.from));
+      mainLinks.splice(mainLinks.indexOf(backEdge), 1);
+      outgoing.set(String(backEdge.from), (outgoing.get(String(backEdge.from)) || []).filter(target => target !== loopId));
+      incoming.set(loopId, (incoming.get(loopId) || []).filter(parent => parent !== String(backEdge.from)));
+    }
+  }
   const mainEdgesByPair = new Map();
   for (const link of mainLinks) { const from = String(link.from), to = String(link.to); let targets = mainEdgesByPair.get(from); if (!targets) mainEdgesByPair.set(from, targets = new Map()); let edges = targets.get(to); if (!edges) targets.set(to, edges = []); edges.push(link); }
   const indegree = new Map([...byId.keys()].map(id => [id, incoming.get(id).length]));
