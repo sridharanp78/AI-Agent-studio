@@ -105,8 +105,12 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
 
     await pool.query("UPDATE users SET status = 'disabled' WHERE id = $1", [ownerA.userId]);
     assert.equal(await loginWithPassword(pool, { email: ownerA.email, password }), null,
-      "inactive accounts use the same failed-login result");
+      "disabled accounts use the same failed-login result");
+    assert.equal(await authenticateSession(pool, sessionA.token), null,
+      "disabling an account invalidates its existing sessions");
     await pool.query("UPDATE users SET status = 'active' WHERE id = $1", [ownerA.userId]);
+    assert.equal((await authenticateSession(pool, sessionA.token)).user_id, ownerA.userId,
+      "reactivating an account permits still-valid sessions again");
 
     await pool.query(
       "INSERT INTO workspace_memberships (workspace_id, user_id, role, status) VALUES ($1, $2, 'member', 'active')",
@@ -146,8 +150,17 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
       userId: ownerB.userId,
       workspaceId: ownerB.workspaceId,
     });
+    await pool.query("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE id = $1", [sessionB.sessionId]);
+    assert.equal(await authenticateSession(pool, sessionB.token), null,
+      "expired sessions cannot authenticate");
+    assert.equal(await revokeSession(pool, sessionB.token), true,
+      "expired sessions can still be explicitly revoked");
+    const activeSessionB = await createSession(pool, {
+      userId: ownerB.userId,
+      workspaceId: ownerB.workspaceId,
+    });
     await pool.query("UPDATE workspaces SET status = 'suspended' WHERE id = $1", [ownerB.workspaceId]);
-    assert.equal(await authenticateSession(pool, sessionB.token), null);
+    assert.equal(await authenticateSession(pool, activeSessionB.token), null);
     await assert.rejects(
       createSession(pool, { userId: ownerB.userId, workspaceId: ownerB.workspaceId }),
       error => error.code === "WORKSPACE_MEMBERSHIP_REQUIRED",
