@@ -16,7 +16,7 @@ import { createWorkspaceAuthServerBoundary } from "./workspace-auth-server-bound
 import { runIdentityMigrations } from "./identity-migration-runner.js";
 import { validateWorkspaceAgentId, validateWorkspaceKnowledgeIds, validateWorkspaceMcpTools } from "./workspace-resource-validation.js";
 import { transformWorkflowContext } from "./workflow-transform.js";
-import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, filterWorkflowItems } from "./workflow-data-nodes.js";
+import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, executeWorkflowLoopNode, filterWorkflowItems } from "./workflow-data-nodes.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, "data");
@@ -645,7 +645,7 @@ async function executeWorkflow(body) {
     } else if (type === "Convert to File" || type === "Extract from File") { const fileResult = executeWorkflowFileNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "" }); output = { ...fileResult, items: fileResult.items }; detail = fileResult.detail;
     } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") { const mapping = node.transformMapping ?? node.appParameters ?? "{}"; const transformedContext = transformWorkflowContext({ mapping, context }); output = { transformed: true, result: transformedContext, items: inputItems.map(x => x.data), context: transformedContext }; detail = "Applied configured JSON field mappings to the incoming workflow context."; }
-    else if (type === "Loop") { output = { iterations: 1, items: inputItems.map(x => x.data), context }; detail = "One iteration completed; loop execution is currently a single pass."; }
+    else if (type === "Loop") { const loopResult = executeWorkflowLoopNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}" }); output = { ...loopResult, items: loopResult.items }; detail = loopResult.detail; }
     else { output = await runBuiltinTool(node, context, inputItems); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
     steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status, detail, duration: Date.now() - stepStart, inputs: inputItems, output });
