@@ -16,11 +16,11 @@ const BLOCKED_HEADERS = new Set([
 function parseOptions(raw) {
   if (raw === undefined || raw === null || raw === "") return {};
   if (typeof raw === "string") {
-    if (raw.length > 20_000) throw new Error("HTTP Request parameters exceed 20 KB.");
+    if (raw.length > 300_000) throw new Error("HTTP Request parameters exceed 300 KB.");
     try { raw = JSON.parse(raw); } catch { throw new Error("HTTP Request parameters must be valid JSON."); }
   }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw) || JSON.stringify(raw).length > 20_000) {
-    throw new Error("HTTP Request parameters must be a JSON object no larger than 20 KB.");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || JSON.stringify(raw).length > 300_000) {
+    throw new Error("HTTP Request parameters must be a JSON object no larger than 300 KB.");
   }
   return raw;
 }
