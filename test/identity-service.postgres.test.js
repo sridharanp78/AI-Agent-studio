@@ -150,7 +150,10 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
       userId: ownerB.userId,
       workspaceId: ownerB.workspaceId,
     });
-    await pool.query("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE id = $1", [sessionB.sessionId]);
+    await pool.query(
+      "UPDATE sessions SET created_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute' WHERE id = $1",
+      [sessionB.sessionId],
+    );
     assert.equal(await authenticateSession(pool, sessionB.token), null,
       "expired sessions cannot authenticate");
     assert.equal(await revokeSession(pool, sessionB.token), true,
