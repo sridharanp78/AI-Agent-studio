@@ -396,10 +396,11 @@ export function executeWorkflowMergeNode({ context = {}, inputItems = [], parame
     if (!fields.length || fields.length > 10) throw new Error("Merge combineByFields requires 1–10 matching field paths.");
     const joinMode = String(options.joinMode || "inner");
     if (!["inner", "left", "outer"].includes(joinMode)) throw new Error("Merge joinMode must be inner, left, or outer.");
-    const keyFor = item => stableKey(fields.map(field => readPath(item, field)));
+    const keyFor = item => { const values = fields.map(field => readPath(item, field)); return values.some(value => value === undefined || value === null) ? null : stableKey(values); };
     const rightByKey = new Map();
     inputs[1].forEach((item, index) => {
       const key = keyFor(item);
+      if (key === null) return;
       const values = rightByKey.get(key) || [];
       values.push({ item, index });
       rightByKey.set(key, values);
@@ -407,7 +408,7 @@ export function executeWorkflowMergeNode({ context = {}, inputItems = [], parame
     const matchedRight = new Set();
     for (const left of inputs[0]) {
       const key = keyFor(left);
-      const matches = rightByKey.get(key) || [];
+      const matches = key === null ? [] : rightByKey.get(key) || [];
       if (matches.length) {
         for (const match of matches) {
           matchedRight.add(match.index);
