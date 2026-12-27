@@ -385,6 +385,44 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
+  // Exercise the parameter inspector for the workflow nodes added in the data/loop milestone.
+  // Each node is added through the real catalog, selected, and checked at the current responsive viewport.
+  for (const nodeType of ["Merge", "Wait", "HTTP Request", "Sort", "Aggregate", "Split Out", "Remove Duplicates", "Date & Time"]) {
+    await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+    await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
+    await page.locator("#workflowNodeBrowser .wnb-search input").fill(nodeType);
+    const beforeAdd = await page.locator("#canvas .node").count();
+    await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: nodeType }).first().click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, beforeAdd);
+    const node = page.locator("#canvas .node").last();
+    await node.click();
+    const settings = await page.evaluate(() => {
+      const panel = document.getElementById("nodeConfigPanel");
+      const app = document.getElementById("appNodeSettings");
+      const operation = document.getElementById("appNodeOperation");
+      const parameters = document.getElementById("appNodeParameters");
+      const panelRect = panel?.getBoundingClientRect();
+      return {
+        panelVisible: !!panel && getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0,
+        appSettingsVisible: !!app && !app.classList.contains("hidden"),
+        operationEnabled: !!operation && !operation.disabled,
+        parametersEnabled: !!parameters && !parameters.disabled,
+        panelWidth: Math.round(panelRect?.width || 0),
+        panelScrollWidth: panel?.scrollWidth || 0,
+        panelClientWidth: panel?.clientWidth || 0
+      };
+    });
+    assert.equal(settings.panelVisible, true, nodeType + " should open the node configuration inspector");
+    assert.equal(settings.appSettingsVisible, true, nodeType + " should expose its operation and parameter settings");
+    assert.equal(settings.operationEnabled, true, nodeType + " operation selector should be editable");
+    assert.equal(settings.parametersEnabled, true, nodeType + " parameter editor should be editable");
+    assert.ok(settings.panelWidth > 0 && settings.panelScrollWidth <= settings.panelClientWidth + 2,
+      nodeType + " settings must fit the inspector without horizontal overflow: " + JSON.stringify(settings));
+    await page.locator("#deleteWorkflowNode").click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, beforeAdd);
+    await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+  }
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
