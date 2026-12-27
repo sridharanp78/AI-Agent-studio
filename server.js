@@ -698,8 +698,13 @@ async function executeWorkflow(body) {
       const loopEdge = loopOutputs[0], loopBackSource = loopBackSources.get(id);
       if (loopOutputs.length !== 1 || !loopBackSource) throw new Error("Loop Over Items needs exactly one Loop output connection and one loop-back connection to its input.");
       if (doneEdges.length !== 1) throw new Error("Loop Over Items needs exactly one Done output connection.");
-      let loopItems = Array.isArray(context.items) ? context.items.slice() : Array.isArray(context.payload) ? context.payload.slice() : Array.isArray(context.payload?.items) ? context.payload.items.slice() : Array.isArray(context.payload?.data) ? context.payload.data.slice() : [];
-      if (!loopItems.length && inputItems.length === 1 && Array.isArray(inputItems[0].data?.items)) loopItems = inputItems[0].data.items.slice();
+      let loopItems;
+      if (Array.isArray(context.items)) loopItems = context.items.slice();
+      else if (Array.isArray(context.payload)) loopItems = context.payload.slice();
+      else if (Array.isArray(context.payload?.items)) loopItems = context.payload.items.slice();
+      else if (Array.isArray(context.payload?.data)) loopItems = context.payload.data.slice();
+      else if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.items)) loopItems = inputItems[0].data.items.slice();
+      else throw new Error("Loop Over Items requires an items array in the incoming context or payload.");
       if (loopItems.length > 5000) throw new Error("Loop Over Items supports at most 5,000 items per execution.");
       let loopOptions = {};
       try { loopOptions = typeof node.appParameters === "string" ? JSON.parse(node.appParameters || "{}") : (node.appParameters || {}); } catch { throw new Error("Loop Over Items parameters must be valid JSON."); }
