@@ -654,7 +654,7 @@ async function executeWorkflow(body) {
     } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") {
       const mapping = node.transformMapping ?? node.appParameters ?? "{}";
-      const loopBatch = Array.isArray(context.payload?.items) && context.payload?.loop && typeof context.payload.loop === "object" ? context.payload.items : null;
+      const loopBatch = context.payload?.loop && typeof context.payload.loop === "object" ? (Array.isArray(context.items) ? context.items : Array.isArray(context.payload.items) ? context.payload.items : null) : null;
       if (loopBatch) {
         const transformedItems = loopBatch.map((item, itemIndex) => transformWorkflowContext({ mapping, context: { ...context, payload: item, loop: { ...context.payload.loop, itemIndex } } }));
         const transformedContext = { ...context, items: transformedItems, loop: context.payload.loop };
