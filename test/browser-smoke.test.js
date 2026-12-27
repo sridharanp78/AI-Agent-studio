@@ -455,10 +455,11 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   assert.equal(loopRun.status, 200, "Loop Over Items should execute through the workflow API");
   assert.equal(loopRun.body.status, "completed", "Loop Over Items should complete successfully");
-  assert.equal(loopRun.body.outputs["loop-items"].loop.iterations, 3, "Loop Over Items should execute once for every source item");
+  assert.equal(loopRun.body.outputs["loop-items"].loop.iterations, 2, "Loop Over Items should execute once for each batch");
+  assert.equal(loopRun.body.outputs["loop-items"].loop.itemIterations, 3, "Loop Over Items should process every source item");
   assert.equal(loopRun.body.outputs["loop-items"].loop.batchCount, 2, "Loop Over Items should respect the configured batch size");
   assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.greeting), ["Hello Ada", "Hello Lin", "Hello Grace"]);
-  assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.loop.iteration), [1, 2, 3]);
+  assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.loop.iteration), [1, 1, 2]);
 
 
 
