@@ -28,7 +28,7 @@ function ipv6IsPublic(address) {
   if (value === "::" || value === "::1" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb") || value.startsWith("ff")) return false;
   // Only globally-routable unicast space is accepted; documentation and transition ranges are excluded.
   if (!/^2[0-9a-f]{3}:/.test(value)) return false;
-  if (value.startsWith("2001:db8:") || value.startsWith("2001:10:") || value.startsWith("2002:")) return false;
+  if (value.startsWith("2001:0:") || value.startsWith("2001:db8:") || value.startsWith("2001:10:") || value.startsWith("2002:")) return false;
   return true;
 }
 
@@ -108,7 +108,7 @@ function requestOnce(url, method, headers, body, address) {
         if (contentType.includes("json")) {
           try { data = JSON.parse(text); } catch { /* Preserve non-JSON response text. */ }
         }
-        resolve({ statusCode: response.statusCode || 0, headers: response.headers, data });
+        const safeHeaders = {};\n        for (const name of ["content-type", "content-length", "cache-control", "etag", "last-modified"]) {\n          if (response.headers[name] !== undefined) safeHeaders[name] = response.headers[name];\n        }\n        resolve({ statusCode: response.statusCode || 0, headers: safeHeaders, data });
       });
       response.on("error", reject);
     });
@@ -139,7 +139,7 @@ export async function executeWorkflowHttpRequestNode({ context = {}, inputItems 
   const result = await requestOnce(url, method, headers, body, address);
   return {
     ...context,
-    httpRequest: { method, url: url.origin + url.pathname + url.search, statusCode: result.statusCode, headers: result.headers, data: result.data },
+    httpRequest: { method, url: url.origin + url.pathname, statusCode: result.statusCode, headers: result.headers, data: result.data },
     items: [{ json: result.data, statusCode: result.statusCode }],
     context,
     detail: "HTTP " + method + " completed with status " + result.statusCode + ".",
