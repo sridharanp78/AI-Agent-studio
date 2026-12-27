@@ -78,6 +78,9 @@ export function isPublicHttpRequestAddress(address) {
   if ((value >> 125n) !== 1n) return false;
   if ((value >> 96n) === 0x20010db8n) return false; // 2001:db8::/32
   if ((value >> 96n) === 0x20010000n) return false; // 2001:0000::/32 (Teredo)
+  if ((value >> 96n) === 0x20010010n || (value >> 96n) === 0x20010020n) return false; // ORCHID ranges
+  if ((value >> 80n) === 0x200100020000n) return false; // 2001:2::/48 benchmarking
+  if ((value >> 108n) === 0x3fff0n) return false; // 3fff::/20 documentation
   if ((value >> 112n) === 0x2002n) return false; // 2002::/16 (6to4)
   return true;
 }
