@@ -59,6 +59,20 @@ Example request body:
 }
 ```
 
+## Transform node
+
+The Transform workflow node applies a JSON field mapping to the incoming context. Configure its mapping as a JSON object in the node parameters. Values can be literals or context expressions such as `"{{payload.customer.name}}"`; an expression used as the entire value preserves the source JSON type, while expressions embedded in a longer string are rendered as text. Nested objects and arrays are supported. Missing paths resolve to `null` for whole-value expressions and an empty string inside text templates. Mapping size, depth, and field counts are bounded, and prototype-related keys and paths are rejected.
+
+Example mapping:
+
+```json
+{
+  "customerName": "{{payload.customer.name}}",
+  "amount": "{{payload.amount}}",
+  "summary": "Order for {{payload.customer.name}}"
+}
+```
+
 ## Current scope
 The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
 
