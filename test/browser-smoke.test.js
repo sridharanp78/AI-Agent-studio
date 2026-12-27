@@ -541,6 +541,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(emptyLoopRun.body.outputs["empty-loop-controller"].iterations, 0, "Empty Loop Over Items should report zero iterations");
   assert.deepEqual(emptyLoopRun.body.outputs["empty-loop-controller"].items, [], "Empty Loop Over Items should produce no processed items");
   assert.equal(emptyLoopRun.body.outputs["empty-loop-done"].context.finished, true, "Done branch should still run for empty input");
+  const loopBatchLimitRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop batch limit integration test",
+        input: { items: Array.from({ length: 1001 }, (_, id) => ({ id })) },
+        nodes: [
+          { id: "limit-loop-trigger", type: "Manual Trigger", title: "Batch limit input" },
+          { id: "limit-loop-controller", type: "Loop Over Items", title: "Batch limit loop", appParameters: JSON.stringify({ batchSize: 1 }) },
+          { id: "limit-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ processed: true }) },
+          { id: "limit-loop-done", type: "Transform", title: "Done after batch limit", transformMapping: JSON.stringify({ finished: true }) }
+        ],
+        links: [
+          { from: "limit-loop-trigger", to: "limit-loop-controller" },
+          { from: "limit-loop-controller", to: "limit-loop-transform", branch: "loop" },
+          { from: "limit-loop-transform", to: "limit-loop-controller" },
+          { from: "limit-loop-controller", to: "limit-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopBatchLimitRun.status, 400, "Loop Over Items should reject more than 1,000 batches before executing the body");
+  assert.match(loopBatchLimitRun.body.error, /at most 1,000 batches/, "Loop Over Items should explain the batch execution limit");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
