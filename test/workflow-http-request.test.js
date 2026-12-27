@@ -61,6 +61,8 @@ test("HTTP Request blocks credential and hop-by-hop headers and GET bodies", asy
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", headers: { authorization: "Bearer secret" } } }), /header is not permitted/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "GET", body: { q: "x" } } }), /cannot include a body/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", headers: { "x-test": "line1\r\nline2" } } }), /single-line/);
+  const unsafeBody = JSON.parse('{"__proto__":{"polluted":true}}');
+  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "POST", body: unsafeBody } }), /forbidden property name/);
 });
 
 test("HTTP Request enforces timeout, request-count and payload-size bounds", async () => {
