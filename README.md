@@ -73,6 +73,18 @@ Example mapping:
 }
 ```
 
+## Workflow data nodes
+
+The workflow editor's built-in data nodes support bounded, in-memory item processing:
+
+- **Sort**: stable ascending or descending sort by a nested field path. Parameters: `{"field":"createdAt","direction":"asc"}`.
+- **Limit**: keep the first N items (0–5,000). Parameters: `{"limit":10}`.
+- **Aggregate**: collect items into one result; optionally select one field. Parameters: `{"field":"status"}`.
+- **Split Out**: expand an array field into separate items while retaining the parent fields. Parameters: `{"field":"items"}`.
+- **Remove Duplicates**: remove structurally identical items, or deduplicate by a selected field. Parameters: `{"field":"email"}`.
+
+These nodes accept an incoming `items` array or an array in `payload`, preserve the workflow context, and cap processing at 5,000 items per node. They do not call external services.
+
 ## Current scope
 The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
 
