@@ -694,9 +694,9 @@ async function executeWorkflow(body) {
     }
     else if (type === "Loop") {
       const loopEdges = (mainEdgesByPair.get(id) ? [...mainEdgesByPair.get(id).entries()] : []).flatMap(([to, edges]) => edges.map(edge => ({ to, branch: safeString(edge.branch, 40) })));
-      const loopEdge = loopEdges.find(edge => edge.branch === "loop"), doneEdges = loopEdges.filter(edge => edge.branch === "done");
-      const loopBackSource = loopBackSources.get(id);
-      if (!loopEdge || !loopBackSource) throw new Error("Loop Over Items needs a Loop output connection and a loop-back connection to its input.");
+      const loopOutputs = loopEdges.filter(edge => edge.branch === "loop"), doneEdges = loopEdges.filter(edge => edge.branch === "done");
+      const loopEdge = loopOutputs[0], loopBackSource = loopBackSources.get(id);
+      if (loopOutputs.length !== 1 || !loopBackSource) throw new Error("Loop Over Items needs exactly one Loop output connection and one loop-back connection to its input.");
       if (doneEdges.length !== 1) throw new Error("Loop Over Items needs exactly one Done output connection.");
       let loopItems = Array.isArray(context.items) ? context.items.slice() : Array.isArray(context.payload) ? context.payload.slice() : Array.isArray(context.payload?.items) ? context.payload.items.slice() : Array.isArray(context.payload?.data) ? context.payload.data.slice() : [];
       if (!loopItems.length && inputItems.length === 1 && Array.isArray(inputItems[0].data?.items)) loopItems = inputItems[0].data.items.slice();
