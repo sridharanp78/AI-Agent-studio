@@ -26,7 +26,7 @@ Values are exact hostnames, compared case-insensitively. Wildcards, IP-literal U
 - Request body: 256 KB.
 - Response body: 1 MB.
 - Timeout: 1–10 seconds.
-- Maximum requests per node execution: 50 (default 10).
+- Maximum requests per node execution: 10 (default 10), with a 60-second total execution deadline.
 - Request headers: at most 40; only approved metadata headers are accepted. Authorization, proxy, cookie, host, hop-by-hop, API-key, and arbitrary custom headers are blocked.
 - Response headers: at most 30, with cookie and authentication challenge headers omitted.
 
