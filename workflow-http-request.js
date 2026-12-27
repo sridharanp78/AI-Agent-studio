@@ -128,14 +128,23 @@ function requestOnce(url, method, headers, body, address) {
   });
 }
 
-export async function executeWorkflowHttpRequestNode({ context = {}, inputItems = [], parameters } = {}) {
+export async function executeWorkflowHttpRequestNode({ context = {}, inputItems = [], parameters, requestUrl, operation } = {}) {
   const options = parseParameters(parameters);
-  const rawUrl = String(options.url || "").trim();
+  const rawUrl = String(requestUrl || options.url || "").trim();
   if (!rawUrl || rawUrl.length > 2048) throw new Error("HTTP Request requires a URL up to 2,048 characters.");
   let url;
   try { url = new URL(rawUrl); } catch { throw new Error("HTTP Request URL is invalid."); }
   if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || url.hash) throw new Error("HTTP Request only supports HTTPS URLs on the default port without embedded credentials or fragments.");
-  const method = String(options.method || "GET").toUpperCase();
+  if (options.query !== undefined) {
+    if (!options.query || typeof options.query !== "object" || Array.isArray(options.query)) throw new Error("HTTP Request query parameters must be a JSON object.");
+    const entries = Object.entries(options.query);
+    if (entries.length > 50) throw new Error("HTTP Request supports at most 50 query parameters.");
+    for (const [key, value] of entries) {
+      if (!key || key.length > 100 || value === null || typeof value === "object") throw new Error("HTTP Request query parameters must have simple non-null values.");
+      url.searchParams.set(key, String(value).slice(0, 1000));
+    }
+  }
+  const method = String(operation || options.method || "GET").toUpperCase();
   if (!METHODS.has(method)) throw new Error("HTTP Request method must be GET, POST, PUT, PATCH, DELETE, or HEAD.");
   const headers = normalizeHeaders(options.headers);
   let body;
