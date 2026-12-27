@@ -49,8 +49,8 @@ function parseParameters(parameters) {
 }
 
 function resolvePath(context, path) {
-  if (typeof path !== "string" || !/^[\\w$]+(?:\\.(?:[\\w$]+)|\\[\\d+\\])*$/.test(path)) throw new Error("HTTP Request expressions must use a valid context path.");
-  const segments = path.replace(/\\[(\\d+)\\]/g, ".$1").split(".");
+  if (typeof path !== "string" || /^[\w$]+(?:\.(?:[\w$]+)|\[\d+\])*$/.test(path)) throw new Error("HTTP Request expressions must use a valid context path.");
+  const segments = path.replace(/\[(\d+)\]/g, ".$1").split(".");
   if (segments.some(segment => ["__proto__", "prototype", "constructor"].includes(segment))) throw new Error("HTTP Request expressions cannot access prototype properties.");
   let value = context;
   for (const segment of segments) {
@@ -63,9 +63,9 @@ function resolvePath(context, path) {
 export function resolveHttpRequestValue(value, context = {}, depth = 0) {
   if (depth > 10) throw new Error("HTTP Request parameters are nested too deeply.");
   if (typeof value === "string") {
-    const exact = value.match(/^\\{\\{\\s*([\\w.$\\[\\]]+)\\s*\\}\\}$/);
+    const exact = value.match(/^\{\{\s*([\w.$\[\]]+)\s*\}\}$/);
     if (exact) return resolvePath(context, exact[1]) ?? null;
-    return value.replace(/\\{\\{\\s*([\\w.$\\[\\]]+)\\s*\\}\\}/g, (_, path) => {
+    return value.replace(/\{\{\s*([\w.$\[\]]+)\s*\}\}/g, (_, path) => {
       const resolved = resolvePath(context, path);
       return resolved === undefined || resolved === null ? "" : typeof resolved === "object" ? JSON.stringify(resolved) : String(resolved);
     });
@@ -91,8 +91,7 @@ function normalizeHeaders(value) {
     if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name) || BLOCKED_HEADERS.has(name)) throw new Error("HTTP Request contains a restricted header.");
     if (typeof rawValue !== "string" && typeof rawValue !== "number" && typeof rawValue !== "boolean") throw new Error("HTTP Request header values must be simple strings or numbers.");
     const text = String(rawValue);
-    if (text.length > 4000 || /[\r
-]/.test(text)) throw new Error("HTTP Request header value is invalid or too long.");
+    if (text.length > 4000 || /[\r\n]/.test(text)) throw new Error("HTTP Request header value is invalid or too long.");
     headers[name] = text;
   }
   return headers;
