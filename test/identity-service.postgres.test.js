@@ -92,9 +92,21 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
       createSession(pool, { userId: ownerA.userId, workspaceId: ownerB.workspaceId }),
       error => error.code === "WORKSPACE_MEMBERSHIP_REQUIRED",
     );
+    // Credential failures and workspace-selection failures all return the same
+    // null result so the HTTP controller can emit one indistinguishable response.
     assert.equal(await loginWithPassword(pool, { email: ownerA.email, password: "incorrect password" }), null);
     assert.equal(await loginWithPassword(pool, { email: "missing@example.test", password }), null);
     assert.equal(await loginWithPassword(pool, { email: "not-an-email", password }), null);
+    assert.equal(await loginWithPassword(pool, {
+      email: ownerA.email,
+      password,
+      workspaceId: ownerB.workspaceId,
+    }), null, "a valid workspace outside the user's memberships is rejected");
+
+    await pool.query("UPDATE users SET status = 'inactive' WHERE id = $1", [ownerA.userId]);
+    assert.equal(await loginWithPassword(pool, { email: ownerA.email, password }), null,
+      "inactive accounts use the same failed-login result");
+    await pool.query("UPDATE users SET status = 'active' WHERE id = $1", [ownerA.userId]);
 
     await pool.query(
       "INSERT INTO workspace_memberships (workspace_id, user_id, role, status) VALUES ($1, $2, 'member', 'active')",
