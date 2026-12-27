@@ -423,6 +423,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
   }
 
+  // On narrow screens the inspector must remain reachable below the canvas without
+  // widening the document or clipping its editable controls.
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#canvas .node").first().click();
+  const mobileInspector = await page.evaluate(() => {
+    const panel = document.getElementById("nodeConfigPanel");
+    const rect = panel?.getBoundingClientRect();
+    const controls = [...(panel?.querySelectorAll("input, textarea, select, button") || [])]
+      .filter(control => getComputedStyle(control).display !== "none");
+    return {
+      visible: !!panel && rect.height > 0 && getComputedStyle(panel).display !== "none",
+      width: Math.round(rect?.width || 0),
+      right: Math.round(rect?.right || 0),
+      viewport: window.innerWidth,
+      widestControl: Math.max(0, ...controls.map(control => Math.round(control.getBoundingClientRect().right)))
+    };
+  });
+  assert.equal(mobileInspector.visible, true, "node inspector should remain visible on a 390px viewport");
+  assert.ok(mobileInspector.width > 0 && mobileInspector.right <= mobileInspector.viewport + 2,
+    "mobile node inspector must fit within the viewport: " + JSON.stringify(mobileInspector));
+  assert.ok(mobileInspector.widestControl <= mobileInspector.viewport + 2,
+    "mobile node configuration controls must remain inside the viewport: " + JSON.stringify(mobileInspector));
+  if (desktopViewport) await page.setViewportSize(desktopViewport);
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
