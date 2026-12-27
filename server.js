@@ -569,7 +569,8 @@ async function runBuiltinTool(node, context, inputItems) {
   if (tool === "combine") return { tool, result: inputItems.map(x=>x.data), context };
   throw new Error("Select a supported built-in tool before running this node.");
 }
-async function executeWorkflow(body) {
+async function executeWorkflow(body, depth = 0) {
+  if (depth > 2) throw new Error("Nested Loop Over Items depth cannot exceed 2.");
   const nodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 100) : [];
   const links = Array.isArray(body.links) ? body.links.slice(0, 300) : [];
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
@@ -594,12 +595,63 @@ async function executeWorkflow(body) {
     mainLinks.push(link);
     const sourceType = byId.get(from).type, branch = safeString(link?.branch, 40);
     if (branch) {
-      const allowed = sourceType === "Condition" ? ["true", "false"] : sourceType === "Switch" ? ["case-1", "case-2", "default"] : [];
+      const allowed = sourceType === "Condition" ? ["true", "false"] : sourceType === "Switch" ? ["case-1", "case-2", "default"] : sourceType === "Loop" ? ["loop", "done"] : [];
       if (!allowed.includes(branch)) throw new Error("Invalid " + sourceType + " output branch: " + branch + ".");
-    } else if (sourceType === "Condition" || sourceType === "Switch") {
+    } else if (sourceType === "Condition" || sourceType === "Switch" || sourceType === "Loop") {
       throw new Error(sourceType + " connections must specify an output branch.");
     }
     outgoing.get(from).push(to); incoming.get(to).push(from);
+  }
+  const loopNodes = [...byId.values()].filter(node => node.type === "Loop");
+  if (loopNodes.length > 1) throw new Error("Use one Loop Over Items node per workflow; nested loops can be placed inside its loop body.");
+  const loopNodeId = loopNodes[0]?.id || null;
+  const loopBodyMainNodeIds = new Set(), loopBodyNodeIds = new Set(), loopBackLinks = new Set();
+  let loopBodyLinks = [], loopTerminalIds = [];
+  if (loopNodeId) {
+    const loopEdges = mainLinks.filter(link => String(link.from) === loopNodeId && String(link.branch || "") === "loop");
+    if (loopEdges.length > 1) throw new Error("Loop Over Items supports one loop-body entry connection.");
+    const queue = loopEdges.map(link => String(link.to));
+    while (queue.length) {
+      const current = queue.shift();
+      if (current === loopNodeId || loopBodyMainNodeIds.has(current)) continue;
+      loopBodyMainNodeIds.add(current);
+      for (const edge of mainLinks) {
+        if (String(edge.from) !== current) continue;
+        const target = String(edge.to);
+        if (target === loopNodeId) { loopBackLinks.add(edge); continue; }
+        queue.push(target);
+      }
+    }
+    if (loopBodyMainNodeIds.size && !loopBackLinks.size) {
+      throw new Error("Connect the end of the Loop Over Items body back to the Loop Over Items input.");
+    }
+    for (const bodyId of loopBodyMainNodeIds) {
+      if (byId.get(bodyId)?.type === "Trigger") throw new Error("Workflow triggers cannot be placed inside a Loop Over Items body.");
+      for (const edge of mainLinks) {
+        if (String(edge.to) === bodyId && String(edge.from) !== loopNodeId && !loopBodyMainNodeIds.has(String(edge.from))) {
+          throw new Error("Loop body nodes cannot have incoming connections from outside the loop body.");
+        }
+      }
+    }
+    loopBodyLinks = mainLinks.filter(edge => loopBodyMainNodeIds.has(String(edge.from)) && loopBodyMainNodeIds.has(String(edge.to)));
+    loopTerminalIds = [...loopBodyMainNodeIds].filter(bodyId => !loopBodyLinks.some(edge => String(edge.from) === bodyId));
+    if (loopBodyMainNodeIds.size && !loopTerminalIds.length) throw new Error("Loop Over Items body must have at least one terminal node before its return connection.");
+    for (const edge of links) {
+      const connectionType = String(edge?.connectionType || edge?.type || "");
+      if (/^ai_/.test(connectionType) && loopBodyMainNodeIds.has(String(edge.to)) && byId.has(String(edge.from))) {
+        loopBodyNodeIds.add(String(edge.from));
+        loopBodyLinks.push(edge);
+      }
+    }
+    for (const bodyId of loopBodyMainNodeIds) loopBodyNodeIds.add(bodyId);
+    for (const edge of loopBackLinks) {
+      const parents = incoming.get(loopNodeId) || [];
+      const parentIndex = parents.indexOf(String(edge.from));
+      if (parentIndex >= 0) parents.splice(parentIndex, 1);
+      const children = outgoing.get(String(edge.from)) || [];
+      const childIndex = children.indexOf(loopNodeId);
+      if (childIndex >= 0) children.splice(childIndex, 1);
+    }
   }
   const mainEdgesByPair = new Map();
   for (const link of mainLinks) { const from = String(link.from), to = String(link.to); let targets = mainEdgesByPair.get(from); if (!targets) mainEdgesByPair.set(from, targets = new Map()); let edges = targets.get(to); if (!edges) targets.set(to, edges = []); edges.push(link); }
