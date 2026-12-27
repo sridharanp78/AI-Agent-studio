@@ -88,6 +88,63 @@ function parseDate(value, field) {
   return date;
 }
 
+export function executeWorkflowFileNode({ type, context = {}, inputItems = [], parameters, operation } = {}) {
+  const options = parseOptions(parameters);
+  const items = getItems(context, inputItems);
+  if (items.length > MAX_ITEMS) throw new Error("File nodes support at most 5,000 items per execution.");
+  const maxBytes = 1_000_000;
+  const results = items.map(item => {
+    if (type === "Convert to File") {
+      const field = String(options.sourceField || "payload");
+      const value = readFlexiblePath(item, field) ?? item;
+      const jsonMode = operation === "Convert JSON to file";
+      const content = jsonMode ? JSON.stringify(value, null, Number.isInteger(options.indent) ? Math.min(4, Math.max(0, options.indent)) : 2) : String(value ?? "");
+      const bytes = Buffer.from(content, "utf8");
+      if (bytes.byteLength > maxBytes) throw new Error("Converted file exceeds the 1 MB limit.");
+      const fileName = safeFileName(options.fileName || (jsonMode ? "workflow-output.json" : "workflow-output.txt"));
+      const mimeType = safeString(options.mimeType || (jsonMode ? "application/json" : "text/plain"), 100);
+      return { ...item, file: { fileName, mimeType, encoding: "base64", base64: bytes.toString("base64"), sizeBytes: bytes.byteLength } };
+    }
+    if (type === "Extract from File") {
+      const field = String(options.fileField || "payload.file");
+      const file = readFlexiblePath(item, field) ?? item.file;
+      if (!file || typeof file !== "object") throw new Error("Extract from File requires a file object with base64 or content.");
+      let bytes;
+      if (typeof file.base64 === "string") {
+        if (file.base64.length > Math.ceil(maxBytes * 4 / 3) + 8) throw new Error("Input file exceeds the 1 MB limit.");
+        bytes = Buffer.from(file.base64, "base64");
+      } else if (typeof file.content === "string") {
+        bytes = Buffer.from(file.content, "utf8");
+      } else {
+        throw new Error("File object must contain base64 or text content.");
+      }
+      if (bytes.byteLength > maxBytes) throw new Error("Input file exceeds the 1 MB limit.");
+      const text = bytes.toString("utf8");
+      if (operation === "Extract text") return { ...item, extractedText: text };
+      if (operation === "Extract data") {
+        const mimeType = String(file.mimeType || options.mimeType || "");
+        if (options.format === "json" || mimeType.includes("json") || file.fileName?.toLowerCase().endsWith(".json")) {
+          try { return { ...item, extractedData: JSON.parse(text) }; }
+          catch { throw new Error("Extract from File could not parse the JSON content."); }
+        }
+        return { ...item, extractedData: text };
+      }
+      throw new Error("Unsupported Extract from File operation: " + operation + ".");
+    }
+    throw new Error("Unsupported file node: " + type + ".");
+  });
+  return { ...context, items: results, context: { ...context, items: results }, dataNode: { type, operation, inputCount: items.length, outputCount: results.length }, detail: operation + " processed " + results.length + " file item(s)." };
+}
+
+function safeFileName(value) {
+  const name = String(value || "workflow-output.txt").replace(/[\\/\\\\\0-\\x1f]/g, "_").trim().slice(0, 120);
+  return name || "workflow-output.txt";
+}
+
+function safeString(value, max) {
+  return String(value ?? "").slice(0, max);
+}
+
 export function executeWorkflowDateTimeNode({ context = {}, inputItems = [], parameters, operation = "Format date" } = {}) {
   const options = parseOptions(parameters);
   const items = getItems(context, inputItems);
