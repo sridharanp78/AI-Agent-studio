@@ -57,7 +57,8 @@ function normalizeHeaders(value) {
     if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name) || BLOCKED_HEADERS.has(name)) throw new Error("HTTP Request contains a restricted header.");
     if (typeof rawValue !== "string" && typeof rawValue !== "number" && typeof rawValue !== "boolean") throw new Error("HTTP Request header values must be simple strings or numbers.");
     const text = String(rawValue);
-    if (text.length > 4000 || /[\r\n]/.test(text)) throw new Error("HTTP Request header value is invalid or too long.");
+    if (text.length > 4000 || /[\r
+]/.test(text)) throw new Error("HTTP Request header value is invalid or too long.");
     headers[name] = text;
   }
   return headers;
@@ -110,7 +111,9 @@ function requestOnce(url, method, headers, body, address) {
         }
         const safeHeaders = {};
         for (const name of ["content-type", "content-length", "cache-control", "etag", "last-modified"]) {
-          if (response.headers[name] !== undefined) safeHeaders[name] = response.headers[name];\n        }\n        resolve({ statusCode: response.statusCode || 0, headers: safeHeaders, data });
+          if (response.headers[name] !== undefined) safeHeaders[name] = response.headers[name];
+        }
+        resolve({ statusCode: response.statusCode || 0, headers: safeHeaders, data });
       });
       response.on("error", reject);
     });
