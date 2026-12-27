@@ -380,6 +380,51 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(deterministicRun.body.steps, 2, "both trigger and Set steps should complete");
   assert.equal(deterministicRun.body.outputs["qa-set"].qaVerified, true, "Set node should apply configured fields to workflow context");
   assert.equal(deterministicRun.body.outputs["qa-set"].qaSource, "chromium", "workflow output should preserve configured values");
+  const dataNodeRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Workflow data-node integration test",
+        input: {
+          name: "Workflow QA",
+          items: [
+            { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" },
+            { id: 1, status: "pending", date: "2026-12-27T00:00:00.000Z" },
+            { id: 2, status: "active", date: "2026-12-28T00:00:00.000Z" }
+          ]
+        },
+        nodes: [
+          { id: "data-trigger", type: "Manual Trigger", title: "Data trigger" },
+          { id: "data-sort", type: "Sort", title: "Sort by ID", appParameters: JSON.stringify({ field: "id", direction: "asc" }) },
+          { id: "data-filter", type: "Filter", title: "Keep active", conditionField: "status", conditionOperator: "equals", conditionValue: "active" },
+          { id: "data-limit", type: "Limit", title: "Take first", appParameters: JSON.stringify({ limit: 1 }) },
+          { id: "data-aggregate", type: "Aggregate", title: "Collect IDs", appParameters: JSON.stringify({ field: "id" }) },
+          { id: "data-date", type: "Date & Time", title: "Format dates", appOperation: "Format date", appParameters: JSON.stringify({ field: "date", format: "iso" }) },
+          { id: "data-transform", type: "Transform", title: "Add QA mapping", appParameters: JSON.stringify({ processed: true, label: "Run for {{payload.name}}" }) }
+        ],
+        links: [
+          { from: "data-trigger", to: "data-sort" },
+          { from: "data-sort", to: "data-filter" },
+          { from: "data-filter", to: "data-limit" },
+          { from: "data-limit", to: "data-aggregate" },
+          { from: "data-trigger", to: "data-date" },
+          { from: "data-trigger", to: "data-transform" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(dataNodeRun.status, 200, "workflow data-node pipeline should execute through the backend");
+  assert.equal(dataNodeRun.body.status, "completed", "data-node pipeline should complete");
+  assert.deepEqual(dataNodeRun.body.outputs["data-sort"].items.map(item => item.id), [1, 2, 3], "Sort should order incoming items");
+  assert.deepEqual(dataNodeRun.body.outputs["data-filter"].items.map(item => item.id), [2, 3], "Filter should evaluate each item");
+  assert.deepEqual(dataNodeRun.body.outputs["data-limit"].items.map(item => item.id), [2], "Limit should retain the configured number of items");
+  assert.deepEqual(dataNodeRun.body.outputs["data-aggregate"].items[0].items, [2], "Aggregate should combine selected fields");
+  assert.equal(dataNodeRun.body.outputs["data-date"].items[0].dateTimeResult, "2026-12-29T00:00:00.000Z", "Date & Time should format dates");
+  assert.equal(dataNodeRun.body.outputs["data-transform"].context.processed, true, "Transform should add configured fields");
+  assert.equal(dataNodeRun.body.outputs["data-transform"].context.label, "Run for Workflow QA", "Transform should resolve context expressions");
+
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
