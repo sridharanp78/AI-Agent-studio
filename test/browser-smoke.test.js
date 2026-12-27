@@ -466,7 +466,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         nodes: [
           { id: "loop-trigger", type: "Manual Trigger", title: "Loop input" },
           { id: "loop-controller", type: "Loop Over Items", title: "Batch loop", appParameters: JSON.stringify({ batchSize: 2 }) },
-          { id: "loop-transform", type: "Transform", title: "Transform each batch", transformMapping: JSON.stringify({ processedId: "{{payload.id}}", loopIndex: "{{loop.index}}" }) },
+          { id: "loop-transform", type: "Transform", title: "Transform each batch", transformMapping: JSON.stringify({ processedId: "{{payload.id}}", loopIndex: "{{loop.index}}", itemIndex: "{{loop.itemIndex}}" }) },
           { id: "loop-done", type: "Transform", title: "After loop", transformMapping: JSON.stringify({ finished: true, totalIterations: "{{loop.iterations}}", totalItems: "{{loop.totalItems}}" }) }
         ],
         links: [
@@ -482,7 +482,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(loopRun.status, 200, "Loop Over Items should execute a real loop body");
   assert.equal(loopRun.body.status, "completed", "Loop Over Items workflow should complete");
   assert.equal(loopRun.body.outputs["loop-controller"].iterations, 3, "Loop Over Items should execute one iteration per configured batch");
-  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.processedId), [1, 3, 5], "Loop body should process the first item from each two-item batch");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.processedId), [1, 2, 3, 4, 5], "Loop body should process every item in each two-item batch");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.loopIndex), [0, 0, 1, 1, 2], "Loop body should expose the current batch index");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.itemIndex), [0, 1, 0, 1, 0], "Loop body should expose each item's position within its batch");
   assert.equal(loopRun.body.outputs["loop-done"].context.finished, true, "Done branch should execute after all loop iterations");
   assert.equal(loopRun.body.outputs["loop-done"].context.totalIterations, 3, "Done branch should receive the loop summary");
   assert.equal(loopRun.body.stepRecords.filter(step => step.loopNodeId === "loop-controller" && step.type === "Transform").length, 3, "Loop body step records should be captured once per iteration");
