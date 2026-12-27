@@ -1,8 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowDataNode } from "../workflow-data-nodes.js";
+import { executeWorkflowDataNode, filterWorkflowItems } from "../workflow-data-nodes.js";
 
 const context = { items: [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "b" }] };
+
+test("Filter evaluates each item and supports comparison operators", () => {
+  const rows = { items: [{ status: "active", amount: 10 }, { status: "pending", amount: 20 }, { status: "active", amount: 30 }] };
+  assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "equals", value: "active" } }).items, [rows.items[0], rows.items[2]]);
+  assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "amount", operator: "greater_than", value: 15 } }).items, [rows.items[1], rows.items[2]]);
+  assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "contains", value: "PEND" } }).items, [rows.items[1]]);
+  assert.throws(() => filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "unknown" } }), /Unsupported Filter operator/);
+});
 
 test("Sort orders values ascending and descending with stable ties", () => {
   assert.deepEqual(executeWorkflowDataNode({ type: "Sort", context, parameters: { field: "id" } }).items.map(x => x.id), [1, 2, 3]);
