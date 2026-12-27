@@ -329,3 +329,107 @@ export function executeWorkflowLoopNode({ context = {}, inputItems = [], paramet
     detail: "Loop prepared " + results.length + " item(s) across " + batches.length + " batch iteration(s).",
   };
 }
+
+
+function extractMergeInputItems(data) {
+  if (Array.isArray(data?.context?.items)) return data.context.items.slice();
+  if (Array.isArray(data?.context?.payload?.items)) return data.context.payload.items.slice();
+  if (Array.isArray(data?.context?.payload?.data)) return data.context.payload.data.slice();
+  if (Array.isArray(data?.context?.payload)) return data.context.payload.slice();
+  if (Array.isArray(data?.items)) return data.items.slice();
+  if (Array.isArray(data?.payload?.items)) return data.payload.items.slice();
+  if (Array.isArray(data?.payload?.data)) return data.payload.data.slice();
+  if (Array.isArray(data?.payload)) return data.payload.slice();
+  return [data?.context && typeof data.context === "object" ? data.context : data];
+}
+
+function mergeItemObjects(items, conflictResolution = "preferLast") {
+  const result = {};
+  for (const item of items) {
+    const source = item && typeof item === "object" && !Array.isArray(item) ? item : { value: item };
+    for (const [key, value] of Object.entries(source)) {
+      if (FORBIDDEN.has(key)) throw new Error("Merge cannot copy prototype properties.");
+      if (Object.prototype.hasOwnProperty.call(result, key) && conflictResolution === "preferInput1") continue;
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+export function executeWorkflowMergeNode({ context = {}, inputItems = [], parameters } = {}) {
+  const options = parseOptions(parameters);
+  if (inputItems.length < 2) throw new Error("Merge requires at least two connected input branches.");
+  const mode = String(options.mode || "append");
+  const conflictResolution = String(options.conflictResolution || "preferLast");
+  if (!["append", "combineByPosition", "combineByFields", "chooseBranch"].includes(mode)) {
+    throw new Error("Merge mode must be append, combineByPosition, combineByFields, or chooseBranch.");
+  }
+  if (!["preferLast", "preferInput1"].includes(conflictResolution)) {
+    throw new Error("Merge conflictResolution must be preferLast or preferInput1.");
+  }
+  const maxItems = Number(options.maxItems ?? MAX_ITEMS);
+  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > MAX_ITEMS) {
+    throw new Error("Merge maxItems must be a whole number between 1 and 5,000.");
+  }
+  const inputs = inputItems.map(item => extractMergeInputItems(item.data));
+  let items = [];
+  if (mode === "append") {
+    items = inputs.flat();
+  } else if (mode === "chooseBranch") {
+    const inputIndex = Number(options.inputIndex ?? options.output ?? 1);
+    if (!Number.isInteger(inputIndex) || inputIndex < 1 || inputIndex > inputs.length) {
+      throw new Error("Merge chooseBranch inputIndex must identify a connected input (starting at 1).");
+    }
+    items = inputs[inputIndex - 1].slice();
+  } else if (mode === "combineByPosition") {
+    const length = Math.max(...inputs.map(input => input.length));
+    for (let index = 0; index < length; index++) {
+      const values = inputs.map(input => input[index]).filter(value => value !== undefined);
+      if (values.length) items.push(mergeItemObjects(values, conflictResolution));
+      if (items.length > maxItems) throw new Error("Merge output exceeds maxItems.");
+    }
+  } else {
+    if (inputs.length !== 2) throw new Error("Merge combineByFields currently requires exactly two input branches.");
+    const fieldsRaw = options.fields ?? options.matchFields;
+    const fields = Array.isArray(fieldsRaw) ? fieldsRaw.map(value => String(value).trim()).filter(Boolean)
+      : typeof fieldsRaw === "string" ? fieldsRaw.split(",").map(value => value.trim()).filter(Boolean) : [];
+    if (!fields.length || fields.length > 10) throw new Error("Merge combineByFields requires 1–10 matching field paths.");
+    const joinMode = String(options.joinMode || "inner");
+    if (!["inner", "left", "outer"].includes(joinMode)) throw new Error("Merge joinMode must be inner, left, or outer.");
+    const keyFor = item => stableKey(fields.map(field => readPath(item, field)));
+    const rightByKey = new Map();
+    inputs[1].forEach((item, index) => {
+      const key = keyFor(item);
+      const values = rightByKey.get(key) || [];
+      values.push({ item, index });
+      rightByKey.set(key, values);
+    });
+    const matchedRight = new Set();
+    for (const left of inputs[0]) {
+      const key = keyFor(left);
+      const matches = rightByKey.get(key) || [];
+      if (matches.length) {
+        for (const match of matches) {
+          matchedRight.add(match.index);
+          items.push(mergeItemObjects([left, match.item], conflictResolution));
+          if (items.length > maxItems) throw new Error("Merge output exceeds maxItems.");
+        }
+      } else if (joinMode === "left" || joinMode === "outer") {
+        items.push(mergeItemObjects([left], conflictResolution));
+      }
+    }
+    if (joinMode === "outer") {
+      inputs[1].forEach((right, index) => {
+        if (!matchedRight.has(index)) items.push(mergeItemObjects([right], conflictResolution));
+      });
+    }
+  }
+  if (items.length > maxItems) throw new Error("Merge output exceeds maxItems.");
+  return {
+    ...context,
+    items,
+    context: { ...context, items },
+    merge: { mode, inputCount: inputs.length, inputItemCounts: inputs.map(input => input.length), outputCount: items.length, conflictResolution },
+    detail: "Merge " + mode + " combined " + inputs.length + " input branches into " + items.length + " item(s).",
+  };
+}
