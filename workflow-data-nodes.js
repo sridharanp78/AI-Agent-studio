@@ -77,7 +77,7 @@ export function filterWorkflowItems({ context = {}, inputItems = [], parameters 
   const expected = options.value ?? options.expected ?? "";
   const items = getItems(context, inputItems);
   if (items.length > MAX_ITEMS) throw new Error("Data nodes support at most 5,000 items per execution.");
-  const filtered = items.filter(item => matchesFilter(readPath(item, field), operator, expected));
+  const filtered = items.filter(item => { let actual = readPath(item, field); if (actual === undefined && field.startsWith("payload.")) actual = readPath(item, field.slice(8)); return matchesFilter(actual, operator, expected); });
   return { ...context, items: filtered, context: { ...context, items: filtered }, dataNode: { type: "Filter", inputCount: items.length, outputCount: filtered.length }, detail: "Filter kept " + filtered.length + " of " + items.length + " items using " + field + " " + operator + "." };
 }
 
