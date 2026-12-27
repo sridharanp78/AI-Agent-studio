@@ -566,6 +566,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   assert.equal(loopBatchLimitRun.status, 400, "Loop Over Items should reject more than 1,000 batches before executing the body");
   assert.match(loopBatchLimitRun.body.error, /at most 1,000 batches/, "Loop Over Items should explain the batch execution limit");
+  const loopMissingItemsRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop missing items integration test",
+        input: { message: "no collection supplied" },
+        nodes: [
+          { id: "missing-loop-trigger", type: "Manual Trigger", title: "Missing items input" },
+          { id: "missing-loop-controller", type: "Loop Over Items", title: "Missing items loop" },
+          { id: "missing-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ processed: true }) },
+          { id: "missing-loop-done", type: "Transform", title: "Done after missing items", transformMapping: JSON.stringify({ finished: true }) }
+        ],
+        links: [
+          { from: "missing-loop-trigger", to: "missing-loop-controller" },
+          { from: "missing-loop-controller", to: "missing-loop-transform", branch: "loop" },
+          { from: "missing-loop-transform", to: "missing-loop-controller" },
+          { from: "missing-loop-controller", to: "missing-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopMissingItemsRun.status, 400, "Loop Over Items should reject a missing items array");
+  assert.match(loopMissingItemsRun.body.error, /requires an items array/, "Loop Over Items should explain the required input shape");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
