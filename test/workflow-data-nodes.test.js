@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, executeWorkflowLoopNode, filterWorkflowItems } from "../workflow-data-nodes.js";
+import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, executeWorkflowLoopNode, executeWorkflowMergeNode, filterWorkflowItems } from "../workflow-data-nodes.js";
 
 const context = { items: [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "b" }] };
 
@@ -187,4 +187,68 @@ test("Loop Over Items rejects invalid batch limits and excessive iteration count
   assert.throws(() => executeWorkflowLoopNode({ context, parameters: { batchSize: 0 } }), /batchSize/);
   assert.throws(() => executeWorkflowLoopNode({ context, parameters: { maxIterations: 2 } }), /exceeds maxIterations/);
   assert.throws(() => executeWorkflowLoopNode({ context, parameters: { maxIterations: 5_001 } }), /maxIterations/);
+});
+
+
+test("Merge append preserves branch order and flattens parent item collections", () => {
+  const result = executeWorkflowMergeNode({
+    context: { source: "parallel branches" },
+    inputItems: [
+      { node: "left", data: { items: [{ id: 1 }, { id: 2 }] } },
+      { node: "right", data: { context: { items: [{ id: 3 }] } } },
+    ],
+    parameters: { mode: "append" },
+  });
+  assert.deepEqual(result.items, [{ id: 1 }, { id: 2 }, { id: 3 }]);
+  assert.deepEqual(result.merge.inputItemCounts, [2, 1]);
+  assert.equal(result.merge.outputCount, 3);
+});
+
+test("Merge combineByPosition merges objects and applies conflict resolution", () => {
+  const inputItems = [
+    { data: { items: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }] } },
+    { data: { items: [{ score: 90, name: "Ada from right" }, { score: 95 }] } },
+  ];
+  const preferLast = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByPosition" } });
+  assert.deepEqual(preferLast.items, [
+    { id: 1, name: "Ada from right", score: 90 },
+    { id: 2, name: "Lin", score: 95 },
+  ]);
+  const preferFirst = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByPosition", conflictResolution: "preferInput1" } });
+  assert.equal(preferFirst.items[0].name, "Ada");
+});
+
+test("Merge chooseBranch selects a one-based connected input", () => {
+  const result = executeWorkflowMergeNode({
+    inputItems: [
+      { data: { items: [{ id: 1 }] } },
+      { data: { items: [{ id: 2 }, { id: 3 }] } },
+    ],
+    parameters: { mode: "chooseBranch", inputIndex: 2 },
+  });
+  assert.deepEqual(result.items, [{ id: 2 }, { id: 3 }]);
+});
+
+test("Merge combineByFields supports inner, left and outer joins", () => {
+  const inputItems = [
+    { data: { items: [{ id: 1, left: "a" }, { id: 2, left: "b" }] } },
+    { data: { items: [{ id: 2, right: "B" }, { id: 3, right: "C" }] } },
+  ];
+  const inner = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: ["id"] } });
+  assert.deepEqual(inner.items, [{ id: 2, left: "b", right: "B" }]);
+  const left = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: "id", joinMode: "left" } });
+  assert.deepEqual(left.items, [{ id: 1, left: "a" }, { id: 2, left: "b", right: "B" }]);
+  const outer = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: ["id"], joinMode: "outer" } });
+  assert.deepEqual(outer.items, [{ id: 1, left: "a" }, { id: 2, left: "b", right: "B" }, { id: 3, right: "C" }]);
+});
+
+test("Merge rejects invalid inputs, field paths and output limits", () => {
+  assert.throws(() => executeWorkflowMergeNode({ inputItems: [{ data: { items: [] } }] }), /at least two/);
+  const inputItems = [{ data: { items: [{ id: 1 }] } }, { data: { items: [{ id: 2 }] } }];
+  assert.throws(() => executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields" } }), /matching field paths/);
+  assert.throws(() => executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: ["__proto__"] } }), /Prototype properties/);
+  assert.throws(() => executeWorkflowMergeNode({ inputItems, parameters: { mode: "chooseBranch", inputIndex: 3 } }), /connected input/);
+  assert.throws(() => executeWorkflowMergeNode({ inputItems, parameters: { mode: "append", maxItems: 1 } }), /exceeds maxItems/);
+  const unsafe = JSON.parse('{"__proto__":{"polluted":true}}');
+  assert.throws(() => executeWorkflowMergeNode({ inputItems: [{ data: { items: [unsafe] } }, { data: { items: [] } }], parameters: { mode: "combineByPosition" } }), /prototype properties/);
 });
