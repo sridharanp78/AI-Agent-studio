@@ -358,7 +358,7 @@ test("logout validates Origin before revocation and clears the session cookie", 
   assert.equal(calls.revoke[0][1], token);
 });
 
-test("logout clears malformed or expired session cookies without attempting token revocation", async () => {
+test("logout clears malformed or missing session cookies without attempting token revocation", async () => {
   const { auth, calls } = controller();
   for (const cookieHeader of [
     SESSION_COOKIE_NAME + "=short",
@@ -375,6 +375,25 @@ test("logout clears malformed or expired session cookies without attempting toke
     assert.match(result.headers["set-cookie"], /HttpOnly/);
   }
   assert.equal(calls.revoke.length, 0);
+});
+
+test("logout clears a well-formed expired or revoked token even when revocation finds no active session", async () => {
+  const { auth, calls } = controller({
+    revoke: async (...args) => {
+      calls.revoke.push(args);
+      return false;
+    },
+  });
+  const result = await auth.handleLogout({
+    ...request,
+    cookieHeader: SESSION_COOKIE_NAME + "=" + token,
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { authenticated: false });
+  assert.match(result.headers["set-cookie"], /Max-Age=0/);
+  assert.match(result.headers["set-cookie"], /HttpOnly/);
+  assert.equal(calls.revoke.length, 1);
+  assert.equal(calls.revoke[0][1], token);
 });
 
 test("database errors fail closed without exposing internal messages", async () => {
