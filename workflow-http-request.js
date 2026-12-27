@@ -218,13 +218,10 @@ export async function executeWorkflowHttpRequestNode({
       throw new Error("HTTP Request hostname is not in HTTP_REQUEST_ALLOWED_HOSTS.");
     }
     const resolvedAddresses = await lookupImpl(hostname, { all: true, verbatim: true });
-    if (!Array.isArray(resolvedAddresses) || !resolvedAddresses.length || resolvedAddresses.some(entry => !isPublicHttpRequestAddress(entry.address))) {
+    if (!Array.isArray(resolvedAddresses) || !resolvedAddresses.length || resolvedAddresses.some(entry => !entry || !isPublicHttpRequestAddress(entry.address))) {
       throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
     }
     const addresses = resolvedAddresses.map(entry => ({ address: entry.address, family: net.isIP(entry.address) }));
-    if (!Array.isArray(addresses) || !addresses.length || addresses.some(entry => !isPublicHttpRequestAddress(entry.address))) {
-      throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
-    }
     const bodyValue = options.body === undefined ? undefined : interpolate(options.body, itemContext);
     if ((method === "GET" || method === "HEAD") && bodyValue !== undefined && bodyValue !== null && bodyValue !== "") {
       throw new Error("HTTP Request GET and HEAD methods cannot include a body.");
