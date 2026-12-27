@@ -32,7 +32,7 @@ Install dependencies with `npm install`. Without `DATABASE_URL`, agent/workflow 
 - `PATCH /api/agents/:id` — update an agent.
 - `DELETE /api/agents/:id` — delete an agent.
 - `GET /api/workflows` and `POST /api/workflows` — list/create workflows.
-- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Switch, Transform, data-processing nodes, Date & Time, file conversion, and guarded HTTP Request nodes are supported. Loop Over Items is still a single-pass placeholder and is not yet a true loop controller. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. External requests are disabled unless an explicitly configured Slack/MCP action or the guarded HTTP Request node is selected.
+- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Switch, Transform, batched Loop Over Items, data-processing nodes, Date & Time, file conversion, and guarded HTTP Request nodes are supported. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. External requests are disabled unless an explicitly configured Slack/MCP action or the guarded HTTP Request node is selected.
 - `POST /api/chat` — send a message to the configured OpenAI-compatible chat completions endpoint.
 
 Example chat body:
@@ -42,6 +42,12 @@ Example chat body:
 
 ## Provider configuration
 Playground chat (`POST /api/chat`) currently uses an OpenAI-compatible `/chat/completions` endpoint: set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Agent workflow execution also has native provider paths: set `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) for Google Gemini, or `ANTHROPIC_API_KEY` for Anthropic; optional model overrides are `GOOGLE_GEMINI_MODEL` and `ANTHROPIC_MODEL`. These native Gemini/Anthropic paths apply to Agent workflow execution, not the Playground chat route. Keep all secrets in server-side environment variables; never place them in frontend code or commit the real `.env` file.
+
+## Loop Over Items
+
+Loop Over Items runs a connected loop-body subgraph in batches. Connect the Loop output to the first body node, connect the final body node back to the Loop input (the editor marks this second incoming connection as the loop-back), and connect the Done output to the node that should run after all batches. The loop-back edge is excluded from normal DAG ordering and is used as the body completion boundary.
+
+Set the node's JSON parameters to `{"batchSize": 1}` (default 1; maximum 500). The workflow input or upstream context must contain an `items` array, a `payload` array, `payload.items`, or `payload.data`. Each batch is processed once by the loop-body subgraph. Transform nodes map every item in a loop batch and can use `{{payload.field}}`, `{{loop.index}}`, and `{{loop.itemIndex}}`. After the final batch, the Done branch receives the processed `items` array and a `loop` summary with `iterations`, `totalItems`, and `batchSize`. Empty arrays skip the body and still activate Done. The execution limit is 5,000 items per Loop Over Items node.
 
 ## Workflow execution
 The workflow canvas offers two run modes: a local preview (simulation only) and backend execution. Backend execution sends the current nodes, directed links, and JSON test input to `POST /api/workflows/run`. Graphs are checked for cycles and processed in dependency order. Condition nodes support `contains`, `equals`, `not_equals`, `greater_than`, `less_than`, `exists`, `starts_with`, `ends_with`, `is_empty`, `is_true`, and `is_false`; outgoing Condition links use `branch: "true"` or `branch: "false"`. Agent nodes can select a saved workspace agent and optionally override its model. Run responses include per-step status, duration, inputs, outputs, and a run ID. Execution records use the configured application persistence: PostgreSQL when `DATABASE_URL` is set, otherwise the local JSON database (which is suitable for development, not durable hosted storage).
