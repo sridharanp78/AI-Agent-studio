@@ -377,7 +377,7 @@ test("logout clears malformed or missing session cookies without attempting toke
   assert.equal(calls.revoke.length, 0);
 });
 
-test("logout clears a well-formed expired or revoked token even when revocation finds no active session", async () => {
+test("logout clears a well-formed token even when revocation finds no active session", async () => {
   const { auth, calls } = controller({
     revoke: async (...args) => {
       calls.revoke.push(args);
