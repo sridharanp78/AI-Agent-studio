@@ -96,7 +96,8 @@ export function executeWorkflowFileNode({ type, context = {}, inputItems = [], p
   const results = items.map(item => {
     if (type === "Convert to File") {
       const field = String(options.sourceField || "payload");
-      const value = readFlexiblePath(item, field) ?? item;
+      const sourceValue = readFlexiblePath(item, field);
+      const value = sourceValue === undefined ? item : sourceValue;
       const jsonMode = operation === "Convert JSON to file";
       const content = jsonMode ? JSON.stringify(value, null, Number.isInteger(options.indent) ? Math.min(4, Math.max(0, options.indent)) : 2) : String(value ?? "");
       const bytes = Buffer.from(content, "utf8");
