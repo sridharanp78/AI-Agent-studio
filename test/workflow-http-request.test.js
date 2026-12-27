@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowHttpRequestNode, isPublicHttpAddress } from "../workflow-http-request.js";
+import { executeWorkflowHttpRequestNode, isPublicHttpAddress, resolveHttpRequestValue } from "../workflow-http-request.js";
 
 test("HTTP Request address policy rejects private, local, reserved and malformed IPs", () => {
   for (const address of ["0.0.0.0", "10.0.0.1", "100.64.0.1", "127.0.0.1", "169.254.1.1", "172.16.0.1", "192.168.1.1", "198.18.0.1", "203.0.113.10", "224.0.0.1", "::1", "fc00::1", "fe80::1", "2001:db8::1", "2001:0::1", "not-an-ip"]) {
@@ -64,4 +64,16 @@ test("HTTP Request rejects IP-literal destinations even when allowlisted", async
     if (previous === undefined) delete process.env.HTTP_REQUEST_ALLOWED_HOSTS;
     else process.env.HTTP_REQUEST_ALLOWED_HOSTS = previous;
   }
+});
+
+test("HTTP Request resolves typed and embedded context expressions safely", () => {
+  const context = { payload: { customer: { id: 42, name: "Asha" }, active: true, tags: ["a", "b"] } };
+  assert.equal(resolveHttpRequestValue("{{payload.customer.id}}", context), 42);
+  assert.equal(resolveHttpRequestValue("Hello {{payload.customer.name}}", context), "Hello Asha");
+  assert.deepEqual(resolveHttpRequestValue({ query: { id: "{{payload.customer.id}}" }, body: { active: "{{payload.active}}" } }, context), {
+    query: { id: 42 },
+    body: { active: true },
+  });
+  assert.throws(() => resolveHttpRequestValue("{{payload.constructor}}", context), /prototype properties/);
+  assert.throws(() => resolveHttpRequestValue("{{payload..name}}", context), /valid context path/);
 });
