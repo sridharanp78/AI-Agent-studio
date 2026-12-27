@@ -401,7 +401,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
           { id: "data-limit", type: "Limit", title: "Take first", appParameters: JSON.stringify({ limit: 1 }) },
           { id: "data-aggregate", type: "Aggregate", title: "Collect IDs", appParameters: JSON.stringify({ field: "id" }) },
           { id: "data-date", type: "Date & Time", title: "Format dates", appOperation: "Format date", appParameters: JSON.stringify({ field: "date", format: "iso" }) },
-          { id: "data-transform", type: "Transform", title: "Add QA mapping", appParameters: JSON.stringify({ processed: true, label: "Run for {{payload.name}}" }) }
+          { id: "data-transform", type: "Transform", title: "Add QA mapping", appParameters: JSON.stringify({ processed: true, label: "Run for {{payload.name}}" }) },
+          { id: "data-filter-empty", type: "Filter", title: "Keep missing", conditionField: "status", conditionOperator: "equals", conditionValue: "missing" },
+          { id: "data-empty-limit", type: "Limit", title: "Limit empty results", appParameters: JSON.stringify({ limit: 1 }) }
         ],
         links: [
           { from: "data-trigger", to: "data-sort" },
@@ -409,7 +411,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
           { from: "data-filter", to: "data-limit" },
           { from: "data-limit", to: "data-aggregate" },
           { from: "data-trigger", to: "data-date" },
-          { from: "data-trigger", to: "data-transform" }
+          { from: "data-trigger", to: "data-transform" },
+          { from: "data-trigger", to: "data-filter-empty" },
+          { from: "data-filter-empty", to: "data-empty-limit" }
         ]
       })
     });
@@ -424,6 +428,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(dataNodeRun.body.outputs["data-date"].items[0].dateTimeResult, "2026-12-29T00:00:00.000Z", "Date & Time should format dates");
   assert.equal(dataNodeRun.body.outputs["data-transform"].context.processed, true, "Transform should add configured fields");
   assert.equal(dataNodeRun.body.outputs["data-transform"].context.label, "Run for Workflow QA", "Transform should resolve context expressions");
+  assert.deepEqual(dataNodeRun.body.outputs["data-filter-empty"].items, [], "Filter should allow an empty result set");
+  assert.deepEqual(dataNodeRun.body.outputs["data-empty-limit"].items, [], "Downstream nodes should still execute after an empty Filter result");
+  assert.equal(dataNodeRun.body.stepRecords.find(step => step.nodeId === "data-empty-limit").status, "completed", "empty Filter results should not skip downstream nodes");
 
 
   await page.reload({ waitUntil: "domcontentloaded" });
