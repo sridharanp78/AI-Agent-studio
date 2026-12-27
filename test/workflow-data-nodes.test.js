@@ -1,8 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowDataNode, filterWorkflowItems } from "../workflow-data-nodes.js";
+import { executeWorkflowDataNode, executeWorkflowDateTimeNode, filterWorkflowItems } from "../workflow-data-nodes.js";
 
 const context = { items: [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "b" }] };
+
+test("Date & Time formats dates using ISO and locale-safe output", () => {
+  const result = executeWorkflowDateTimeNode({
+    context: { payload: { date: "2026-12-27T10:00:00.000Z" } },
+    operation: "Format date",
+    parameters: { field: "payload.date", format: "iso" },
+  });
+  assert.equal(result.items[0].dateTimeResult, "2026-12-27T10:00:00.000Z");
+  assert.equal(result.dataNode.operation, "Format date");
+});
+
+test("Date & Time adds bounded units and compares dates", () => {
+  const added = executeWorkflowDateTimeNode({
+    context: { items: [{ date: "2026-12-27T00:00:00.000Z" }] },
+    operation: "Add time",
+    parameters: { field: "date", amount: 2, unit: "days" },
+  });
+  assert.equal(added.items[0].dateTimeResult, "2026-12-29T00:00:00.000Z");
+  const compared = executeWorkflowDateTimeNode({
+    context: { items: [{ start: "2026-12-27T00:00:00.000Z", end: "2026-12-28T00:00:00.000Z" }] },
+    operation: "Compare dates",
+    parameters: { fieldA: "start", fieldB: "end" },
+  });
+  assert.deepEqual(compared.items[0].dateTimeResult, { comparison: "after", differenceMs: 86_400_000 });
+});
+
+test("Date & Time rejects invalid dates, units and operations", () => {
+  assert.throws(() => executeWorkflowDateTimeNode({ context: { payload: { date: "not-a-date" } }, parameters: { field: "payload.date" } }), /could not parse/);
+  assert.throws(() => executeWorkflowDateTimeNode({ context: { payload: { date: "2026-12-27" } }, operation: "Add time", parameters: { field: "payload.date", amount: 1, unit: "months" } }), /supported unit/);
+  assert.throws(() => executeWorkflowDateTimeNode({ context: { payload: { date: "2026-12-27" } }, operation: "Unknown" }), /Unsupported Date & Time operation/);
+});
 
 test("Filter evaluates each item and supports comparison operators", () => {
   const rows = { items: [{ status: "active", amount: 10 }, { status: "pending", amount: 20 }, { status: "active", amount: 30 }] };
