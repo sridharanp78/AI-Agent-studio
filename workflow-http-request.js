@@ -78,6 +78,7 @@ export function isPublicHttpRequestAddress(address) {
   // Only globally-routable 2000::/3 addresses are eligible. Exclude documentation,
   // Teredo, and 6to4 transition ranges even though they fall inside that aggregate.
   if ((value >> 125n) !== 1n) return false;
+  if ((value >> 105n) === 0x100080n) return false; // 2001:0000::/23 protocol assignments
   if ((value >> 96n) === 0x20010db8n) return false; // 2001:db8::/32
   if ((value >> 96n) === 0x20010000n) return false; // 2001:0000::/32 (Teredo)
   if ((value >> 96n) === 0x20010010n || (value >> 96n) === 0x20010020n) return false; // ORCHID ranges
