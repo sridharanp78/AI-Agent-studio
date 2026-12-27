@@ -72,6 +72,7 @@ test("HTTP Request enforces timeout, request-count and payload-size bounds", asy
   assert.equal(invalidFormatRequestCount, 0, "invalid response formats must fail before network access");
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", timeoutMs: 20_000 } }), /timeoutMs/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, context: { items: [1, 2] }, parameters: { url: "https://api.example.com", maxRequests: 1 } }), /exceeds maxRequests/);
+  await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", maxRequests: 11 } }), /between 1 and 10/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "POST", body: "x".repeat(256_001) } }), /256 KB limit/);
   await assert.rejects(executeWorkflowHttpRequestNode({ ...base, parameters: { url: "https://api.example.com", method: "GET", headers: { "x-request-id": "x".repeat(4097) } } }), /4 KB/);
 });
