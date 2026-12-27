@@ -108,7 +108,9 @@ function requestOnce(url, method, headers, body, address) {
         if (contentType.includes("json")) {
           try { data = JSON.parse(text); } catch { /* Preserve non-JSON response text. */ }
         }
-        const safeHeaders = {};\n        for (const name of ["content-type", "content-length", "cache-control", "etag", "last-modified"]) {\n          if (response.headers[name] !== undefined) safeHeaders[name] = response.headers[name];\n        }\n        resolve({ statusCode: response.statusCode || 0, headers: safeHeaders, data });
+        const safeHeaders = {};
+        for (const name of ["content-type", "content-length", "cache-control", "etag", "last-modified"]) {
+          if (response.headers[name] !== undefined) safeHeaders[name] = response.headers[name];\n        }\n        resolve({ statusCode: response.statusCode || 0, headers: safeHeaders, data });
       });
       response.on("error", reject);
     });
