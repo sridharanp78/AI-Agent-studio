@@ -463,6 +463,49 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(dataNodeRun.body.stepRecords.find(step => step.nodeId === "data-empty-limit").status, "completed", "empty Filter results should not skip downstream nodes");
   assert.deepEqual(dataNodeRun.body.outputs["data-file-extract"].items[0].extractedData, { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" }, "Convert to File and Extract from File should round-trip JSON data");
 
+  const mergeModeRuns = await page.evaluate(async () => {
+    const run = async operation => {
+      const response = await fetch("/api/workflows/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Merge " + operation + " integration test",
+          input: { requestId: "merge-qa" },
+          nodes: [
+            { id: "merge-trigger", type: "Manual Trigger", title: "Merge input" },
+            { id: "merge-left", type: "Set", title: "Left input", appParameters: JSON.stringify({ alpha: "A", conflict: "left" }) },
+            { id: "merge-right", type: "Set", title: "Right input", appParameters: JSON.stringify({ beta: "B", conflict: "right" }) },
+            { id: "merge-node", type: "Merge", title: "Merge " + operation, appOperation: operation, appParameters: JSON.stringify({ inputIndex: 1 }) }
+          ],
+          links: [
+            { from: "merge-trigger", to: "merge-left" },
+            { from: "merge-trigger", to: "merge-right" },
+            { from: "merge-left", to: "merge-node" },
+            { from: "merge-right", to: "merge-node" }
+          ]
+        })
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    return {
+      append: await run("Append"),
+      combine: await run("Combine"),
+      choose: await run("Choose branch")
+    };
+  });
+  assert.equal(mergeModeRuns.append.status, 200, "Merge Append should execute");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items.length, 2, "Merge Append should preserve both input items");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items[0].alpha, "A", "Merge Append should preserve the first input context");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items[1].beta, "B", "Merge Append should preserve the second input context");
+  assert.equal(mergeModeRuns.combine.status, 200, "Merge Combine should execute");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items.length, 1, "Merge Combine should pair items by position");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].alpha, "A", "Merge Combine should merge fields from the first input");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].beta, "B", "Merge Combine should merge fields from the second input");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].conflict, "right", "Merge Combine should let later inputs overwrite duplicate fields");
+  assert.equal(mergeModeRuns.choose.status, 200, "Merge Choose branch should execute");
+  assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].items[0].beta, "B", "Merge Choose branch should pass through the selected active input");
+  assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].merge.selectedInputIndex, 1, "Merge Choose branch should report the selected zero-based input index");
+
   const guardedHttpRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
