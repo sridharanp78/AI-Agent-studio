@@ -1,3 +1,5 @@
+import { transformWorkflowContext } from "./workflow-transform.js";
+
 const MAX_ITEMS = 5_000;
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
@@ -253,4 +255,74 @@ export function executeWorkflowDataNode({ type, context = {}, inputItems = [], p
   }
 
   return { ...context, items: result, context: { ...context, items: result }, dataNode: { type, inputCount: items.length, outputCount: result.length }, detail };
+}
+
+
+/**
+ * Executes a bounded Loop Over Items pass. Each source item is processed independently,
+ * optional field mappings run against that item's context, and stable loop metadata is
+ * attached so downstream nodes can distinguish iteration and batch boundaries.
+ */
+export function executeWorkflowLoopNode({ context = {}, inputItems = [], parameters } = {}) {
+  const options = parseOptions(parameters);
+  const sourceItems = getItems(context, inputItems);
+  const maxIterations = Number(options.maxIterations ?? MAX_ITEMS);
+  const batchSize = Number(options.batchSize ?? 1);
+  if (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > MAX_ITEMS) {
+    throw new Error("Loop Over Items maxIterations must be a whole number between 1 and 5,000.");
+  }
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1_000) {
+    throw new Error("Loop Over Items batchSize must be a whole number between 1 and 1,000.");
+  }
+  if (sourceItems.length > maxIterations) {
+    throw new Error("Loop Over Items stopped because the input exceeds maxIterations.");
+  }
+  const mapping = options.mapping ?? options.itemMapping;
+  const results = sourceItems.map((source, index) => {
+    const itemContext = source && typeof source === "object" && !Array.isArray(source)
+      ? source
+      : { value: source };
+    const processed = mapping === undefined
+      ? { ...itemContext }
+      : transformWorkflowContext({ mapping, context: itemContext });
+    return {
+      ...processed,
+      loop: {
+        itemIndex: index,
+        iteration: index + 1,
+        batchIndex: Math.floor(index / batchSize),
+        batchItemIndex: index % batchSize,
+        batchSize,
+        totalItems: sourceItems.length,
+        isFirst: index === 0,
+        isLast: index === sourceItems.length - 1,
+      },
+    };
+  });
+  const batches = [];
+  for (let index = 0; index < results.length; index += batchSize) {
+    batches.push(results.slice(index, index + batchSize));
+  }
+  return {
+    ...context,
+    items: results,
+    batches,
+    loop: {
+      completed: true,
+      totalItems: sourceItems.length,
+      iterations: sourceItems.length,
+      batchSize,
+      batchCount: batches.length,
+      maxIterations,
+    },
+    context: { ...context, items: results },
+    dataNode: {
+      type: "Loop Over Items",
+      inputCount: sourceItems.length,
+      outputCount: results.length,
+      iterations: sourceItems.length,
+      batchCount: batches.length,
+    },
+    detail: "Loop completed " + results.length + " item iteration(s) in " + batches.length + " batch(es).",
+  };
 }
