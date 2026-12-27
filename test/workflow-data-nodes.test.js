@@ -44,6 +44,24 @@ test("Remove Duplicates supports structural equality and a selected key", () => 
   assert.deepEqual(executeWorkflowDataNode({ type: "Remove Duplicates", context: byEmail, parameters: { field: "email" } }).items.map(x => x.id), [1, 3]);
 });
 
+test("reads nested field paths and accepts upstream item outputs", () => {
+  const fromParent = executeWorkflowDataNode({
+    type: "Sort",
+    context: { source: "parent" },
+    inputItems: [{ data: { context: { records: [{ meta: { score: 9 } }, { meta: { score: 2 } }] } } }],
+    parameters: { field: "meta.score" },
+  });
+  assert.deepEqual(fromParent.items.map(item => item.meta.score), [2, 9]);
+});
+
+test("keeps the original context immutable and returns execution counts", () => {
+  const original = { items: [{ id: 1 }, { id: 1 }, { id: 2 }], marker: "unchanged" };
+  const result = executeWorkflowDataNode({ type: "Remove Duplicates", context: original, parameters: { field: "id" } });
+  assert.deepEqual(original.items, [{ id: 1 }, { id: 1 }, { id: 2 }]);
+  assert.deepEqual(result.dataNode, { type: "Remove Duplicates", inputCount: 3, outputCount: 2 });
+  assert.equal(result.context.marker, "unchanged");
+});
+
 test("supports payload arrays and enforces item and parameter limits", () => {
   assert.deepEqual(executeWorkflowDataNode({ type: "Limit", context: { payload: [1, 2, 3] }, parameters: { limit: 2 } }).items, [1, 2]);
   assert.throws(() => executeWorkflowDataNode({ type: "Sort", context, parameters: "{" }), /valid JSON/);
