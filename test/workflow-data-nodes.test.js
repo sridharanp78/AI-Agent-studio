@@ -9,6 +9,7 @@ test("Filter evaluates each item and supports comparison operators", () => {
   assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "equals", value: "active" } }).items, [rows.items[0], rows.items[2]]);
   assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "amount", operator: "greater_than", value: 15 } }).items, [rows.items[1], rows.items[2]]);
   assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "contains", value: "PEND" } }).items, [rows.items[1]]);
+  assert.deepEqual(filterWorkflowItems({ context: rows, parameters: { field: "payload.status", operator: "equals", value: "active" } }).items, [rows.items[0], rows.items[2]]);
   assert.throws(() => filterWorkflowItems({ context: rows, parameters: { field: "status", operator: "unknown" } }), /Unsupported Filter operator/);
 });
 
