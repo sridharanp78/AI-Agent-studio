@@ -91,7 +91,7 @@ The **Convert to File** node serializes JSON or text into an in-memory file obje
 
 The HTTP Request workflow node supports GET, POST, PUT, PATCH, DELETE, and HEAD over HTTPS. Configure exact approved hostnames in the backend-only `HTTP_REQUEST_ALLOWED_HOSTS` environment variable (comma-separated, no wildcards). Requests are refused when the variable is empty, the hostname is not allowlisted, or DNS resolves to any private/reserved address. DNS results are pinned to the validated public address for the TLS request.
 
-The node blocks redirects, embedded URL credentials, IP-literal URLs, non-443 ports, authorization/cookie/proxy headers, and GET/HEAD bodies. Request bodies are capped at 256 KB, responses at 1 MB, timeouts at 10 seconds, and each node execution at 50 requests. No credentials are stored in workflow parameters. Response bodies can be returned as auto-detected JSON, JSON, or text.
+The node blocks redirects, embedded URL credentials, IP-literal URLs, non-443 ports, authorization/cookie/proxy headers, and GET/HEAD bodies. Request bodies are capped at 256 KB, responses at 1 MB, timeouts at 10 seconds, and each node execution at 10 requests, with a 60-second total execution deadline. No credentials are stored in workflow parameters. Response bodies can be returned as auto-detected JSON, JSON, or text.
 
 Example parameters:
 ```json
