@@ -76,6 +76,61 @@ function matchesFilter(actual, operator, expected) {
   throw new Error("Unsupported Filter operator: " + operator + ".");
 }
 
+function readFlexiblePath(item, field) {
+  let value = readPath(item, field);
+  if (value === undefined && field.startsWith("payload.")) value = readPath(item, field.slice(8));
+  return value;
+}
+
+function parseDate(value, field) {
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new Error("Date & Time could not parse the configured date field: " + field + ".");
+  return date;
+}
+
+export function executeWorkflowDateTimeNode({ context = {}, inputItems = [], parameters, operation = "Format date" } = {}) {
+  const options = parseOptions(parameters);
+  const items = getItems(context, inputItems);
+  if (items.length > MAX_ITEMS) throw new Error("Date & Time supports at most 5,000 items per execution.");
+  const results = items.map(item => {
+    if (operation === "Format date") {
+      const field = String(options.field || "payload.date");
+      const date = parseDate(readFlexiblePath(item, field), field);
+      const format = String(options.format || "iso").toLowerCase();
+      let value;
+      if (format === "iso") value = date.toISOString();
+      else if (format === "date") value = new Intl.DateTimeFormat(options.locale || "en-US", { dateStyle: "medium", timeZone: options.timeZone || "UTC" }).format(date);
+      else if (format === "time") value = new Intl.DateTimeFormat(options.locale || "en-US", { timeStyle: "medium", timeZone: options.timeZone || "UTC" }).format(date);
+      else if (format === "datetime") value = new Intl.DateTimeFormat(options.locale || "en-US", { dateStyle: "medium", timeStyle: "short", timeZone: options.timeZone || "UTC" }).format(date);
+      else throw new Error("Date format must be iso, date, time, or datetime.");
+      return { ...item, dateTimeResult: value };
+    }
+    if (operation === "Add time") {
+      const field = String(options.field || "payload.date");
+      const date = parseDate(readFlexiblePath(item, field), field);
+      const amount = Number(options.amount ?? 1);
+      const unit = String(options.unit || "days").toLowerCase();
+      const multipliers = { milliseconds: 1, seconds: 1000, minutes: 60_000, hours: 3_600_000, days: 86_400_000 };
+      if (!Number.isFinite(amount) || Math.abs(amount) > 1_000_000 || !Object.prototype.hasOwnProperty.call(multipliers, unit)) {
+        throw new Error("Add time requires a finite amount and a supported unit (milliseconds, seconds, minutes, hours, days).");
+      }
+      const result = new Date(date.getTime() + amount * multipliers[unit]);
+      if (!Number.isFinite(result.getTime())) throw new Error("Add time produced an invalid date.");
+      return { ...item, dateTimeResult: result.toISOString() };
+    }
+    if (operation === "Compare dates") {
+      const fieldA = String(options.fieldA || "payload.startDate");
+      const fieldB = String(options.fieldB || "payload.endDate");
+      const first = parseDate(readFlexiblePath(item, fieldA), fieldA);
+      const second = parseDate(readFlexiblePath(item, fieldB), fieldB);
+      const differenceMs = second.getTime() - first.getTime();
+      return { ...item, dateTimeResult: { comparison: differenceMs < 0 ? "before" : differenceMs > 0 ? "after" : "equal", differenceMs } };
+    }
+    throw new Error("Unsupported Date & Time operation: " + operation + ".");
+  });
+  return { ...context, items: results, context: { ...context, items: results }, dataNode: { type: "Date & Time", operation, inputCount: items.length, outputCount: results.length }, detail: operation + " processed " + results.length + " item(s)." };
+}
+
 export function filterWorkflowItems({ context = {}, inputItems = [], parameters } = {}) {
   const options = parseOptions(parameters);
   const field = String(options.field || "payload.status");
