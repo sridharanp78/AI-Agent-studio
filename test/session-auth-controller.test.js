@@ -358,6 +358,25 @@ test("logout validates Origin before revocation and clears the session cookie", 
   assert.equal(calls.revoke[0][1], token);
 });
 
+test("logout clears malformed or expired session cookies without attempting token revocation", async () => {
+  const { auth, calls } = controller();
+  for (const cookieHeader of [
+    SESSION_COOKIE_NAME + "=short",
+    "unrelated_cookie=value",
+    "",
+  ]) {
+    const result = await auth.handleLogout({
+      ...request,
+      cookieHeader,
+    });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, { authenticated: false });
+    assert.match(result.headers["set-cookie"], /Max-Age=0/);
+    assert.match(result.headers["set-cookie"], /HttpOnly/);
+  }
+  assert.equal(calls.revoke.length, 0);
+});
+
 test("database errors fail closed without exposing internal messages", async () => {
   const { auth } = controller({
     login: async () => { throw new Error("database password or SQL detail"); },
