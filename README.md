@@ -43,6 +43,10 @@ Example chat body:
 ## Provider configuration
 Playground chat (`POST /api/chat`) currently uses an OpenAI-compatible `/chat/completions` endpoint: set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Agent workflow execution also has native provider paths: set `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) for Google Gemini, or `ANTHROPIC_API_KEY` for Anthropic; optional model overrides are `GOOGLE_GEMINI_MODEL` and `ANTHROPIC_MODEL`. These native Gemini/Anthropic paths apply to Agent workflow execution, not the Playground chat route. Keep all secrets in server-side environment variables; never place them in frontend code or commit the real `.env` file.
 
+## Wait node
+
+The Wait node supports `Wait duration` (milliseconds, seconds, or minutes) and `Wait until date` (ISO date/time or a safe `{{payload.path}}` expression). Backend waits are limited to 30 seconds per node; past dates continue immediately. Local preview passes through without sleeping, while **Run with AI backend** performs the configured delay.
+
 ## Merge node
 
 The Merge node supports three operations:
