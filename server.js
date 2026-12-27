@@ -684,8 +684,11 @@ async function executeWorkflow(body) {
       while (pending.length) { const current = pending.pop(); if (reachable.has(current)) continue; reachable.add(current); for (const next of outgoing.get(current) || []) pending.push(next); }
       const canReachEnd = new Set([loopBackSource]), reversePending = [loopBackSource];
       while (reversePending.length) { const current = reversePending.pop(); for (const parent of incoming.get(current) || []) if (!canReachEnd.has(parent)) { canReachEnd.add(parent); reversePending.push(parent); } }
+      if ([...reachable].some(candidate => !canReachEnd.has(candidate))) throw new Error("Every Loop Over Items body path must reconnect to the loop-back node.");
       const bodyIds = new Set([...reachable].filter(candidate => canReachEnd.has(candidate)));
       if (!bodyIds.has(loopBackSource) || !bodyIds.size) throw new Error("The loop-back node must be reachable from the Loop output.");
+      if ([...bodyIds].some(bodyId => byId.get(bodyId)?.type === "Loop")) throw new Error("Nested Loop Over Items nodes are not supported yet.");
+      if ([...bodyIds].some(bodyId => handledLoopBodyIds.has(bodyId))) throw new Error("A workflow node cannot belong to more than one Loop Over Items body.");
       for (const bodyId of bodyIds) {
         for (const parent of incoming.get(bodyId) || []) if (parent !== id && !bodyIds.has(parent)) throw new Error("Loop body nodes must use a single entry from the Loop output.");
         handledLoopBodyIds.add(bodyId);
