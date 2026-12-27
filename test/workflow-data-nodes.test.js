@@ -73,6 +73,7 @@ test("keeps the original context immutable and returns execution counts", () => 
 
 test("supports payload arrays and enforces item and parameter limits", () => {
   assert.deepEqual(executeWorkflowDataNode({ type: "Limit", context: { payload: [1, 2, 3] }, parameters: { limit: 2 } }).items, [1, 2]);
+  assert.deepEqual(executeWorkflowDataNode({ type: "Limit", context: { payload: { items: [1, 2, 3] } }, parameters: { limit: 2 } }).items, [1, 2]);
   assert.throws(() => executeWorkflowDataNode({ type: "Sort", context, parameters: "{" }), /valid JSON/);
   assert.throws(() => executeWorkflowDataNode({ type: "Sort", context, parameters: { field: "constructor.prototype" } }), /Prototype properties/);
   assert.throws(() => executeWorkflowDataNode({ type: "Sort", context: { items: Array.from({ length: 5001 }, (_, id) => id) } }), /5,000 items/);
