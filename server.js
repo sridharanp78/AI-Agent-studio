@@ -661,6 +661,7 @@ async function executeWorkflow(body, depth = 0) {
   if (order.length !== nodes.length) throw new Error("Workflow contains a cycle. Remove a connection before running.");
   const outputs = new Map(), conditions = new Map(), steps = [], started = Date.now();
   for (const id of order) {
+    if (loopBodyNodeIds.has(id)) continue;
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
     const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainEdgesByPair.get(parent)?.get(id) || []; return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
@@ -697,7 +698,79 @@ async function executeWorkflow(body, depth = 0) {
     } else if (type === "Convert to File" || type === "Extract from File") { const fileResult = executeWorkflowFileNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "" }); output = { ...fileResult, items: fileResult.items }; detail = fileResult.detail;
     } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") { const mapping = node.transformMapping ?? node.appParameters ?? "{}"; const transformedContext = transformWorkflowContext({ mapping, context }); output = { transformed: true, result: transformedContext, items: inputItems.map(x => x.data), context: transformedContext }; detail = "Applied configured JSON field mappings to the incoming workflow context."; }
-    else if (type === "Loop") { const loopResult = executeWorkflowLoopNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}" }); output = { ...loopResult, items: loopResult.items }; detail = loopResult.detail; }
+    else if (type === "Loop") {
+      const loopResult = executeWorkflowLoopNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}" });
+      output = { ...loopResult, items: loopResult.items, batches: loopResult.batches };
+      conditions.set(id, "done");
+      const loopStep = { nodeId: id, name: safeString(node.title, 120) || type, type, status, detail: loopResult.detail, duration: 0, inputs: inputItems, output };
+      steps.push(loopStep);
+      if (loopBodyMainNodeIds.size) {
+        const batches = loopResult.batches || [];
+        if (batches.length * loopBodyMainNodeIds.size > 10_000) throw new Error("Loop Over Items body exceeds 10,000 node executions.");
+        const externalTypes = new Set(["Agent", "Tool call", "HTTP Request", "Google Sheets", "Gmail", "Slack", "Discord", "Notion", "Airtable", "GitHub", "Telegram", "Postgres", "MySQL", "Redis", "Shopify", "Stripe", "HubSpot", "Salesforce", "Microsoft Outlook", "Microsoft Teams", "Google Calendar", "Jira", "Trello", "Asana", "Linear", "ClickUp", "WhatsApp Business Cloud", "Twilio"]);
+        if (batches.length > 10 && [...loopBodyMainNodeIds].some(bodyId => externalTypes.has(byId.get(bodyId)?.type))) {
+          throw new Error("Loop bodies containing AI or external-service nodes are limited to 10 batch iterations.");
+        }
+        const bodyNodes = [...loopBodyNodeIds].map(bodyId => byId.get(bodyId)).filter(Boolean);
+        const bodyOutputs = new Map(bodyNodes.map(bodyNode => [bodyNode.id, []]));
+        const processedBatches = [];
+        for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+          const bodyRun = await executeWorkflow({ input: { items: batches[batchIndex] }, nodes: bodyNodes, links: loopBodyLinks }, depth + 1);
+          for (const bodyStep of bodyRun.stepRecords) {
+            steps.push({ ...bodyStep, loopNodeId: id, loopIteration: batchIndex + 1, loopBatchIndex: batchIndex });
+          }
+          for (const bodyNode of bodyNodes) {
+            if (Object.prototype.hasOwnProperty.call(bodyRun.outputs, bodyNode.id)) bodyOutputs.get(bodyNode.id).push(bodyRun.outputs[bodyNode.id]);
+          }
+          if (bodyRun.status === "blocked") {
+            status = "blocked";
+            detail = "Loop body stopped at an unconfigured node during batch " + (batchIndex + 1) + ".";
+            break;
+          }
+          const batchItems = [];
+          for (const terminalId of loopTerminalIds) {
+            const terminalOutput = bodyRun.outputs[terminalId];
+            if (terminalOutput === undefined) continue;
+            if (terminalOutput && (terminalOutput.message || terminalOutput.text || terminalOutput.response !== undefined)) {
+              batchItems.push(terminalOutput);
+            } else if (terminalOutput?.result && typeof terminalOutput.result === "object") {
+              const resultValue = terminalOutput.result;
+              if (Array.isArray(resultValue.items)) batchItems.push(...resultValue.items);
+              else if (Array.isArray(resultValue.payload?.items)) batchItems.push(...resultValue.payload.items);
+              else batchItems.push(resultValue);
+            } else if (Array.isArray(terminalOutput?.context?.items)) {
+              batchItems.push(...terminalOutput.context.items);
+            } else if (Array.isArray(terminalOutput?.context?.payload?.items)) {
+              batchItems.push(...terminalOutput.context.payload.items);
+            } else if (Array.isArray(terminalOutput?.payload?.items)) {
+              batchItems.push(...terminalOutput.payload.items);
+            } else if (Array.isArray(terminalOutput?.items)) {
+              batchItems.push(...terminalOutput.items);
+            } else {
+              batchItems.push(terminalOutput?.context || terminalOutput);
+            }
+          }
+          processedBatches.push(batchItems);
+        }
+        for (const [bodyId, iterations] of bodyOutputs) outputs.set(bodyId, { loopNodeId: id, iterations });
+        const finalItems = processedBatches.flat();
+        const loopSummary = { ...loopResult.loop, completed: status !== "blocked", iterations: processedBatches.length, itemIterations: loopResult.items.length, batchCount: processedBatches.length, bodyNodeCount: loopBodyMainNodeIds.size };
+        output = { ...output, items: finalItems, batches: processedBatches, loop: loopSummary, context: { ...context, items: finalItems, loop: loopSummary } };
+        detail = status === "blocked"
+          ? detail
+          : "Executed " + loopBodyMainNodeIds.size + " loop-body node(s) across " + processedBatches.length + " batch iteration(s).";
+        loopStep.output = output;
+      } else {
+        detail = loopResult.detail;
+        loopStep.output = output;
+      }
+      loopStep.status = status;
+      loopStep.detail = detail;
+      loopStep.duration = Date.now() - stepStart;
+      outputs.set(id, output);
+      if (status === "blocked") break;
+      continue;
+    }
     else { output = await runBuiltinTool(node, context, inputItems); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
     steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status, detail, duration: Date.now() - stepStart, inputs: inputItems, output });
