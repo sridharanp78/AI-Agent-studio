@@ -32,7 +32,7 @@ Install dependencies with `npm install`. Without `DATABASE_URL`, agent/workflow 
 - `PATCH /api/agents/:id` — update an agent.
 - `DELETE /api/agents/:id` — delete an agent.
 - `GET /api/workflows` and `POST /api/workflows` — list/create workflows.
-- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Transform and one-pass Loop nodes are supported. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. They do not make external network calls unless an explicitly configured Slack or MCP action is selected.
+- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Switch, Transform, data-processing nodes, Date & Time, file conversion, and guarded HTTP Request nodes are supported. Loop Over Items is still a single-pass placeholder and is not yet a true loop controller. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. External requests are disabled unless an explicitly configured Slack/MCP action or the guarded HTTP Request node is selected.
 - `POST /api/chat` — send a message to the configured OpenAI-compatible chat completions endpoint.
 
 Example chat body:
@@ -96,6 +96,24 @@ The workflow editor's built-in data nodes support bounded, in-memory item proces
 - **Remove Duplicates**: remove structurally identical items, or deduplicate by a selected field. Parameters: `{"field":"email"}`.
 
 These nodes accept an incoming `items` array or an array in `payload`, preserve the workflow context, and cap processing at 5,000 items per node. They do not call external services.
+
+## HTTP Request workflow node
+
+The HTTP Request node performs one outbound HTTPS request when the server is explicitly configured with `HTTP_REQUEST_ALLOWED_HOSTS`, a comma-separated exact-hostname allowlist (for example, `api.example.com,status.example.net`). Host wildcards, IP-literal destinations, HTTP URLs, non-default ports, embedded URL credentials, redirects, and hosts resolving to private, local, reserved, or unsupported addresses are rejected. DNS is resolved before each request and the selected public address is pinned for the TLS connection to reduce DNS-rebinding risk.
+
+Supported methods are GET, POST, PUT, PATCH, DELETE, and HEAD. Configure `url`, optional `method`, `headers`, and `body` in the node's JSON parameters. Request bodies are limited to 256 KB; responses are limited to 1 MB; request timeouts are 10 seconds. The adapter does not follow redirects and returns only a small safe subset of response headers. URL query strings are not echoed in execution output. Keep API credentials in secured workflow storage and do not expose execution logs to untrusted users. Local preview never sends the request.
+
+Example parameters:
+
+```json
+{
+  "url": "https://api.example.com/v1/status",
+  "method": "GET",
+  "headers": { "accept": "application/json" }
+}
+```
+
+If the hostname is not explicitly allowlisted, the node fails closed. No production environment variable is added automatically; configure the allowlist only after reviewing the external hosts the workflow is intended to contact.
 
 ## Current scope
 The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
