@@ -506,6 +506,41 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].items[0].beta, "B", "Merge Choose branch should pass through the selected active input");
   assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].merge.selectedInputIndex, 1, "Merge Choose branch should report the selected zero-based input index");
 
+  const waitModeRuns = await page.evaluate(async () => {
+    const run = async (operation, parameters, input = {}) => {
+      const response = await fetch("/api/workflows/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Wait " + operation + " integration test",
+          input,
+          nodes: [
+            { id: "wait-trigger", type: "Manual Trigger", title: "Wait input" },
+            { id: "wait-node", type: "Wait", title: "Bounded wait", appOperation: operation, appParameters: JSON.stringify(parameters) },
+            { id: "wait-set", type: "Set", title: "After wait", appParameters: JSON.stringify({ continued: true }) }
+          ],
+          links: [
+            { from: "wait-trigger", to: "wait-node" },
+            { from: "wait-node", to: "wait-set" }
+          ]
+        })
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    return {
+      duration: await run("Wait duration", { amount: 25, unit: "milliseconds" }),
+      untilDate: await run("Wait until date", { dateTime: "{{payload.resumeAt}}" }, { resumeAt: new Date(Date.now() + 30).toISOString() }),
+      tooLong: await run("Wait duration", { amount: 31, unit: "seconds" })
+    };
+  });
+  assert.equal(waitModeRuns.duration.status, 200, "Wait duration should execute within its configured limit");
+  assert.ok(waitModeRuns.duration.body.outputs["wait-node"].wait.delayMs >= 20, "Wait duration should delay the workflow");
+  assert.equal(waitModeRuns.duration.body.outputs["wait-set"].context.continued, true, "downstream nodes should run after Wait duration");
+  assert.equal(waitModeRuns.untilDate.status, 200, "Wait until date should resolve a context expression");
+  assert.ok(waitModeRuns.untilDate.body.outputs["wait-node"].wait.delayMs >= 0, "Wait until date should report its bounded delay");
+  assert.equal(waitModeRuns.tooLong.status, 400, "Wait should reject delays longer than 30 seconds");
+  assert.match(waitModeRuns.tooLong.body.error, /limited to 30 seconds/, "Wait should explain its execution limit");
+
   const guardedHttpRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
