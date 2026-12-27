@@ -459,6 +459,25 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(loopRun.body.outputs["loop-items"].loop.batchCount, 2, "Loop Over Items should respect the configured batch size");
   assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.greeting), ["Hello Ada", "Hello Lin", "Hello Grace"]);
   assert.deepEqual(loopRun.body.outputs["loop-items"].items.map(item => item.loop.iteration), [1, 2, 3]);
+  const httpRequestGuard = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "HTTP Request fail-closed configuration test",
+        input: {},
+        nodes: [
+          { id: "http-guard-trigger", type: "Manual Trigger", title: "HTTP guard input" },
+          { id: "http-guard-request", type: "HTTP Request", title: "HTTP guard request", appParameters: JSON.stringify({ url: "https://api.example.com" }) }
+        ],
+        links: [{ from: "http-guard-trigger", to: "http-guard-request" }]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(httpRequestGuard.status, 400, "HTTP Request must fail closed when the backend allowlist is absent");
+  assert.match(httpRequestGuard.body.error, /HTTP_REQUEST_ALLOWED_HOSTS/, "the missing host allowlist should be explained without attempting an outbound request");
+
 
 
 
