@@ -733,6 +733,7 @@ async function executeWorkflow(body) {
       } else if (operation === "Wait until date") {
         const rawDate = waitOptions.dateTime ?? waitOptions.until;
         const resolvedDate = transformWorkflowContext({ mapping: { waitUntil: rawDate }, context }).waitUntil;
+        if (resolvedDate === null || resolvedDate === undefined || resolvedDate === "") throw new Error("Wait until date could not resolve the configured date/time value.");
         const target = new Date(resolvedDate);
         if (!Number.isFinite(target.getTime())) throw new Error("Wait until date needs a valid date/time value.");
         delayMs = Math.max(0, target.getTime() - Date.now());
