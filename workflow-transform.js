@@ -13,6 +13,9 @@ function parseMapping(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("Transform mapping must be a JSON object.");
   }
+  if (JSON.stringify(raw).length > MAX_MAPPING_LENGTH) {
+    throw new Error("Transform mapping exceeds 10 KB.");
+  }
   return raw;
 }
 
