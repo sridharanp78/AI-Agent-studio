@@ -174,11 +174,11 @@ function requestOverHttps({ url, method, headers, body, addresses, timeoutMs }) 
         });
       });
       response.on("error", error => { clearTimeout(deadline); reject(error); });
+      response.on("aborted", () => { clearTimeout(deadline); reject(new Error("HTTP Request response ended unexpectedly.")); });
     });
     const deadline = setTimeout(() => request.destroy(new Error("HTTP Request timed out.")), timeoutMs);
     deadline.unref?.();
     request.on("timeout", () => request.destroy(new Error("HTTP Request timed out.")));
-    request.on("close", () => clearTimeout(deadline));
     request.on("error", error => { clearTimeout(deadline); reject(error); });
     if (body) request.write(body);
     request.end();
