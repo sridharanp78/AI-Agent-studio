@@ -112,6 +112,7 @@ export function executeWorkflowFileNode({ type, context = {}, inputItems = [], p
       let bytes;
       if (typeof file.base64 === "string") {
         if (file.base64.length > Math.ceil(maxBytes * 4 / 3) + 8) throw new Error("Input file exceeds the 1 MB limit.");
+        if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.base64)) throw new Error("File base64 content is invalid.");
         bytes = Buffer.from(file.base64, "base64");
       } else if (typeof file.content === "string") {
         bytes = Buffer.from(file.content, "utf8");
@@ -137,7 +138,7 @@ export function executeWorkflowFileNode({ type, context = {}, inputItems = [], p
 }
 
 function safeFileName(value) {
-  const name = String(value || "workflow-output.txt").replace(/[\\/\\\\\0-\\x1f]/g, "_").trim().slice(0, 120);
+  const name = String(value || "workflow-output.txt").replace(/[\/\\]/g, "_").replace(/[\x00-\x1f]/g, "_").trim().slice(0, 120);
   return name || "workflow-output.txt";
 }
 
