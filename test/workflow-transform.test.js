@@ -64,6 +64,7 @@ test("rejects invalid JSON, non-object mappings and oversized input", () => {
   assert.throws(() => transformWorkflowContext({ mapping: "{" }), /valid JSON/);
   assert.throws(() => transformWorkflowContext({ mapping: "[]" }), /JSON object/);
   assert.throws(() => transformWorkflowContext({ mapping: "x".repeat(10_001) }), /10 KB/);
+  assert.throws(() => transformWorkflowContext({ mapping: { large: "x".repeat(10_001) } }), /10 KB/);
 });
 
 test("rejects unsafe prototype paths and output keys", () => {
