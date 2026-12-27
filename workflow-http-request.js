@@ -6,6 +6,7 @@ import { transformWorkflowContext } from "./workflow-transform.js";
 const MAX_REQUEST_BYTES = 256_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
 const MAX_REQUESTS = 50;
+const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const BLOCKED_HEADERS = new Set([
   "authorization", "proxy-authorization", "cookie", "set-cookie", "host",
   "connection", "content-length", "transfer-encoding", "upgrade", "te",
@@ -91,7 +92,10 @@ function interpolate(value, context, depth = 0) {
     const result = {};
     const entries = Object.entries(value);
     if (entries.length > 100) throw new Error("HTTP Request object parameters support at most 100 fields.");
-    for (const [key, child] of entries) result[key] = interpolate(child, context, depth + 1);
+    for (const [key, child] of entries) {
+      if (FORBIDDEN_KEYS.has(key)) throw new Error("HTTP Request parameters contain a forbidden property name.");
+      result[key] = interpolate(child, context, depth + 1);
+    }
     return result;
   }
   return value;
