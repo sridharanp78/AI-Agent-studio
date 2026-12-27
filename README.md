@@ -75,6 +75,13 @@ Example mapping:
 
 The **Edit Fields (Set)** node uses the same safe JSON mapping syntax as Transform and merges the mapped fields into the existing context. For example, `{"displayName":"{{payload.name}}","active":true}` keeps the source context and adds the two configured fields.
 
+The **Date & Time** node supports:
+- **Format date**: ISO output or locale-aware date, time, and datetime formatting.
+- **Add time**: add or subtract milliseconds, seconds, minutes, hours, or days.
+- **Compare dates**: compare two configured fields and return the signed millisecond difference.
+
+All date operations validate input values and process up to 5,000 items. Locale formatting uses an explicitly configured time zone (UTC by default).
+
 ## Workflow data nodes
 
 The workflow editor's built-in data nodes support bounded, in-memory item processing:
