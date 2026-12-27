@@ -229,7 +229,7 @@ export async function executeWorkflowHttpRequestNode({
   for (const source of sourceItems) {
     const remainingMs = executionDeadline - Date.now();
     if (remainingMs < 1_000) throw new Error("HTTP Request exceeded its 60-second execution limit.");
-    const requestTimeoutMs = Math.min(timeoutMs, remainingMs);
+    const dnsTimeoutMs = Math.min(timeoutMs, remainingMs);
     const itemContext = source && typeof source === "object" && !Array.isArray(source) ? source : { value: source };
     const urlValue = interpolate(options.url, itemContext);
     let url;
@@ -241,11 +241,13 @@ export async function executeWorkflowHttpRequestNode({
     if (net.isIP(hostname) || !hostAllowlist.has(hostname)) {
       throw new Error("HTTP Request hostname is not in HTTP_REQUEST_ALLOWED_HOSTS.");
     }
-    const resolvedAddresses = await resolveWithTimeout(lookupImpl, hostname, requestTimeoutMs);
+    const resolvedAddresses = await resolveWithTimeout(lookupImpl, hostname, dnsTimeoutMs);
     if (!Array.isArray(resolvedAddresses) || !resolvedAddresses.length || resolvedAddresses.some(entry => !entry || !isPublicHttpRequestAddress(entry.address))) {
       throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
     }
     const addresses = resolvedAddresses.map(entry => ({ address: entry.address, family: net.isIP(entry.address) }));
+    const requestTimeoutMs = Math.min(timeoutMs, executionDeadline - Date.now());
+    if (requestTimeoutMs < 1_000) throw new Error("HTTP Request exceeded its 60-second execution limit.");
     const bodyValue = options.body === undefined ? undefined : interpolate(options.body, itemContext);
     if ((method === "GET" || method === "HEAD") && bodyValue !== undefined && bodyValue !== null && bodyValue !== "") {
       throw new Error("HTTP Request GET and HEAD methods cannot include a body.");
