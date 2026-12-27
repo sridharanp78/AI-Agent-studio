@@ -77,6 +77,7 @@ Example mapping:
 
 The workflow editor's built-in data nodes support bounded, in-memory item processing:
 
+- **Filter**: evaluate each item independently using equals, not-equals, contains, starts/ends-with, numeric comparisons, existence, emptiness, and boolean checks. Empty results remain valid inputs to downstream nodes.
 - **Sort**: stable ascending or descending sort by a nested field path. Parameters: `{"field":"createdAt","direction":"asc"}`.
 - **Limit**: keep the first N items (0–5,000). Parameters: `{"limit":10}`.
 - **Aggregate**: collect items into one result; optionally select one field. Parameters: `{"field":"status"}`.
