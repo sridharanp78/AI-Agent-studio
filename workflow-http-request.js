@@ -89,6 +89,7 @@ export function isPublicHttpRequestAddress(address) {
 function interpolate(value, context, depth = 0) {
   if (depth > 8) throw new Error("HTTP Request parameters are nested too deeply.");
   if (typeof value === "string") {
+    if (!value.includes("{{")) return value;
     return transformWorkflowContext({ mapping: { value }, context }).value;
   }
   if (Array.isArray(value)) return value.map(item => interpolate(item, context, depth + 1));
