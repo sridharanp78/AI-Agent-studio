@@ -57,7 +57,7 @@ test("reads nested field paths and accepts upstream item outputs", () => {
   const fromParent = executeWorkflowDataNode({
     type: "Sort",
     context: { source: "parent" },
-    inputItems: [{ data: { context: { records: [{ meta: { score: 9 } }, { meta: { score: 2 } }] } } }],
+    inputItems: [{ data: { context: { items: [{ meta: { score: 9 } }, { meta: { score: 2 } }] } } }],
     parameters: { field: "meta.score" },
   });
   assert.deepEqual(fromParent.items.map(item => item.meta.score), [2, 9]);
