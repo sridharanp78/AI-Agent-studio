@@ -360,6 +360,21 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeCategoryAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
+  await page.locator("#workflowNodeBrowser .wnb-search input").fill("Loop Over Items");
+  const nodesBeforeLoopAdd = await page.locator("#canvas .node").count();
+  await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Loop Over Items" }).click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, nodesBeforeLoopAdd);
+  const loopNodePorts = await page.locator("#canvas .node").last().evaluate(node => ({
+    type: node.querySelector(".node-type")?.textContent,
+    outputs: Array.from(node.querySelectorAll(".node-output-port")).map(port => port.dataset.branch)
+  }));
+  assert.equal(loopNodePorts.type, "Loop Over Items", "Loop Over Items should be addable from the node catalog");
+  assert.deepEqual(loopNodePorts.outputs, ["loop", "done"], "Loop Over Items should expose separate Loop and Done connectors");
+  await page.locator("#canvas .node").last().click();
+  await page.locator("#deleteWorkflowNode").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
