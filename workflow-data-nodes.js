@@ -52,6 +52,35 @@ function stableKey(value) {
   return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stableKey(value[key])).join(",") + "}";
 }
 
+function matchesFilter(actual, operator, expected) {
+  if (operator === "exists") return actual !== undefined && actual !== null;
+  if (operator === "is_empty") return actual === undefined || actual === null || actual === "" || (Array.isArray(actual) && actual.length === 0) || (actual && typeof actual === "object" && Object.keys(actual).length === 0);
+  if (operator === "is_true") return actual === true || actual === 1 || String(actual).toLowerCase() === "true";
+  if (operator === "is_false") return actual === false || actual === 0 || String(actual).toLowerCase() === "false";
+  if (operator === "equals") return actual !== undefined && actual !== null && String(actual) === String(expected);
+  if (operator === "not_equals") return actual !== undefined && actual !== null && String(actual) !== String(expected);
+  if (operator === "contains") return Array.isArray(actual) ? actual.some(value => String(value).toLowerCase() === String(expected).toLowerCase()) : actual !== undefined && String(actual).toLowerCase().includes(String(expected).toLowerCase());
+  if (operator === "starts_with") return actual !== undefined && String(actual).toLowerCase().startsWith(String(expected).toLowerCase());
+  if (operator === "ends_with") return actual !== undefined && String(actual).toLowerCase().endsWith(String(expected).toLowerCase());
+  if (operator === "greater_than" || operator === "less_than") {
+    const left = Number(actual), right = Number(expected);
+    if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+    return operator === "greater_than" ? left > right : left < right;
+  }
+  throw new Error("Unsupported Filter operator: " + operator + ".");
+}
+
+export function filterWorkflowItems({ context = {}, inputItems = [], parameters } = {}) {
+  const options = parseOptions(parameters);
+  const field = String(options.field || "payload.status");
+  const operator = String(options.operator || "equals");
+  const expected = options.value ?? options.expected ?? "";
+  const items = getItems(context, inputItems);
+  if (items.length > MAX_ITEMS) throw new Error("Data nodes support at most 5,000 items per execution.");
+  const filtered = items.filter(item => matchesFilter(readPath(item, field), operator, expected));
+  return { ...context, items: filtered, context: { ...context, items: filtered }, dataNode: { type: "Filter", inputCount: items.length, outputCount: filtered.length }, detail: "Filter kept " + filtered.length + " of " + items.length + " items using " + field + " " + operator + "." };
+}
+
 export function executeWorkflowDataNode({ type, context = {}, inputItems = [], parameters } = {}) {
   const options = parseOptions(parameters);
   const items = getItems(context, inputItems);
