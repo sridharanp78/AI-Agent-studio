@@ -347,11 +347,21 @@ function storeTemplateWorkflowData(template){
        let branch='';
        if(connectionType==='main'&&label==='IF')branch=outputIndex===0?'true':'false';
        else if(connectionType==='main'&&label==='Switch')branch=outputIndex===0?'case-1':outputIndex===1?'case-2':'default';
+       else if(connectionType==='main'&&label==='Loop Over Items')branch=outputIndex===0?'loop':outputIndex===1?'done':'';
        links.push({from,to,...(branch?{branch}:{}),...(connectionType!=='main'?{connectionType}:{}),n8nConnectionType:connectionType,outputIndex,inputIndex:Number(target?.index??0)});
       });
      });
     });
    });
+  }
+  // Mark the incoming edge that closes each imported Split in Batches loop.
+  // The ordinary entry edge is upstream of the loop and is not reachable from its Loop output.
+  for(const loopNode of nodes.filter(node=>node.type==='Loop Over Items')){
+   const loopTargets=links.filter(link=>String(link.from)===String(loopNode.id)&&link.branch==='loop').map(link=>String(link.to));
+   const reachable=new Set(),pending=loopTargets.slice();
+   while(pending.length){const current=pending.pop();if(reachable.has(current))continue;reachable.add(current);for(const edge of links)if(String(edge.from)===current&&!reachable.has(String(edge.to)))pending.push(String(edge.to));}
+   const backEdges=links.filter(link=>String(link.to)===String(loopNode.id)&&reachable.has(String(link.from)));
+   if(backEdges.length===1)backEdges[0].branch='loopBack';
   }
   data={nodes,links,groups:Array.isArray(source.groups)?source.groups:[],n8nWorkflow:source};
   if(source.pinData)data.pinData=source.pinData;
