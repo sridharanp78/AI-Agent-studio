@@ -456,6 +456,64 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   });
   assert.equal(guardedHttpRun.status, 400, "HTTP Request must fail closed when no host allowlist is configured");
   assert.match(guardedHttpRun.body.error, /disabled until HTTP_REQUEST_ALLOWED_HOSTS/, "HTTP Request should explain the missing server-side allowlist");
+  const loopRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop Over Items integration test",
+        input: { items: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }] },
+        nodes: [
+          { id: "loop-trigger", type: "Manual Trigger", title: "Loop input" },
+          { id: "loop-controller", type: "Loop Over Items", title: "Batch loop", appParameters: JSON.stringify({ batchSize: 2 }) },
+          { id: "loop-transform", type: "Transform", title: "Transform each batch", transformMapping: JSON.stringify({ processedId: "{{payload.id}}", loopIndex: "{{loop.index}}" }) },
+          { id: "loop-done", type: "Transform", title: "After loop", transformMapping: JSON.stringify({ finished: true, totalIterations: "{{loop.iterations}}", totalItems: "{{loop.totalItems}}" }) }
+        ],
+        links: [
+          { from: "loop-trigger", to: "loop-controller" },
+          { from: "loop-controller", to: "loop-transform", branch: "loop" },
+          { from: "loop-transform", to: "loop-controller", branch: "loopBack" },
+          { from: "loop-controller", to: "loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopRun.status, 200, "Loop Over Items should execute a real loop body");
+  assert.equal(loopRun.body.status, "completed", "Loop Over Items workflow should complete");
+  assert.equal(loopRun.body.outputs["loop-controller"].iterations, 3, "Loop Over Items should execute one iteration per configured batch");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.processedId), [1, 3, 5], "Loop body should process the first item from each two-item batch");
+  assert.equal(loopRun.body.outputs["loop-done"].context.finished, true, "Done branch should execute after all loop iterations");
+  assert.equal(loopRun.body.outputs["loop-done"].context.totalIterations, 3, "Done branch should receive the loop summary");
+  assert.equal(loopRun.body.stepRecords.filter(step => step.loopNodeId === "loop-controller" && step.type === "Transform").length, 3, "Loop body step records should be captured once per iteration");
+
+  const emptyLoopRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Empty Loop Over Items integration test",
+        input: { items: [] },
+        nodes: [
+          { id: "empty-loop-trigger", type: "Manual Trigger", title: "Empty input" },
+          { id: "empty-loop-controller", type: "Loop Over Items", title: "Empty loop" },
+          { id: "empty-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ visited: true }) },
+          { id: "empty-loop-done", type: "Transform", title: "Done after empty loop", transformMapping: JSON.stringify({ finished: true, totalIterations: "{{loop.iterations}}" }) }
+        ],
+        links: [
+          { from: "empty-loop-trigger", to: "empty-loop-controller" },
+          { from: "empty-loop-controller", to: "empty-loop-transform", branch: "loop" },
+          { from: "empty-loop-transform", to: "empty-loop-controller", branch: "loopBack" },
+          { from: "empty-loop-controller", to: "empty-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(emptyLoopRun.status, 200, "Empty Loop Over Items should complete without running the body");
+  assert.equal(emptyLoopRun.body.outputs["empty-loop-controller"].iterations, 0, "Empty Loop Over Items should report zero iterations");
+  assert.deepEqual(emptyLoopRun.body.outputs["empty-loop-controller"].items, [], "Empty Loop Over Items should produce no processed items");
+  assert.equal(emptyLoopRun.body.outputs["empty-loop-done"].context.finished, true, "Done branch should still run for empty input");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
