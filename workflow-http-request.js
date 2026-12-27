@@ -5,7 +5,8 @@ import { transformWorkflowContext } from "./workflow-transform.js";
 
 const MAX_REQUEST_BYTES = 256_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
-const MAX_REQUESTS = 50;
+const MAX_REQUESTS = 10;
+const MAX_EXECUTION_MS = 60_000;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const ALLOWED_HEADERS = new Set(["accept", "content-type", "user-agent", "cache-control", "prefer", "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "range", "accept-language", "x-request-id", "x-correlation-id", "x-client-name", "x-client-version"]);
 const BLOCKED_HEADERS = new Set(["accept-encoding",
@@ -129,6 +130,17 @@ function validateHeaders(raw, hasBody) {
   return headers;
 }
 
+function resolveWithTimeout(lookupImpl, hostname, timeoutMs) {
+  let timer;
+  return Promise.race([
+    lookupImpl(hostname, { all: true, verbatim: true }),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("HTTP Request DNS lookup timed out.")), timeoutMs);
+      timer.unref?.();
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 function requestOverHttps({ url, method, headers, body, addresses, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const pinnedLookup = (_hostname, options, callback) => {
@@ -152,15 +164,21 @@ function requestOverHttps({ url, method, headers, body, addresses, timeoutMs }) 
         }
         chunks.push(chunk);
       });
-      response.on("end", () => resolve({
-        statusCode: response.statusCode || 0,
-        headers: response.headers,
-        body: Buffer.concat(chunks),
-      }));
-      response.on("error", reject);
+      response.on("end", () => {
+        clearTimeout(deadline);
+        resolve({
+          statusCode: response.statusCode || 0,
+          headers: response.headers,
+          body: Buffer.concat(chunks),
+        });
+      });
+      response.on("error", error => { clearTimeout(deadline); reject(error); });
     });
+    const deadline = setTimeout(() => request.destroy(new Error("HTTP Request timed out.")), timeoutMs);
+    deadline.unref?.();
     request.on("timeout", () => request.destroy(new Error("HTTP Request timed out.")));
-    request.on("error", reject);
+    request.on("close", () => clearTimeout(deadline));
+    request.on("error", error => { clearTimeout(deadline); reject(error); });
     if (body) request.write(body);
     request.end();
   });
@@ -203,11 +221,15 @@ export async function executeWorkflowHttpRequestNode({
     : [context];
   const maxRequests = Number(options.maxRequests ?? 10);
   if (!Number.isInteger(maxRequests) || maxRequests < 1 || maxRequests > MAX_REQUESTS) {
-    throw new Error("HTTP Request maxRequests must be a whole number between 1 and 50.");
+    throw new Error("HTTP Request maxRequests must be a whole number between 1 and 10.");
   }
   if (sourceItems.length > maxRequests) throw new Error("HTTP Request input exceeds maxRequests.");
   const results = [];
+  const executionDeadline = Date.now() + MAX_EXECUTION_MS;
   for (const source of sourceItems) {
+    const remainingMs = executionDeadline - Date.now();
+    if (remainingMs < 1_000) throw new Error("HTTP Request exceeded its 60-second execution limit.");
+    const requestTimeoutMs = Math.min(timeoutMs, remainingMs);
     const itemContext = source && typeof source === "object" && !Array.isArray(source) ? source : { value: source };
     const urlValue = interpolate(options.url, itemContext);
     let url;
@@ -219,7 +241,7 @@ export async function executeWorkflowHttpRequestNode({
     if (net.isIP(hostname) || !hostAllowlist.has(hostname)) {
       throw new Error("HTTP Request hostname is not in HTTP_REQUEST_ALLOWED_HOSTS.");
     }
-    const resolvedAddresses = await lookupImpl(hostname, { all: true, verbatim: true });
+    const resolvedAddresses = await resolveWithTimeout(lookupImpl, hostname, requestTimeoutMs);
     if (!Array.isArray(resolvedAddresses) || !resolvedAddresses.length || resolvedAddresses.some(entry => !entry || !isPublicHttpRequestAddress(entry.address))) {
       throw new Error("HTTP Request host resolved to a private, reserved, or invalid IP address.");
     }
@@ -233,7 +255,7 @@ export async function executeWorkflowHttpRequestNode({
     const body = bodyText ? Buffer.from(bodyText, "utf8") : null;
     if (body && body.byteLength > MAX_REQUEST_BYTES) throw new Error("HTTP Request body exceeds the 256 KB limit.");
     const headers = validateHeaders(interpolate(options.headers || {}, itemContext), Boolean(body));
-    const response = await requestImpl({ url, method, headers, body, addresses, timeoutMs });
+    const response = await requestImpl({ url, method, headers, body, addresses, timeoutMs: requestTimeoutMs });
     const responseBytes = Buffer.isBuffer(response.body) ? response.body : Buffer.from(String(response.body ?? ""), "utf8");
     if (responseBytes.byteLength > MAX_RESPONSE_BYTES) throw new Error("HTTP Request response exceeds the 1 MB limit.");
     const responseText = responseBytes.toString("utf8");
