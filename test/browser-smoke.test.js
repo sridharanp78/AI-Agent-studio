@@ -373,6 +373,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(loopNodePorts.type, "Loop Over Items", "Loop Over Items should be addable from the node catalog");
   assert.deepEqual(loopNodePorts.outputs, ["loop", "done"], "Loop Over Items should expose separate Loop and Done connectors");
   await page.locator("#canvas .node").last().click();
+  const loopSettings = await page.evaluate(() => ({
+    visible: !document.getElementById("appNodeSettings")?.classList.contains("hidden"),
+    operation: document.getElementById("appNodeOperation")?.value,
+    parameters: document.getElementById("appNodeParameters")?.value
+  }));
+  assert.equal(loopSettings.visible, true, "Loop Over Items should expose its node settings panel");
+  assert.equal(loopSettings.operation, "Process items in batches", "Loop Over Items should select the batch-processing operation");
+  assert.deepEqual(JSON.parse(loopSettings.parameters || "{}"), { batchSize: 1 }, "Loop Over Items should default to a batch size of one");
   await page.locator("#deleteWorkflowNode").click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
