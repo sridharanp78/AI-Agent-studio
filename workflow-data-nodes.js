@@ -30,9 +30,13 @@ function readPath(value, path) {
 function getItems(context, inputItems) {
   if (Array.isArray(context.items)) return context.items.slice();
   if (Array.isArray(context.payload)) return context.payload.slice();
+  if (Array.isArray(context.payload?.items)) return context.payload.items.slice();
+  if (Array.isArray(context.payload?.data)) return context.payload.data.slice();
   if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.items)) return inputItems[0].data.items.slice();
   if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.context?.items)) return inputItems[0].data.context.items.slice();
   if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.context?.payload)) return inputItems[0].data.context.payload.slice();
+  if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.context?.payload?.items)) return inputItems[0].data.context.payload.items.slice();
+  if (inputItems.length === 1 && Array.isArray(inputItems[0].data?.context?.payload?.data)) return inputItems[0].data.context.payload.data.slice();
   if (inputItems.length && inputItems.every(item => item.data && typeof item.data === "object")) {
     return inputItems.map(item => item.data.context && typeof item.data.context === "object" ? item.data.context : item.data);
   }
