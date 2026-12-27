@@ -43,6 +43,16 @@ Example chat body:
 ## Provider configuration
 Playground chat (`POST /api/chat`) currently uses an OpenAI-compatible `/chat/completions` endpoint: set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Agent workflow execution also has native provider paths: set `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) for Google Gemini, or `ANTHROPIC_API_KEY` for Anthropic; optional model overrides are `GOOGLE_GEMINI_MODEL` and `ANTHROPIC_MODEL`. These native Gemini/Anthropic paths apply to Agent workflow execution, not the Playground chat route. Keep all secrets in server-side environment variables; never place them in frontend code or commit the real `.env` file.
 
+## Merge node
+
+The Merge node supports three operations:
+
+- **Append** concatenates items from all active incoming connections in connection order.
+- **Combine** pairs items by position and merges object fields. If the same field appears in multiple inputs, the later input wins. Primitive values are stored under `input1`, `input2`, and so on.
+- **Choose branch** passes through one active incoming connection. Set `inputIndex` in the node's JSON parameters to a zero-based input index (default 0).
+
+Each operation is limited to 5,000 output items. The result is available to downstream nodes as `items` in workflow context.
+
 ## Loop Over Items
 
 Loop Over Items runs a connected loop-body subgraph in batches. Connect the Loop output to the first body node, connect the final body node back to the Loop input (the editor marks this second incoming connection as the loop-back; the backend can also infer an unlabelled cycle), and connect the Done output to the node that should run after all batches. The loop-back edge is excluded from normal DAG ordering and is used as the body completion boundary.
