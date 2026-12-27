@@ -497,7 +497,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         links: [
           { from: "loop-trigger", to: "loop-controller" },
           { from: "loop-controller", to: "loop-transform", branch: "loop" },
-          { from: "loop-transform", to: "loop-controller", branch: "loopBack" },
+          { from: "loop-transform", to: "loop-controller" },
           { from: "loop-controller", to: "loop-done", branch: "done" }
         ]
       })
