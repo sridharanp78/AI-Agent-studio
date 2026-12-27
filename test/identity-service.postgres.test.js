@@ -103,7 +103,7 @@ test("identity service hashes passwords and enforces workspace-bound sessions in
       workspaceId: ownerB.workspaceId,
     }), null, "a valid workspace outside the user's memberships is rejected");
 
-    await pool.query("UPDATE users SET status = 'inactive' WHERE id = $1", [ownerA.userId]);
+    await pool.query("UPDATE users SET status = 'disabled' WHERE id = $1", [ownerA.userId]);
     assert.equal(await loginWithPassword(pool, { email: ownerA.email, password }), null,
       "inactive accounts use the same failed-login result");
     await pool.query("UPDATE users SET status = 'active' WHERE id = $1", [ownerA.userId]);
