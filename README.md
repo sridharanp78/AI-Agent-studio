@@ -116,7 +116,7 @@ Example parameters:
 If the hostname is not explicitly allowlisted, the node fails closed. No production environment variable is added automatically; configure the allowlist only after reviewing the external hosts the workflow is intended to contact.
 
 ## Current scope
-The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
+The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. Workflow data nodes execute locally; outbound HTTP is available only through the explicitly allowlisted HTTPS HTTP Request adapter, while other integrations remain unavailable unless their dedicated adapters are configured.
 
 ## Workflow persistence and integration availability
 The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. Railway's PostgreSQL service is the configured production persistence layer; do not rely on local JSON storage for hosted production data.
@@ -124,6 +124,7 @@ The shared workflow editor keeps a local browser recovery copy and synchronizes 
 The Integrations screen reads live backend health and labels capabilities according to actual configuration:
 - **MCP servers** — HTTPS allowlisted MCP discovery and tool invocation; configure `MCP_SERVERS_JSON` and `MCP_ALLOWED_HOSTS`.
 - **Slack** — outgoing incoming-webhook delivery from workflow Tool Call nodes; configure `SLACK_WEBHOOK_URL`.
+- **HTTP Request** — outbound HTTPS only for exact hostnames in `HTTP_REQUEST_ALLOWED_HOSTS`; requests are bounded and preview never sends them.
 - **AI provider** — OpenAI-compatible Playground chat plus OpenAI-compatible, Gemini, or Anthropic Agent workflow execution; configure the matching backend-only provider credentials.
 - **Knowledge retrieval** — indexed document retrieval for agents.
 - **Persistent database** — PostgreSQL when `DATABASE_URL` is configured.
