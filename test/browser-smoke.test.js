@@ -491,6 +491,35 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.deepEqual(loopBodyRun.body.stepRecords.filter(step => step.nodeId === "loop-body").map(step => step.loopIteration), [1, 2]);
   assert.deepEqual(loopBodyRun.body.outputs["body-loop"].items.map(item => item.id), [1, 2, 3]);
 
+  const mergeRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Merge parallel branches integration test",
+        input: { items: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }, { id: 3, name: "Grace" }] },
+        nodes: [
+          { id: "merge-trigger", type: "Manual Trigger", title: "Merge input" },
+          { id: "merge-left", type: "Filter", title: "Select first item", conditionField: "id", conditionOperator: "equals", conditionValue: "1" },
+          { id: "merge-right", type: "Filter", title: "Select second item", conditionField: "id", conditionOperator: "equals", conditionValue: "2" },
+          { id: "merge-node", type: "Merge", title: "Append branches", appParameters: JSON.stringify({ mode: "append" }) }
+        ],
+        links: [
+          { from: "merge-trigger", to: "merge-left" },
+          { from: "merge-trigger", to: "merge-right" },
+          { from: "merge-left", to: "merge-node" },
+          { from: "merge-right", to: "merge-node" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(mergeRun.status, 200, "Merge should execute through the workflow API");
+  assert.equal(mergeRun.body.status, "completed", "Merge should combine active parallel branches");
+  assert.deepEqual(mergeRun.body.outputs["merge-node"].items.map(item => item.id), [1, 2]);
+  assert.equal(mergeRun.body.outputs["merge-node"].merge.inputCount, 2);
+
+
 
 
 
