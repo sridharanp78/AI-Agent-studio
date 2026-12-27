@@ -82,6 +82,8 @@ The **Date & Time** node supports:
 
 All date operations validate input values and process up to 5,000 items. Locale formatting uses an explicitly configured time zone (UTC by default).
 
+The **Convert to File** node serializes JSON or text into an in-memory file object with a sanitized filename, MIME type, byte size, and base64 content. **Extract from File** decodes that object as text or JSON data. File processing is capped at 1 MB per item; files are passed through workflow data and are not written to the server filesystem.
+
 ## Workflow data nodes
 
 The workflow editor's built-in data nodes support bounded, in-memory item processing:
