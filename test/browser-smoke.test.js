@@ -360,6 +360,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeCategoryAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
+  await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+  await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
   await page.locator("#workflowNodeBrowser .wnb-search input").fill("Loop Over Items");
   const nodesBeforeLoopAdd = await page.locator("#canvas .node").count();
   await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Loop Over Items" }).click();
