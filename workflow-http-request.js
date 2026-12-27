@@ -7,7 +7,8 @@ const MAX_REQUEST_BYTES = 256_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
 const MAX_REQUESTS = 50;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
-const BLOCKED_HEADERS = new Set([
+const ALLOWED_HEADERS = new Set(["accept", "content-type", "user-agent", "cache-control", "prefer", "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "range", "accept-language", "x-request-id", "x-correlation-id", "x-client-name", "x-client-version"]);
+const BLOCKED_HEADERS = new Set(["accept-encoding",
   "authorization", "proxy-authorization", "cookie", "set-cookie", "host",
   "connection", "content-length", "transfer-encoding", "upgrade", "te",
   "trailer", "proxy-connection", "x-api-key",
@@ -117,7 +118,7 @@ function validateHeaders(raw, hasBody) {
   if (hasBody) headers["content-type"] = "application/json";
   for (const [rawName, rawValue] of Object.entries(raw)) {
     const name = rawName.toLowerCase();
-    if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name) || BLOCKED_HEADERS.has(name) || name.startsWith("proxy-")) {
+    if (!/^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(name) || !ALLOWED_HEADERS.has(name) || BLOCKED_HEADERS.has(name) || name.startsWith("proxy-")) {
       throw new Error("HTTP Request header is not permitted: " + rawName + ".");
     }
     const value = String(rawValue ?? "");
