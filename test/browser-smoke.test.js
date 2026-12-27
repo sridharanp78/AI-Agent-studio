@@ -80,7 +80,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       APP_ACCESS_PASSWORD: password,
       OPENAI_API_KEY: "browser-test-key",
       OPENAI_BASE_URL: providerBase,
-      MCP_ALLOWED_HOSTS: "localhost"
+      MCP_ALLOWED_HOSTS: "localhost",
+      HTTP_REQUEST_ALLOWED_HOSTS: ""
     },
     stdio: ["ignore", "ignore", "pipe"]
   });
@@ -437,6 +438,24 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(dataNodeRun.body.stepRecords.find(step => step.nodeId === "data-empty-limit").status, "completed", "empty Filter results should not skip downstream nodes");
   assert.deepEqual(dataNodeRun.body.outputs["data-file-extract"].items[0].extractedData, { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" }, "Convert to File and Extract from File should round-trip JSON data");
 
+  const guardedHttpRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "HTTP Request fail-closed integration test",
+        input: { query: "status" },
+        nodes: [
+          { id: "http-guard-trigger", type: "Manual Trigger", title: "HTTP guard trigger" },
+          { id: "http-guard-request", type: "HTTP Request", title: "Guarded HTTP request", appResourceId: "https://example.com/v1/status", appOperation: "GET", appParameters: JSON.stringify({ query: { q: "{{payload.query}}" } }) }
+        ],
+        links: [{ from: "http-guard-trigger", to: "http-guard-request" }]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(guardedHttpRun.status, 400, "HTTP Request must fail closed when no host allowlist is configured");
+  assert.match(guardedHttpRun.body.error, /disabled until HTTP_REQUEST_ALLOWED_HOSTS/, "HTTP Request should explain the missing server-side allowlist");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
