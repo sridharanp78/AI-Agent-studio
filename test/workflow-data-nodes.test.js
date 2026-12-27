@@ -1,8 +1,62 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { executeWorkflowDataNode, executeWorkflowDateTimeNode, filterWorkflowItems } from "../workflow-data-nodes.js";
+import { executeWorkflowDataNode, executeWorkflowDateTimeNode, executeWorkflowFileNode, filterWorkflowItems } from "../workflow-data-nodes.js";
 
 const context = { items: [{ id: 3, name: "c" }, { id: 1, name: "a" }, { id: 2, name: "b" }] };
+
+test("Convert to File serializes JSON into a bounded base64 file object", () => {
+  const result = executeWorkflowFileNode({
+    type: "Convert to File",
+    context: { payload: { name: "Asha", active: true } },
+    operation: "Convert JSON to file",
+    parameters: { sourceField: "payload", fileName: "../unsafe.json", indent: 2 },
+  });
+  const file = result.items[0].file;
+  assert.equal(file.fileName, ".._unsafe.json");
+  assert.equal(file.mimeType, "application/json");
+  assert.deepEqual(JSON.parse(Buffer.from(file.base64, "base64").toString("utf8")), { name: "Asha", active: true });
+  assert.equal(file.sizeBytes, Buffer.from(file.base64, "base64").byteLength);
+});
+
+test("Extract from File reads text and JSON data", () => {
+  const jsonText = JSON.stringify({ orderId: "O-1", total: 42 });
+  const jsonFile = { fileName: "order.json", mimeType: "application/json", base64: Buffer.from(jsonText).toString("base64") };
+  const data = executeWorkflowFileNode({
+    type: "Extract from File",
+    context: { payload: { file: jsonFile } },
+    operation: "Extract data",
+    parameters: { fileField: "payload.file" },
+  });
+  assert.deepEqual(data.items[0].extractedData, { orderId: "O-1", total: 42 });
+  const text = executeWorkflowFileNode({
+    type: "Extract from File",
+    context: { items: [{ file: { content: "plain text" } }] },
+    operation: "Extract text",
+    parameters: { fileField: "file" },
+  });
+  assert.equal(text.items[0].extractedText, "plain text");
+});
+
+test("File nodes reject malformed base64, malformed JSON and oversized files", () => {
+  assert.throws(() => executeWorkflowFileNode({
+    type: "Extract from File",
+    context: { items: [{ file: { base64: "not base64!" } }] },
+    operation: "Extract text",
+    parameters: { fileField: "file" },
+  }), /base64 content is invalid/);
+  assert.throws(() => executeWorkflowFileNode({
+    type: "Extract from File",
+    context: { items: [{ file: { fileName: "bad.json", mimeType: "application/json", content: "{" } }] },
+    operation: "Extract data",
+    parameters: { fileField: "file" },
+  }), /could not parse the JSON/);
+  assert.throws(() => executeWorkflowFileNode({
+    type: "Convert to File",
+    context: { payload: "x".repeat(1_000_001) },
+    operation: "Convert JSON to file",
+    parameters: { sourceField: "payload" },
+  }), /1 MB limit/);
+});
 
 test("Date & Time formats dates using ISO and locale-safe output", () => {
   const result = executeWorkflowDateTimeNode({
