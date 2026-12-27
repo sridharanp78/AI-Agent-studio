@@ -244,6 +244,17 @@ test("Merge combineByFields supports inner, left and outer joins", () => {
   assert.deepEqual(outer.items, [{ id: 1, left: "a" }, { id: 2, left: "b", right: "B" }, { id: 3, right: "C" }]);
 });
 
+test("Merge matching fields never joins items with missing keys", () => {
+  const inputItems = [
+    { data: { items: [{ left: "unkeyed" }, { id: 1, left: "match" }] } },
+    { data: { items: [{ right: "unkeyed" }, { id: 1, right: "match" }] } },
+  ];
+  const inner = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: ["id"] } });
+  assert.deepEqual(inner.items, [{ id: 1, left: "match", right: "match" }]);
+  const outer = executeWorkflowMergeNode({ inputItems, parameters: { mode: "combineByFields", fields: ["id"], joinMode: "outer" } });
+  assert.deepEqual(outer.items, [{ left: "unkeyed" }, { id: 1, left: "match", right: "match" }, { right: "unkeyed" }]);
+});
+
 test("Merge rejects invalid inputs, field paths and output limits", () => {
   assert.throws(() => executeWorkflowMergeNode({ inputItems: [{ data: { items: [] } }] }), /at least two/);
   const inputItems = [{ data: { items: [{ id: 1 }] } }, { data: { items: [{ id: 2 }] } }];
