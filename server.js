@@ -580,7 +580,7 @@ async function executeWorkflow(body) {
   for (const n of nodes) { const id = safeString(String(n?.id ?? ""), 100); if (!id || byId.has(id)) throw new Error("Workflow nodes must have unique IDs."); const aliases={"Manual Trigger":"Trigger","Webhook":"Trigger","Schedule Trigger":"Trigger","Form Trigger":"Trigger","Chat Trigger":"Trigger","Error Trigger":"Trigger","AI Agent":"Agent","IF":"Condition","Loop Over Items":"Loop","No Operation":"No Operation"};const normalized={...n,type:aliases[n.type]||n.type,originalType:n.type,id};if (!["Trigger","Agent","Condition","Switch","Tool call","Transform","Loop","Edit Fields (Set)","Set","Merge","Filter","Sort","Limit","Aggregate","Split Out","Remove Duplicates","No Operation","Wait","HTTP Request","Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Date & Time","Crypto","XML","HTML","Convert to File","Extract from File","Read/Write Files","Respond to Webhook"].includes(normalized.type)) throw new Error("Unsupported workflow node type: "+n.type);byId.set(id,normalized); }
   const incoming = new Map(nodes.map(n => [String(n.id), []])), outgoing = new Map(nodes.map(n => [String(n.id), []]));
   const aiConnections = new Map(nodes.map(n => [String(n.id), []]));
-  const mainLinks = [];
+  const mainLinks = [], loopBackSources = new Map();
   for (const link of links) {
     const from = String(link?.from ?? ""), to = String(link?.to ?? "");
     if (!byId.has(from) || !byId.has(to) || from === to) throw new Error("A workflow connection references an invalid node.");
@@ -592,14 +592,19 @@ async function executeWorkflow(body) {
       aiConnections.get(to).push({ connectionType, node: byId.get(from) });
       continue;
     }
-    mainLinks.push(link);
-    const sourceType = byId.get(from).type, branch = safeString(link?.branch, 40);
+    const sourceType = byId.get(from).type, targetType = byId.get(to).type, branch = safeString(link?.branch, 40);
+    if (targetType === "Loop" && (branch === "loopBack" || link?.loopBack === true)) {
+      if (loopBackSources.has(to)) throw new Error("Each Loop Over Items node can have only one loop-back connection.");
+      loopBackSources.set(to, from);
+      continue;
+    }
     if (branch) {
-      const allowed = sourceType === "Condition" ? ["true", "false"] : sourceType === "Switch" ? ["case-1", "case-2", "default"] : [];
+      const allowed = sourceType === "Condition" ? ["true", "false"] : sourceType === "Switch" ? ["case-1", "case-2", "default"] : sourceType === "Loop" ? ["loop", "done"] : [];
       if (!allowed.includes(branch)) throw new Error("Invalid " + sourceType + " output branch: " + branch + ".");
-    } else if (sourceType === "Condition" || sourceType === "Switch") {
+    } else if (sourceType === "Condition" || sourceType === "Switch" || sourceType === "Loop") {
       throw new Error(sourceType + " connections must specify an output branch.");
     }
+    mainLinks.push(link);
     outgoing.get(from).push(to); incoming.get(to).push(from);
   }
   const mainEdgesByPair = new Map();
@@ -608,9 +613,10 @@ async function executeWorkflow(body) {
   const queue = [...byId.keys()].filter(id => indegree.get(id) === 0), order = [];
   for (let queueIndex = 0; queueIndex < queue.length; queueIndex++) { const id = queue[queueIndex]; order.push(id); for (const to of outgoing.get(id)) { indegree.set(to, indegree.get(to) - 1); if (indegree.get(to) === 0) queue.push(to); } }
   if (order.length !== nodes.length) throw new Error("Workflow contains a cycle. Remove a connection before running.");
-  const outputs = new Map(), conditions = new Map(), steps = [], started = Date.now();
+  const outputs = new Map(), conditions = new Map(), steps = [], started = Date.now(), handledLoopBodyIds = new Set();
   for (const id of order) {
     const node = byId.get(id), type = node.type, parents = incoming.get(id);
+    if (handledLoopBodyIds.has(id)) continue;
     const aiComponents = (aiConnections.get(id) || []).map(connection => ({ type: connection.node.type, model: connection.node.model, n8n: connection.node.n8n || null, parameters: connection.node.parameters || connection.node.appParameters || null, connectionType: connection.connectionType }));
     const active = parents.filter(parent => outputs.has(parent) && !outputs.get(parent)?.__filteredOut && (() => { const edges = mainEdgesByPair.get(parent)?.get(id) || []; return !edges.length || edges.some(edge => !edge.branch || String(conditions.get(parent)) === String(edge.branch)); })());
     if (parents.length && !active.length) { steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status: "skipped", duration: 0 }); continue; }
@@ -647,7 +653,53 @@ async function executeWorkflow(body) {
     } else if (type === "Convert to File" || type === "Extract from File") { const fileResult = executeWorkflowFileNode({ type, context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", operation: node.appOperation || "" }); output = { ...fileResult, items: fileResult.items }; detail = fileResult.detail;
     } else if (type === "No Operation" || type === "Wait") {output={...context,context};detail=type+" passed through the input context in this execution version.";
     } else if (type === "Transform") { const mapping = node.transformMapping ?? node.appParameters ?? "{}"; const transformedContext = transformWorkflowContext({ mapping, context }); output = { transformed: true, result: transformedContext, items: inputItems.map(x => x.data), context: transformedContext }; detail = "Applied configured JSON field mappings to the incoming workflow context."; }
-    else if (type === "Loop") { output = { iterations: 1, items: inputItems.map(x => x.data), context }; detail = "One iteration completed; loop execution is currently a single pass."; }
+    else if (type === "Loop") {
+      const loopEdges = (mainEdgesByPair.get(id) ? [...mainEdgesByPair.get(id).entries()] : []).flatMap(([to, edges]) => edges.map(edge => ({ to, branch: safeString(edge.branch, 40) })));
+      const loopEdge = loopEdges.find(edge => edge.branch === "loop"), doneEdges = loopEdges.filter(edge => edge.branch === "done");
+      const loopBackSource = loopBackSources.get(id);
+      if (!loopEdge || !loopBackSource) throw new Error("Loop Over Items needs a Loop output connection and a loop-back connection to its input.");
+      if (doneEdges.length !== 1) throw new Error("Loop Over Items needs exactly one Done output connection.");
+      let loopItems = Array.isArray(context.items) ? context.items.slice() : Array.isArray(context.payload) ? context.payload.slice() : Array.isArray(context.payload?.items) ? context.payload.items.slice() : Array.isArray(context.payload?.data) ? context.payload.data.slice() : [];
+      if (!loopItems.length && inputItems.length === 1 && Array.isArray(inputItems[0].data?.items)) loopItems = inputItems[0].data.items.slice();
+      if (loopItems.length > 5000) throw new Error("Loop Over Items supports at most 5,000 items per execution.");
+      let loopOptions = {};
+      try { loopOptions = typeof node.appParameters === "string" ? JSON.parse(node.appParameters || "{}") : (node.appParameters || {}); } catch { throw new Error("Loop Over Items parameters must be valid JSON."); }
+      if (!loopOptions || typeof loopOptions !== "object" || Array.isArray(loopOptions)) throw new Error("Loop Over Items parameters must be a JSON object.");
+      const batchSize = Number(loopOptions.batchSize ?? 1);
+      if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 500) throw new Error("Loop Over Items batch size must be an integer from 1 to 500.");
+      const reachable = new Set(), pending = [loopEdge.to];
+      while (pending.length) { const current = pending.pop(); if (reachable.has(current)) continue; reachable.add(current); for (const next of outgoing.get(current) || []) pending.push(next); }
+      const canReachEnd = new Set([loopBackSource]), reversePending = [loopBackSource];
+      while (reversePending.length) { const current = reversePending.pop(); for (const parent of incoming.get(current) || []) if (!canReachEnd.has(parent)) { canReachEnd.add(parent); reversePending.push(parent); } }
+      const bodyIds = new Set([...reachable].filter(candidate => canReachEnd.has(candidate)));
+      if (!bodyIds.has(loopBackSource) || !bodyIds.size) throw new Error("The loop-back node must be reachable from the Loop output.");
+      for (const bodyId of bodyIds) {
+        for (const parent of incoming.get(bodyId) || []) if (parent !== id && !bodyIds.has(parent)) throw new Error("Loop body nodes must use a single entry from the Loop output.");
+        handledLoopBodyIds.add(bodyId);
+      }
+      const bodyNodes = nodes.filter(candidate => bodyIds.has(String(candidate.id)));
+      const bodyLinks = mainLinks.filter(link => bodyIds.has(String(link.from)) && bodyIds.has(String(link.to)));
+      const processedItems = [], iterationRecords = [];
+      for (let offset = 0, iteration = 0; offset < loopItems.length; offset += batchSize, iteration++) {
+        const batch = loopItems.slice(offset, offset + batchSize), first = batch[0] && typeof batch[0] === "object" && !Array.isArray(batch[0]) ? batch[0] : { value: batch[0] };
+        const loopInput = { ...first, items: batch, loop: { index: iteration, batchIndex: iteration, batchSize, totalItems: loopItems.length } };
+        const iterationResult = await executeWorkflow({ nodes: bodyNodes, links: bodyLinks, input: loopInput });
+        if (iterationResult.status === "blocked") throw new Error("Loop Over Items stopped because a node in its loop body is not configured.");
+        const bodyOutput = iterationResult.outputs?.[loopBackSource];
+        if (bodyOutput === undefined) throw new Error("Loop Over Items did not receive output from its loop-back node.");
+        const resultContext = bodyOutput.context && typeof bodyOutput.context === "object" ? bodyOutput.context : null;
+        if (resultContext) processedItems.push(resultContext);
+        else if (Array.isArray(bodyOutput.items)) processedItems.push(...bodyOutput.items);
+        else processedItems.push(bodyOutput);
+        for (const record of iterationResult.stepRecords || []) iterationRecords.push({ ...record, loopNodeId: id, iteration: iteration + 1 });
+      }
+      const loopSummary = { iterations: Math.ceil(loopItems.length / batchSize), totalItems: loopItems.length, batchSize };
+      const loopContext = { ...context, items: processedItems, loop: loopSummary };
+      output = { iterations: loopSummary.iterations, totalItems: loopSummary.totalItems, batchSize, items: processedItems, context: loopContext, iterationRecords };
+      conditions.set(id, "done");
+      steps.push(...iterationRecords);
+      detail = "Processed " + loopItems.length + " items in " + loopSummary.iterations + " loop iteration(s); Done output is now active.";
+    }
     else { output = await runBuiltinTool(node, context, inputItems); detail = "Executed the selected built-in tool on the backend. No external service was called."; }
     outputs.set(id, output);
     steps.push({ nodeId: id, name: safeString(node.title, 120) || type, type, status, detail, duration: Date.now() - stepStart, inputs: inputItems, output });
