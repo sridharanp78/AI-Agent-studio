@@ -28,6 +28,14 @@ test("HTTP Request validates parameters and rejects unsafe URL schemes and desti
     /method must be/
   );
   await assert.rejects(
+    executeWorkflowHttpRequestNode({ requestUrl: "https://example.com", operation: "TRACE" }),
+    /method must be/
+  );
+  await assert.rejects(
+    executeWorkflowHttpRequestNode({ parameters: { url: "https://example.com", query: [] } }),
+    /query parameters must be a JSON object/
+  );
+  await assert.rejects(
     executeWorkflowHttpRequestNode({ parameters: { url: "https://example.com", headers: { Host: "127.0.0.1" } } }),
     /restricted header/
   );
