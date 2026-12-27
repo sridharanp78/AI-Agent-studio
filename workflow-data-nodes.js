@@ -289,7 +289,8 @@ export function executeWorkflowLoopNode({ context = {}, inputItems = [], paramet
       ...processed,
       loop: {
         itemIndex: index,
-        iteration: index + 1,
+        iteration: Math.floor(index / batchSize) + 1,
+        itemIteration: index + 1,
         batchIndex: Math.floor(index / batchSize),
         batchItemIndex: index % batchSize,
         batchSize,
@@ -310,7 +311,8 @@ export function executeWorkflowLoopNode({ context = {}, inputItems = [], paramet
     loop: {
       completed: true,
       totalItems: sourceItems.length,
-      iterations: sourceItems.length,
+      iterations: batches.length,
+      itemIterations: sourceItems.length,
       batchSize,
       batchCount: batches.length,
       maxIterations,
@@ -320,9 +322,10 @@ export function executeWorkflowLoopNode({ context = {}, inputItems = [], paramet
       type: "Loop Over Items",
       inputCount: sourceItems.length,
       outputCount: results.length,
-      iterations: sourceItems.length,
+      iterations: batches.length,
+      itemIterations: sourceItems.length,
       batchCount: batches.length,
     },
-    detail: "Loop completed " + results.length + " item iteration(s) in " + batches.length + " batch(es).",
+    detail: "Loop prepared " + results.length + " item(s) across " + batches.length + " batch iteration(s).",
   };
 }
