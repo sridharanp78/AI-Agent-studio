@@ -670,7 +670,48 @@ async function executeWorkflow(body) {
     } else if (type === "Switch") {
       const field=safeString(node.conditionField,200)||"payload.status",actual=valueAtPath(context,field);let cases=[];try{const parsed=JSON.parse(String(node.conditionValue||"[]"));cases=Array.isArray(parsed)?parsed.slice(0,2):[];}catch{throw new Error("Switch case values must be a valid JSON array.");}const index=cases.findIndex(value=>String(value)===String(actual)),branch=index===0?"case-1":index===1?"case-2":"default";conditions.set(id,branch);output={field,actual:actual??null,cases,branch,context};detail="Switch routed to "+branch.toUpperCase()+".";
     } else if (type === "Edit Fields (Set)" || type === "Set") { const transformedContext = transformWorkflowContext({ mapping: node.appParameters ?? "{}", context }); output = { ...transformedContext, context: transformedContext }; detail = "Applied configured fields and expressions to the incoming context.";
-    } else if (type === "Merge") {output={...context,items:inputItems.map(item=>item.data),context};detail="Merged incoming workflow branches.";
+    } else if (type === "Merge") {
+      const mode = safeString(node.appOperation, 40) || "Append";
+      let mergeOptions = {};
+      try { mergeOptions = typeof node.appParameters === "string" ? JSON.parse(node.appParameters || "{}") : (node.appParameters || {}); } catch { throw new Error("Merge parameters must be valid JSON."); }
+      if (!mergeOptions || typeof mergeOptions !== "object" || Array.isArray(mergeOptions) || JSON.stringify(mergeOptions).length > 10_000) throw new Error("Merge parameters must be a JSON object no larger than 10 KB.");
+      const lists = inputItems.map(item => {
+        const data = item.data, itemContext = getContext(data);
+        if (Array.isArray(data?.items)) return data.items;
+        if (Array.isArray(itemContext.items)) return itemContext.items;
+        return [itemContext];
+      });
+      if (mode === "Append") {
+        const mergedItems = lists.flat();
+        if (mergedItems.length > 5000) throw new Error("Merge supports at most 5,000 output items.");
+        const mergedContext = { ...context, items: mergedItems };
+        output = { ...mergedContext, items: mergedItems, context: mergedContext, merge: { mode, inputCount: inputItems.length, outputCount: mergedItems.length } };
+        detail = "Appended " + mergedItems.length + " items from " + inputItems.length + " active input(s).";
+      } else if (mode === "Combine") {
+        const outputCount = Math.max(0, ...lists.map(list => list.length));
+        if (outputCount > 5000) throw new Error("Merge supports at most 5,000 combined output items.");
+        const mergedItems = Array.from({ length: outputCount }, (_, index) => {
+          const combined = {};
+          lists.forEach((list, inputIndex) => {
+            const value = list[index];
+            if (value === undefined) return;
+            if (value && typeof value === "object" && !Array.isArray(value)) Object.assign(combined, value);
+            else combined["input" + (inputIndex + 1)] = value;
+          });
+          return combined;
+        });
+        const mergedContext = { ...context, items: mergedItems };
+        output = { ...mergedContext, items: mergedItems, context: mergedContext, merge: { mode, inputCount: inputItems.length, outputCount: mergedItems.length, strategy: "by position" } };
+        detail = "Combined " + inputItems.length + " input(s) by item position into " + mergedItems.length + " item(s). Later inputs overwrite duplicate object fields.";
+      } else if (mode === "Choose branch") {
+        const inputIndex = Number(mergeOptions.inputIndex ?? 0);
+        if (!Number.isInteger(inputIndex) || inputIndex < 0 || inputIndex >= inputItems.length) throw new Error("Merge Choose branch inputIndex must select an active input (zero-based).");
+        const selectedData = inputItems[inputIndex].data, selectedContext = getContext(selectedData);
+        const selectedItems = Array.isArray(selectedData?.items) ? selectedData.items.slice() : Array.isArray(selectedContext.items) ? selectedContext.items.slice() : [selectedContext];
+        const mergedContext = { ...selectedContext, items: selectedItems };
+        output = { ...mergedContext, items: selectedItems, context: mergedContext, merge: { mode, inputCount: inputItems.length, selectedInputIndex: inputIndex, outputCount: selectedItems.length } };
+        detail = "Selected active input " + inputIndex + " and passed through " + selectedItems.length + " item(s).";
+      } else throw new Error("Unsupported Merge operation: " + mode + ".");
     } else if (type === "Filter") { const filterResult = filterWorkflowItems({ context, inputItems, parameters: { field: node.conditionField || "payload.status", operator: node.conditionOperator || "contains", value: node.conditionValue ?? "" } }); output = { ...filterResult, matched: filterResult.items.length > 0, field: node.conditionField || "payload.status" }; detail = filterResult.detail;
     } else if (type === "HTTP Request") { const httpResult = await executeWorkflowHttpRequestNode({ context, inputItems, parameters: node.appParameters ?? node.parameters ?? "{}", requestUrl: node.appResourceId || node.appResource, operation: node.appOperation }); output = { ...httpResult }; detail = httpResult.detail;
     } else if (["Google Sheets","Gmail","Slack","Discord","Notion","Airtable","GitHub","Telegram","Postgres","MySQL","Redis","Shopify","Stripe","HubSpot","Salesforce","Microsoft Outlook","Microsoft Teams","Google Calendar","Jira","Trello","Asana","Linear","ClickUp","WhatsApp Business Cloud","Twilio","AWS S3","Elasticsearch","RabbitMQ","Kafka","WordPress","YouTube","X (Twitter)","Facebook Graph API","Instagram","LinkedIn","Calendly","Typeform","Jotform","OpenAI Chat Model","Anthropic Chat Model","Google Gemini Chat Model","Basic LLM Chain","Text Classifier","Information Extractor","Embeddings","Vector Store","MCP Client","Code","Crypto","XML","HTML","Read/Write Files","Respond to Webhook"].includes(type)) {status="blocked";detail=type+" is not yet connected to an execution adapter. Configure a provider adapter before running this integration.";steps.push({nodeId:id,name:safeString(node.title,120)||type,type,status,detail,duration:Date.now()-stepStart,inputs:inputItems});break;
