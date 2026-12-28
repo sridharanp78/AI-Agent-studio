@@ -999,6 +999,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#mcpServerUrl").fill("http://localhost/mcp");
   await page.locator("#saveMcpServer").click();
   await page.getByText(/must use HTTPS and a hostname listed in MCP_ALLOWED_HOSTS/i).waitFor();
+  await page.evaluate(() => document.getElementById("toast")?.classList.add("hidden"));
 
   await page.locator(".model-card[data-model-provider='anthropic'] [data-action='configure-model']").click();
   await page.locator("#agentProvider").waitFor({ state: "visible" });
