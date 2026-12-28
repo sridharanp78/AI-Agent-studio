@@ -174,7 +174,7 @@ function blueprintGraphMarkup(nodes,links,mode){
   const key=from+'→'+to+'|'+String(e.branch||e.oracleOutcome||'');
   if(seenEdges.has(key))return false;seenEdges.add(key);return true;
  });
- const mini=mode==='mini',nodeW=mini?92:220,nodeH=mini?64:170,margin=mini?18:24;
+ const mini=mode==='mini',nodeW=mini?72:220,nodeH=mini?56:170,margin=mini?10:24;
  const ids=list.map((n,i)=>String(n.id??n.nodeId??i)),index=new Map(ids.map((id,i)=>[id,i]));
  const oraclePoints=list.map(n=>({x:Number(n.oracleNode?.diagram?.x),y:Number(n.oracleNode?.diagram?.y)}));
  const validOracleCount=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length;
@@ -203,7 +203,7 @@ function blueprintGraphMarkup(nodes,links,mode){
   for(let q=0;q<queue.length;q++){const a=queue[q];for(const b of outgoing[a]){if(depth[b]!==null)continue;depth[b]=(depth[a]||0)+1;queue.push(b)}}
   let last=Math.max(0,...depth.filter(v=>v!==null));depth.forEach((v,i)=>{if(v===null)depth[i]=++last});
   const layerRows=new Map();depth.forEach((d,i)=>{rows[i]=layerRows.get(d)||0;layerRows.set(d,rows[i]+1)});
-  const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?32:84,gapY=mini?16:28;
+  const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?12:84,gapY=mini?10:28;
   depth.forEach((d,i)=>{pos[i]={x:margin+d*(nodeW+gapX),y:margin+rows[i]*(nodeH+gapY)}});
   width=margin*2+(maxLayer+1)*nodeW+maxLayer*gapX;height=margin*2+maxRows*nodeH+(maxRows-1)*gapY;
  }
@@ -254,6 +254,18 @@ function hydrateOracleWorkflowPreviews(){
   el.dataset.loaded='1';
   const graph=item.workflow?.data||{nodes:[],links:[]};
   el.innerHTML=blueprintGraphMarkup(graph.nodes,graph.links,'mini');
+  const miniGraph=el.querySelector('.blueprint-graph-mini');
+  if(miniGraph){
+   const graphWidth=parseFloat(miniGraph.style.width)||miniGraph.scrollWidth;
+   const graphHeight=parseFloat(miniGraph.style.height)||miniGraph.scrollHeight;
+   const availableWidth=Math.max(1,el.clientWidth-12),availableHeight=Math.max(1,el.clientHeight-12);
+   const scale=Math.min(1,availableWidth/Math.max(1,graphWidth),availableHeight/Math.max(1,graphHeight));
+   miniGraph.style.transform='scale('+scale+')';
+   miniGraph.style.transformOrigin='top left';
+   miniGraph.style.marginLeft=Math.max(0,(availableWidth-graphWidth*scale)/2)+'px';
+   miniGraph.dataset.previewScale=String(scale);
+   el.style.overflow='hidden';
+  }
  };
  // The curated catalog contains only a small number of bounded preview graphs.
  // Render them immediately so cards never remain blank in full-page views or screenshots.
