@@ -760,6 +760,7 @@ function mountStudioNavigation(){
  // Initialize only once so later user toggles are not reset by re-renders.
  if(app&&!app.dataset.agentBuilderSidebarInitialized){
   app.classList.remove('sidebar-collapsed','mobile-nav-open');
+  if(window.innerWidth>700&&window.innerWidth<=1200)app.classList.add('sidebar-collapsed');
   app.dataset.agentBuilderSidebarInitialized='true';
  }
  if(app)app.style.removeProperty('display');
