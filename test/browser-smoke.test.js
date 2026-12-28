@@ -113,7 +113,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
-  // Keep Workflow Library browser coverage independent of public GitHub uptime.
+  // Keep Workflow Library browser coverage independent of public GitHub uptime and preserve the MCP removal diagnostics below.
   let workflowIndexRequests = 0;
   await page.route("https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/index.json", route => {
     workflowIndexRequests++;
