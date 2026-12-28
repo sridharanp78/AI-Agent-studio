@@ -174,11 +174,11 @@ function blueprintGraphMarkup(nodes,links,mode){
   const key=from+'→'+to+'|'+String(e.branch||e.oracleOutcome||'');
   if(seenEdges.has(key))return false;seenEdges.add(key);return true;
  });
- const mini=mode==='mini',nodeW=mini?112:220,nodeH=mini?86:170,margin=24;
+ const mini=mode==='mini',nodeW=mini?92:220,nodeH=mini?64:170,margin=mini?18:24;
  const ids=list.map((n,i)=>String(n.id??n.nodeId??i)),index=new Map(ids.map((id,i)=>[id,i]));
  const oraclePoints=list.map(n=>({x:Number(n.oracleNode?.diagram?.x),y:Number(n.oracleNode?.diagram?.y)}));
  const validOracleCount=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).length;
- const hasOracleLayout=validOracleCount>=Math.max(1,Math.ceil(list.length*.7));
+ const hasOracleLayout=!mini&&validOracleCount>=Math.max(1,Math.ceil(list.length*.7));
  const pos=ids.map((id,i)=>({x:0,y:0}));
  let width=0,height=0;
  if(hasOracleLayout){
@@ -203,7 +203,7 @@ function blueprintGraphMarkup(nodes,links,mode){
   for(let q=0;q<queue.length;q++){const a=queue[q];for(const b of outgoing[a]){if(depth[b]!==null)continue;depth[b]=(depth[a]||0)+1;queue.push(b)}}
   let last=Math.max(0,...depth.filter(v=>v!==null));depth.forEach((v,i)=>{if(v===null)depth[i]=++last});
   const layerRows=new Map();depth.forEach((d,i)=>{rows[i]=layerRows.get(d)||0;layerRows.set(d,rows[i]+1)});
-  const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?76:84,gapY=mini?24:28;
+  const maxLayer=Math.max(0,...depth),maxRows=Math.max(1,...layerRows.values()),gapX=mini?32:84,gapY=mini?16:28;
   depth.forEach((d,i)=>{pos[i]={x:margin+d*(nodeW+gapX),y:margin+rows[i]*(nodeH+gapY)}});
   width=margin*2+(maxLayer+1)*nodeW+maxLayer*gapX;height=margin*2+maxRows*nodeH+(maxRows-1)*gapY;
  }
