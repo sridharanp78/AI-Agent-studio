@@ -1176,7 +1176,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await page.setViewportSize({ width, height: 1000 });
     for (const pageName of auditedPages) {
       await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
-      if (pageName === "store") await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      if (pageName === "store") {
+        await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+        if (width <= 834) {
+          const storeColumns = await page.evaluate(() => ({
+            categories: getComputedStyle(document.getElementById("storeCategoryGrid")).gridTemplateColumns.split(" ").length,
+            oracle: getComputedStyle(document.querySelector("#oracleFusionStage .oracle-fusion-grid")).gridTemplateColumns.split(" ").length
+          }));
+          assert.equal(storeColumns.categories, 2, `Agent Store category cards should use two columns at ${width}px: ${JSON.stringify(storeColumns)}`);
+          assert.equal(storeColumns.oracle, 1, `Oracle workflow cards should use one column at ${width}px: ${JSON.stringify(storeColumns)}`);
+        }
+      }
       const layout = await page.evaluate(() => {
         const rect = selector => {
           const r = document.querySelector(selector)?.getBoundingClientRect();
