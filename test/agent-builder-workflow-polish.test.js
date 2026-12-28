@@ -400,7 +400,7 @@ test("existing workflow node images do not skip the node shape classification", 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
   assert.ok(html.includes('workflow-editor-polish.css?v=agent-inspector-grid-20261229'));
   assert.ok(html.includes('studio-page-consistency.css?v=agent-builder-inspector-20261229'));
-  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-6'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -427,14 +427,14 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-6'));
   assert.match(html, /workflow-fullscreen-grid-track-override/);
-  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
-  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:3!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:3!important;grid-row:1!important/);
 });
 
-test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the two visible tracks", () => {
-  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the right-hand desktop tracks", () => {
+  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
   assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
   assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
 });
