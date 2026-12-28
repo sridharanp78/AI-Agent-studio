@@ -256,8 +256,8 @@ function hydrateOracleWorkflowPreviews(){
   el.innerHTML=blueprintGraphMarkup(graph.nodes,graph.links,'mini');
   const miniGraph=el.querySelector('.blueprint-graph-mini');
   if(miniGraph){
-   const graphWidth=parseFloat(miniGraph.style.width)||miniGraph.scrollWidth;
-   const graphHeight=parseFloat(miniGraph.style.height)||miniGraph.scrollHeight;
+   const graphWidth=Math.max(parseFloat(miniGraph.style.width)||0,miniGraph.scrollWidth,miniGraph.getBoundingClientRect().width);
+   const graphHeight=Math.max(parseFloat(miniGraph.style.height)||0,miniGraph.scrollHeight,miniGraph.getBoundingClientRect().height);
    const availableWidth=Math.max(1,el.clientWidth-12),availableHeight=Math.max(1,el.clientHeight-12);
    const scale=Math.min(1,availableWidth/Math.max(1,graphWidth),availableHeight/Math.max(1,graphHeight));
    miniGraph.style.transform='scale('+scale+')';
