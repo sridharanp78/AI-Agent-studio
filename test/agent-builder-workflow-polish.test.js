@@ -39,7 +39,7 @@ test("workflow canvas and node library use the light Studio palette", () => {
   assert.match(styles, /\.canvas\{[^}]*background-color:#fbfcff!important/s);
   assert.match(styles, /\.canvas \.node\{[^}]*background:#fff!important/s);
   assert.match(styles, /\.n8n-node-library\{[^}]*background:#f8faff/s);
-  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
+  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:2!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:2!important;grid-row:2!important/);
 });
 
 test("Agent Builder keeps graph editing and workflow controls available", () => {
