@@ -916,10 +916,22 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
       await page.waitForFunction(() => {
         const previews = [...document.querySelectorAll("#oracleFusionStage [data-oracle-preview]")];
-        return previews.length > 0 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelector("svg"));
+        return previews.length > 0 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelector("svg") && preview.querySelectorAll(".store-mini-node").length > 0);
       }, null, { timeout: 5000 });
       assert.equal(await page.locator("#oracleFusionStage .blueprint-graph-empty").count(), 0,
         "Oracle Fusion workflow cards should show their actual node-and-edge previews instead of lazy-load placeholders");
+      const visiblePreviewNodes = await page.locator("#oracleFusionStage [data-oracle-preview]").evaluateAll(previews =>
+        previews.map(preview => {
+          const viewport = preview.getBoundingClientRect();
+          const visibleNode = [...preview.querySelectorAll(".store-mini-node")].some(node => {
+            const rect = node.getBoundingClientRect();
+            return rect.right > viewport.left && rect.left < viewport.right && rect.bottom > viewport.top && rect.top < viewport.bottom;
+          });
+          return { workflow: preview.dataset.oraclePreview, visibleNode };
+        })
+      );
+      assert.ok(visiblePreviewNodes.every(item => item.visibleNode),
+        "each Oracle workflow card should show at least one node in the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
