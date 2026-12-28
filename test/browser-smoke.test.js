@@ -711,6 +711,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
       await page.locator("#workflowLibraryGrid .workflow-project-graph-mark").first().waitFor({ state: "visible", timeout: 5000 });
+      assert.equal(workflowIndexRequests, 1, "Workflow Library should load its template index through the deterministic browser fixture");
+      assert.equal(await page.locator("#workflowLibraryGrid .workflow-project-card").count(), 2, "the browser fixture should render both open-source templates");
     }
     const desktopLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
