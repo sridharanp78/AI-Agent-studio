@@ -30,6 +30,13 @@ const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
 const authFailures = new Map();
 const MAX_RATE_LIMIT_IPS = 10_000;
+// Keep the production default at 60 requests/minute; browser/integration suites may
+// raise this explicitly so a long multi-page audit can exercise the UI without
+// tripping the application's normal abuse protection.
+const configuredRateLimit = Number(process.env.APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE || 60);
+const RATE_LIMIT_MAX_REQUESTS_PER_MINUTE = Number.isInteger(configuredRateLimit) && configuredRateLimit >= 1 && configuredRateLimit <= 1_000
+  ? configuredRateLimit
+  : 60;
 let rateRequestCount = 0;
 const staticResponseCache = new Map();
 
@@ -227,7 +234,7 @@ function rateLimited(req) {
       if (!timestamps.length || now - timestamps[timestamps.length - 1] >= 60_000) rate.delete(address);
     }
   }
-  return bucket.length > 60;
+  return bucket.length > RATE_LIMIT_MAX_REQUESTS_PER_MINUTE;
 }
 function mime(file) {
   return ({ ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".jpg":"image/jpeg", ".webp":"image/webp", ".ico":"image/x-icon" })[path.extname(file)] || "application/octet-stream";
