@@ -30,7 +30,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 const rate = new Map();
 const authFailures = new Map();
 const MAX_RATE_LIMIT_IPS = 10_000;
-// Keep the production default at 60 requests/minute; browser/integration suites may
+// Keep the production default at 60 requests/minute; the browser test opts into a higher limit. browser/integration suites may
 // raise this explicitly so a long multi-page audit can exercise the UI without
 // tripping the application's normal abuse protection.
 const configuredRateLimit = Number(process.env.APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE || 60);
