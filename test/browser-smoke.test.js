@@ -111,6 +111,28 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  // Keep the Workflow Library browser audit deterministic: the public
+  // Comfy-Org index is external and can be slow or unavailable in CI.
+  const workflowLibraryFixture = [{
+    title: "Image Generation",
+    templates: [{
+      name: "browser-smoke-workflow",
+      title: "Browser smoke workflow",
+      description: "Deterministic template fixture for the Workflow Library browser audit.",
+      openSource: true,
+      tags: ["browser", "fixture"],
+      models: ["Test model"],
+      usage: 12,
+      date: "2026-12-28",
+      nodeCount: 4,
+      linkCount: 3
+    }]
+  }];
+  await page.route("https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/index.json", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(workflowLibraryFixture)
+  }));
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
   assert.equal(await page.locator('script[src*="agent-store-n8n-editor-integration"]').count(), 0, "the retired external workflow editor must not override the native Studio workflow editor");
