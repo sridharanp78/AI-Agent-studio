@@ -1443,9 +1443,9 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
 @media (min-width: 981px) {
   #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen {
     display: grid !important;
-    grid-template-columns: 76px minmax(0, 1fr) minmax(300px, 326px) !important;
+    grid-template-columns: 58px minmax(0, 1fr) 300px !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    gap: 12px !important;
+    gap: 8px !important;
     align-items: stretch !important;
   }
   #view:has(#canvas) .workflow-builder-fullscreen > .agent-builder-tool-rail {
