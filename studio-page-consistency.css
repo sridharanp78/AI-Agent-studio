@@ -732,10 +732,9 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   }
 }
 
-/* Screenshot-led Agent Builder corrections: give the canvas usable width at
-   the supplied 1120px preview size, keep the original controls in one dock,
-   and force the legacy inspector heading into the light theme. */
-@media(max-width:1200px){
+/* Tablet-only Agent Builder stacking. Desktop widths keep the inspector
+   in the dedicated right-hand grid column. */
+@media(max-width:980px){
   #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
     grid-template-columns:58px minmax(0,1fr)!important;
     grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
