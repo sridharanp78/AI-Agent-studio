@@ -255,12 +255,9 @@ function hydrateOracleWorkflowPreviews(){
   const graph=item.workflow?.data||{nodes:[],links:[]};
   el.innerHTML=blueprintGraphMarkup(graph.nodes,graph.links,'mini');
  };
- if(!('IntersectionObserver' in window)){targets.forEach(hydrate);return}
- const observer=new IntersectionObserver(entries=>{
-  entries.forEach(entry=>{if(!entry.isIntersecting)return;hydrate(entry.target);observer.unobserve(entry.target)});
- },{root:null,rootMargin:'180px 0px',threshold:0});
- window.__oraclePreviewObserver=observer;
- targets.forEach(el=>observer.observe(el));
+ // The curated catalog contains only a small number of bounded preview graphs.
+ // Render them immediately so cards never remain blank in full-page views or screenshots.
+ targets.forEach(hydrate);
 }
 function storeMiniWorkflow(t){
  const wf=storeTemplateWorkflowData(t)||industryTemplateWorkflowData(t),nodes=Array.isArray(wf.nodes)?wf.nodes:[],links=Array.isArray(wf.links)?wf.links:[];
