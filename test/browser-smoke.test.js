@@ -935,10 +935,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
             const rect = node.getBoundingClientRect();
             return rect.left >= viewport.left - 1 && rect.right <= viewport.right + 1 && rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
           });
-          return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, allNodesFit, scale: Number(preview.querySelector(".blueprint-graph-mini")?.dataset.previewScale || 0) };
+          return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, edgeCount: preview.querySelectorAll(".blueprint-graph-links path").length, allNodesFit, scale: Number(preview.querySelector(".blueprint-graph-mini")?.dataset.previewScale || 0) };
         })
       );
-      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.scale > 0),
+      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.edgeCount > 0 && item.scale > 0),
         "each Oracle workflow card should show its complete compact graph within the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
     }
     if (pageName === "workflow-library") {
