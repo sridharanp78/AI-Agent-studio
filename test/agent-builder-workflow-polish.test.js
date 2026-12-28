@@ -445,7 +445,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
   assert.ok(app.includes('left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft'));
-  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) 300px!important/);
+  assert.match(styles, /grid-template-columns:58px minmax\(0,1fr\) 300px!important/);
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
 });
@@ -647,6 +647,6 @@ test("mobile Agent Builder reserves a dedicated 76px grid column for the categor
 
 
 test("mobile Agent Builder runtime grid reserves the full 76px category rail", () => {
-  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
+  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'58px'/);
   assert.doesNotMatch(app, /mobile\?'48px'/);
 });
