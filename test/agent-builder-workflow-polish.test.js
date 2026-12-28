@@ -569,11 +569,12 @@ test("Agent Builder browser exposes canonical categories and every original node
 test("Agent Builder keeps the canvas and inspector usable on narrow screens", () => {
   assert.match(app, /matchMedia\('\(max-width:700px\)'\)/);
   assert.match(app, /matchMedia\('\(max-width:380px\)'\)/);
-  assert.match(app, /matchMedia\('\(max-width:1200px\)'\)/);
+  assert.match(app, /matchMedia\('\(max-width:980px\)'\)/);
+  assert.match(app, /window.innerWidth>700&&window.innerWidth<=1200/);
   assert.match(app, /grid-template-rows',mobile\?'minmax\(390px,1fr\) minmax\(220px,auto\)':tablet\?'minmax\(480px,1fr\) minmax\(220px,auto\)'/);
   assert.match(app, /max-height',mobile\?'42vh':tablet\?'46vh':'100%'/);
   assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'64px minmax\(0,1fr\) minmax\(300px,340px\)'/);
-  assert.match(sharedCss, /@media\(max-width:1200px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
+  assert.match(sharedCss, /@media\(max-width:980px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
   assert.match(app, /body\.agent-builder-reference-mode \.app\{display:flex!important/);
   assert.match(app, /body\.agent-builder-reference-mode \.sidebar\{display:flex!important/);
   assert.match(styles, /#workflowNodeBrowser\{left:90px!important;right:8px!important/);
