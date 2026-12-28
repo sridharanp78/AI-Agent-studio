@@ -1085,6 +1085,13 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.equal(integrationCopy,"rgb(104, 117, 139)","integration descriptions must use cool slate text, not the legacy warm brown palette");
       assert.equal(integrationStatus,"rgb(104, 117, 139)","integration status copy must use the shared slate text palette");
     }
+    if(pageName==="workflows"){
+      const builder=await page.evaluate(()=>{const r=s=>{const e=document.querySelector(s),b=e?.getBoundingClientRect();return b?{left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width)}:null};return {viewport:innerWidth,rail:r(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:r(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:r(".workflow-builder-fullscreen>#nodeConfigPanel"),grid:getComputedStyle(document.querySelector(".workflow-builder-fullscreen")).gridTemplateColumns}});
+      assert.ok(builder.rail&&builder.stage&&builder.inspector, "desktop Agent Builder must expose its rail, canvas and inspector: "+JSON.stringify(builder));
+      assert.ok(builder.rail.right+6<=builder.stage.left, "desktop Agent Builder rail must remain beside, not over, the canvas: "+JSON.stringify(builder));
+      assert.ok(builder.stage.width>=360, "desktop Agent Builder canvas must retain a usable primary width: "+JSON.stringify(builder));
+      assert.ok(builder.inspector.left>=builder.stage.right-2&&builder.inspector.width>=300&&builder.inspector.width<=360, "desktop Agent Builder inspector must occupy the right-hand column: "+JSON.stringify(builder));
+    }
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
