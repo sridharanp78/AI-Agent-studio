@@ -1201,6 +1201,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(layout.sidebar && layout.sidebar.width >= 70, `${pageName} sidebar collapsed unexpectedly at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.sidebar.top) <= 2 && Math.abs(layout.main?.top ?? -999) <= 2 && Math.abs(layout.topbar?.top ?? -999) <= 2, `${pageName} shell is not anchored to the top at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(layout.documentWidth <= width + 2, `${pageName} has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
+      if (pageName === "workflow-library" && width <= 834) {
+        const columns = await page.locator("#workflowLibraryGrid").evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+        assert.equal(columns, 1, `Workflow Library should use one readable column at ${width}px tablet width; got ${columns}`);
+      }
       assert.ok(layout.heading && layout.heading.top < 220, `${pageName} heading is too far below the header at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.topbarContent.left - layout.heading.left) <= 2 && Math.abs(layout.topbarContent.right - layout.heading.right) <= 2, `${pageName} header/content edges diverge at ${width}px: ${JSON.stringify(layout)}`);
       if (width === 768) {
