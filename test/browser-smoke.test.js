@@ -712,6 +712,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
+      assert.equal(await page.locator('#workflowLibraryGrid [data-workflow-card="browser-smoke-workflow"]').count(), 1, "Workflow Library should render the deterministic CI fixture");
       await page.locator("#workflowLibraryGrid .workflow-project-graph-mark").first().waitFor({ state: "visible", timeout: 5000 });
     }
     const desktopLayout = await page.evaluate(() => ({
