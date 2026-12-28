@@ -760,7 +760,9 @@ function mountStudioNavigation(){
  // Initialize only once so later user toggles are not reset by re-renders.
  if(app&&!app.dataset.agentBuilderSidebarInitialized){
   app.classList.remove('sidebar-collapsed','mobile-nav-open');
-  if(window.innerWidth>700&&window.innerWidth<=1200)app.classList.add('sidebar-collapsed');
+  const applyResponsiveSidebar=()=>{if(app.dataset.agentBuilderSidebarUserToggled!=='true')app.classList.toggle('sidebar-collapsed',window.innerWidth>700&&window.innerWidth<=1200)};
+  applyResponsiveSidebar();
+  window.addEventListener('resize',applyResponsiveSidebar,{passive:true});
   app.dataset.agentBuilderSidebarInitialized='true';
  }
  if(app)app.style.removeProperty('display');
@@ -1490,7 +1492,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.quer
 function openCommandPalette(){const modal=document.getElementById('commandPalette');if(!modal)return;modal.classList.remove('hidden');const input=document.getElementById('paletteInput');input.value='';renderPaletteResults('');input.focus()}
 function closeCommandPalette(){document.getElementById('commandPalette')?.classList.add('hidden')}
 function renderPaletteResults(query){const out=document.getElementById('paletteResults');if(!out)return;const q=query.trim().toLowerCase();const entries=[...document.querySelectorAll('.nav button[data-page]')].map(b=>({page:b.dataset.page,label:b.querySelector('.nav-text')?.textContent||b.dataset.page,icon:b.querySelector('.ico')?.textContent||'◇'})).filter(x=>!q||x.label.toLowerCase().includes(q)||x.page.includes(q));const agentEntries=agents.filter(a=>!q||a.name.toLowerCase().includes(q)).map(a=>({page:'agents',label:a.name,icon:'✧',hint:'Agent'}));const all=[...entries,...agentEntries].slice(0,12);out.innerHTML=all.length?all.map((x,i)=>'<button class="palette-item'+(i===0?' selected':'')+'" data-palette-page="'+escapeHtml(x.page)+'"><span class="palette-icon">'+escapeHtml(x.icon)+'</span><span>'+escapeHtml(x.label)+'</span><small>'+(x.hint||'Open page')+'</small></button>').join(''):'<div class="empty">No matching pages or agents.</div>'}
-document.getElementById('sidebarToggle').onclick=()=>{const app=document.querySelector('.app');if(window.matchMedia('(max-width:700px)').matches)app.classList.toggle('mobile-nav-open');else app.classList.toggle('sidebar-collapsed')};
+document.getElementById('sidebarToggle').onclick=()=>{const app=document.querySelector('.app');if(window.matchMedia('(max-width:700px)').matches)app.classList.toggle('mobile-nav-open');else{app.dataset.agentBuilderSidebarUserToggled='true';app.classList.toggle('sidebar-collapsed')}};
 document.querySelector('.app').addEventListener('click',e=>{const app=document.querySelector('.app');if(app.classList.contains('mobile-nav-open')&&!e.target.closest('.sidebar')&&!e.target.closest('#sidebarToggle'))app.classList.remove('mobile-nav-open')});
 document.getElementById('globalSearch').onclick=openCommandPalette;
 document.getElementById('paletteInput').addEventListener('input',e=>renderPaletteResults(e.target.value));
