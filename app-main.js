@@ -1046,7 +1046,7 @@ if(page==='workflows'){
   const applyWorkflowBuilderGrid=()=>{
    const mobile=window.matchMedia('(max-width:700px)').matches;
    const narrow=window.matchMedia('(max-width:380px)').matches;
-   const tablet=window.matchMedia('(max-width:1200px)').matches;
+   const tablet=window.matchMedia('(max-width:980px)').matches;
    const railWidth=mobile?'76px':tablet?'64px':'64px';
    layout.style.setProperty('display','grid','important');
    layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'64px minmax(0,1fr) minmax(300px,340px)','important');
