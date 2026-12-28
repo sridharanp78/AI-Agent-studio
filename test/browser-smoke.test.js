@@ -112,6 +112,26 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
+  // Keep the Workflow Library browser audit deterministic: exercise the real
+  // fetch/render path, but do not make CI depend on GitHub's public availability.
+  let workflowIndexRequests = 0;
+  await page.route("https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/index.json", route => {
+    workflowIndexRequests++;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          title: "Technology",
+          templates: [
+            { openSource: true, name: "browser-qa-agent-flow", title: "Browser QA Agent Flow", description: "A deterministic browser-test workflow.", tags: ["agent", "qa"], models: ["Test Model"], nodeCount: 4, linkCount: 3, date: "2026-12-01" },
+            { openSource: true, name: "browser-qa-data-flow", title: "Browser QA Data Flow", description: "A data-processing workflow for browser coverage.", tags: ["data"], models: ["Test Model"], nodeCount: 3, linkCount: 2, date: "2026-12-02" }
+          ]
+        }
+      ])
+    });
+  });
+
   await page.goto(base, { waitUntil: "domcontentloaded" });
   assert.equal(await page.locator('script[src*="agent-store-n8n-editor-integration"]').count(), 0, "the retired external workflow editor must not override the native Studio workflow editor");
   await page.locator("#view").waitFor({ state: "visible" });
