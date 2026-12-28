@@ -1085,10 +1085,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
-  // Exercise the remaining common desktop breakpoints. Every audited page
-  // must keep the shell at the viewport top, retain the sidebar, align the
-  // heading with the header, and avoid horizontal document overflow.
-  for (const width of [1024, 1440, 1800, 1840, 1880, 1920]) {
+  // Exercise tablet and desktop breakpoints. Every audited page must keep
+  // the shell at the viewport top, retain the sidebar, align the heading
+  // with the header, and avoid horizontal document overflow.
+  for (const width of [768, 834, 1024, 1440, 1800, 1840, 1880, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const pageName of auditedPages) {
       await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
@@ -1119,6 +1119,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(layout.documentWidth <= width + 2, `${pageName} has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(layout.heading && layout.heading.top < 220, `${pageName} heading is too far below the header at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.topbarContent.left - layout.heading.left) <= 2 && Math.abs(layout.topbarContent.right - layout.heading.right) <= 2, `${pageName} header/content edges diverge at ${width}px: ${JSON.stringify(layout)}`);
+      if (width === 768) {
+        await page.screenshot({ path: path.join(screenshotDir, `${pageName}-tablet-768.png`), fullPage: true, animations: "disabled" });
+      }
     }
   }
 
