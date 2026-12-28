@@ -930,15 +930,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       const visiblePreviewNodes = await page.locator("#oracleFusionStage [data-oracle-preview]").evaluateAll(previews =>
         previews.map(preview => {
           const viewport = preview.getBoundingClientRect();
-          const visibleNode = [...preview.querySelectorAll(".store-mini-node")].some(node => {
+          const nodes = [...preview.querySelectorAll(".store-mini-node")];
+          const allNodesFit = nodes.length > 0 && nodes.every(node => {
             const rect = node.getBoundingClientRect();
-            return rect.right > viewport.left && rect.left < viewport.right && rect.bottom > viewport.top && rect.top < viewport.bottom;
+            return rect.left >= viewport.left - 1 && rect.right <= viewport.right + 1 && rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
           });
-          return { workflow: preview.dataset.oraclePreview, visibleNode };
+          return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, allNodesFit, scale: Number(preview.querySelector(".blueprint-graph-mini")?.dataset.previewScale || 0) };
         })
       );
-      assert.ok(visiblePreviewNodes.every(item => item.visibleNode),
-        "each Oracle workflow card should show at least one node in the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
+      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.scale > 0),
+        "each Oracle workflow card should show its complete compact graph within the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
