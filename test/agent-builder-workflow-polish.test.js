@@ -574,7 +574,7 @@ test("Agent Builder keeps the canvas and inspector usable on narrow screens", ()
   assert.match(app, /window.addEventListener\('resize',applyResponsiveSidebar/);
   assert.match(app, /grid-template-rows',mobile\?'minmax\(390px,1fr\) minmax\(220px,auto\)':tablet\?'minmax\(480px,1fr\) minmax\(220px,auto\)'/);
   assert.match(app, /max-height',mobile\?'42vh':tablet\?'46vh':'100%'/);
-  assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'64px minmax\(0,1fr\) minmax\(300px,340px\)'/);
+  assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'58px minmax\(0,1fr\) 300px'/);
   assert.match(sharedCss, /@media\(max-width:980px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
   assert.match(app, /body\.agent-builder-reference-mode \.app\{display:flex!important/);
   assert.match(app, /body\.agent-builder-reference-mode \.sidebar\{display:flex!important/);
