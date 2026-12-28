@@ -20,6 +20,7 @@ test("stale rate-limit entries are periodically pruned", () => {
   assert.match(source, /now - timestamps\[timestamps\.length - 1\] >= 60_000/);
 });
 
+// Validate the unchanged production default and the explicit browser-test override.
 test("rate-limit threshold defaults to 60 and supports a bounded explicit test override", () => {
   assert.match(source, /filter\(t => now - t < 60_000\)/);
   assert.match(source, /Number\(process\.env\.APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE \|\| 60\)/);
