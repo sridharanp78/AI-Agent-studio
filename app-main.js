@@ -1050,14 +1050,14 @@ if(page==='workflows'){
    const mobile=window.matchMedia('(max-width:700px)').matches;
    const narrow=window.matchMedia('(max-width:380px)').matches;
    const tablet=window.matchMedia('(max-width:980px)').matches;
-   const railWidth=mobile?'76px':tablet?'64px':'64px';
+   const railWidth=mobile?'76px':tablet?'64px':'58px';
    layout.style.setProperty('display','grid','important');
-   layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'64px minmax(0,1fr) minmax(300px,340px)','important');
+   layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'58px minmax(0,1fr) 300px','important');
    layout.style.setProperty('grid-template-rows',mobile?'minmax(390px,1fr) minmax(220px,auto)':tablet?'minmax(480px,1fr) minmax(220px,auto)':'minmax(0,1fr)','important');
    layout.style.setProperty('height',tablet?'auto':'calc(100dvh - 118px)','important');
    layout.style.setProperty('min-height',tablet?'0':'620px','important');
    layout.style.setProperty('min-width','0','important');
-   layout.style.setProperty('gap',mobile?'7px':tablet?'10px':'12px','important');
+   layout.style.setProperty('gap',mobile?'7px':tablet?'10px':'8px','important');
    stage.style.setProperty('grid-column','2','important');
    stage.style.setProperty('grid-row','1','important');
    stage.style.setProperty('min-width','0','important');
