@@ -39,7 +39,7 @@ test("workflow canvas and node library use the light Studio palette", () => {
   assert.match(styles, /\.canvas\{[^}]*background-color:#fbfcff!important/s);
   assert.match(styles, /\.canvas \.node\{[^}]*background:#fff!important/s);
   assert.match(styles, /\.n8n-node-library\{[^}]*background:#f8faff/s);
-  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:2!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:2!important;grid-row:2!important/);
+  assert.match(styles, /Final responsive Agent Builder geometry[\s\S]*?@media \(max-width: 980px\)[\s\S]*?workflow-builder-fullscreen > \.workflow-builder-stage \{[\s\S]*?grid-column: 2 !important; grid-row: 1 !important;[\s\S]*?workflow-builder-fullscreen > #nodeConfigPanel \{[\s\S]*?grid-column: 2 !important; grid-row: 2 !important;/);
 });
 
 test("Agent Builder keeps graph editing and workflow controls available", () => {
@@ -445,7 +445,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
   assert.ok(app.includes('left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft'));
-  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
+  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) 300px!important/);
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
 });
