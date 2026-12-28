@@ -1424,7 +1424,7 @@ if(aiOutputType&&!n.querySelector('.node-ai-output-port')){
 const aiInputDefs=/ai agent/.test(aiType)?[['ai_languageModel','Model'],['ai_memory','Memory'],['ai_tool','Tool'],['ai_outputParser','Parser']]:/basic llm chain/.test(aiType)?[['ai_languageModel','Model']]:/vector store/.test(aiType)?[['ai_embedding','Embedding']]:/retriever/.test(aiType)?[['ai_vectorStore','Vector Store']]:/document loader|document/.test(aiType)?[['ai_textSplitter','Text Splitter']]:[];
 if(aiInputDefs.length&&!n.querySelector('.node-ai-input-port')){
  aiInputDefs.forEach(([type,label],index)=>{
-  const port=document.createElement('button');port.type='button';port.className='node-ai-input-port';port.dataset.connectionType=type;port.textContent=label;port.title='AI '+label+' input';port.setAttribute('aria-label',port.title);port.style.left=(24+index*37)+'px';
+  const port=document.createElement('button');port.type='button';port.className='node-ai-input-port';port.dataset.connectionType=type;port.textContent=label;port.title='AI '+label+' input';port.setAttribute('aria-label',port.title);port.style.left=(10+index*52)+'px';
   port.onclick=e=>{e.preventDefault();e.stopPropagation();if(!connectStart){toast('Select a matching AI output first');return}chooseWorkflowNode(n,type,index)};
   n.appendChild(port)
  })
