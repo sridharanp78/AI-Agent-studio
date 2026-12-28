@@ -895,6 +895,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if(pageName==="workflow-library") assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("agent-builder-reference-mode")),false,"Workflow Library must not inherit Agent Builder fullscreen mode");
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      await page.waitForFunction(() => {
+        const previews = [...document.querySelectorAll("#oracleFusionStage [data-oracle-preview]")];
+        return previews.length > 0 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelector("svg"));
+      }, null, { timeout: 5000 });
+      assert.equal(await page.locator("#oracleFusionStage .blueprint-graph-empty").count(), 0,
+        "Oracle Fusion workflow cards should show their actual node-and-edge previews instead of lazy-load placeholders");
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
