@@ -431,6 +431,18 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     }
     assert.ok(settings.panelWidth > 0 && settings.panelScrollWidth <= settings.panelClientWidth + 2,
       nodeType + " settings must fit the inspector without horizontal overflow: " + JSON.stringify(settings));
+    if (nodeType === "Sort") {
+      await page.locator('#appNodeVisualFields [data-key="field"]').fill("priority");
+      await page.locator("#saveNodeConfig").click();
+      await page.waitForFunction(() => {
+        const node = document.querySelector("#canvas .node:last-child");
+        try { return JSON.parse(node?.dataset.appParameters || "{}").field === "priority"; }
+        catch { return false; }
+      });
+      const savedStatus = await page.locator("#nodeConfigSaveStatus").innerText();
+      assert.match(savedStatus, /^Saved in this browser|^Kept in this session/,
+        "saving a visual parameter should report its persistence status");
+    }
     await page.locator("#deleteWorkflowNode").click();
     await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, beforeAdd);
     await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
