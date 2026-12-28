@@ -435,7 +435,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       await page.locator('#appNodeVisualFields [data-key="field"]').fill("priority");
       await page.locator("#saveNodeConfig").click();
       await page.waitForFunction(() => {
-        const node = document.querySelector("#canvas .node:last-child");
+        const nodes = document.querySelectorAll("#canvas .node");
+        const node = nodes[nodes.length - 1];
         try { return JSON.parse(node?.dataset.appParameters || "{}").field === "priority"; }
         catch { return false; }
       });
