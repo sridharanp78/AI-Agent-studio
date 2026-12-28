@@ -1487,3 +1487,36 @@ body.daylight-catalog .agent-builder-reference-header{display:none!important}
     max-width: 100% !important; overflow: auto !important;
   }
 }
+
+
+/* Compact, fully framed Oracle/Store graph thumbnails. */
+.blueprint-graph-mini .store-mini-node {
+  min-height: 56px !important;
+  padding: 5px 6px !important;
+  gap: 2px !important;
+  border-radius: 7px !important;
+}
+.blueprint-graph-mini .store-mini-node-icon {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 10px !important;
+  border-radius: 5px !important;
+}
+.blueprint-graph-mini .store-mini-node b {
+  max-width: 100% !important;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.blueprint-graph-mini .store-mini-node small {
+  font-size: 7px !important;
+  line-height: 1.2 !important;
+}
+.blueprint-graph-mini .store-mini-node.trigger { border-top-color: #765be8 !important; }
+.blueprint-graph-mini .store-mini-node.logic { border-top-color: #8a79bd !important; }
+.blueprint-graph-mini .store-mini-node.ai { border-top-color: #765be8 !important; }
+.blueprint-graph-mini .store-mini-node.app { border-top-color: #4c91b8 !important; }
+.blueprint-graph-mini .store-mini-node.data { border-top-color: #4f9a78 !important; }
+.blueprint-graph-mini .store-mini-node.transform { border-top-color: #d94c58 !important; }
