@@ -21,8 +21,8 @@ test("stale rate-limit entries are periodically pruned", () => {
 });
 
 test("rate-limit threshold defaults to 60 and supports a bounded explicit test override", () => {
-  assert.match(source, /filter\\(t => now - t < 60_000\\)/);
-  assert.match(source, /Number\\(process\\.env\\.APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE \\|\\| 60\\)/);
+  assert.match(source, /filter\(t => now - t < 60_000\)/);
+  assert.match(source, /Number\(process\.env\.APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE \|\| 60\)/);
   assert.match(source, /configuredRateLimit <= 1_000/);
-  assert.match(source, /return bucket\\.length > RATE_LIMIT_MAX_REQUESTS_PER_MINUTE;/);
+  assert.match(source, /return bucket\.length > RATE_LIMIT_MAX_REQUESTS_PER_MINUTE;/);
 });
