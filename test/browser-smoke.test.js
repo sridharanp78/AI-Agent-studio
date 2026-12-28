@@ -185,10 +185,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
   assert.ok(Math.abs(builderGeometry.main.x-(builderGeometry.sidebar.x+builderGeometry.sidebar.width))<=2, "Agent Builder must preserve the original side-by-side workspace sidebar: "+JSON.stringify(builderGeometry));
   assert.ok(builderGeometry.view.x>=builderGeometry.sidebar.x+builderGeometry.sidebar.width-2, "Agent Builder content must not render underneath the workspace sidebar: "+JSON.stringify(builderGeometry));
+  const initialSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
   await page.locator("#sidebarToggle").click();
-  const compactSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
-  assert.ok(compactSidebarWidth>=70&&compactSidebarWidth<=80, "Agent Builder sidebar must retain its compact collapse mode: "+compactSidebarWidth);
+  const toggledSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  if(initialSidebarWidth<=80){
+    assert.ok(toggledSidebarWidth>=200, "Agent Builder sidebar toggle must expand the compact navigation: "+JSON.stringify({initialSidebarWidth,toggledSidebarWidth}));
+  }else{
+    assert.ok(toggledSidebarWidth>=70&&toggledSidebarWidth<=80, "Agent Builder sidebar toggle must retain its compact collapse mode: "+JSON.stringify({initialSidebarWidth,toggledSidebarWidth}));
+  }
   await page.locator("#sidebarToggle").click();
+  const restoredSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  assert.ok(Math.abs(restoredSidebarWidth-initialSidebarWidth)<=2, "Agent Builder sidebar toggle must restore its original width");
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "2", "canvas must occupy the wide middle grid column after the node-category rail");
   assert.equal(builderGeometry.inspectorColumn, "3", "inspector must occupy the compact right grid column");
