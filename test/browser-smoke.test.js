@@ -401,12 +401,18 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       const app = document.getElementById("appNodeSettings");
       const operation = document.getElementById("appNodeOperation");
       const parameters = document.getElementById("appNodeParameters");
+      const visualFields = document.getElementById("appNodeVisualFields");
+      const save = document.getElementById("saveNodeConfig");
       const panelRect = panel?.getBoundingClientRect();
       return {
         panelVisible: !!panel && getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0,
         appSettingsVisible: !!app && !app.classList.contains("hidden"),
         operationEnabled: !!operation && !operation.disabled,
+        operationOptionCount: operation?.options.length || 0,
         parametersEnabled: !!parameters && !parameters.disabled,
+        visualFieldCount: visualFields?.querySelectorAll("input, textarea, select").length || 0,
+        visualFieldFallback: visualFields?.textContent.trim() || "",
+        saveEnabled: !!save && !save.disabled,
         panelWidth: Math.round(panelRect?.width || 0),
         panelScrollWidth: panel?.scrollWidth || 0,
         panelClientWidth: panel?.clientWidth || 0
@@ -415,7 +421,14 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.equal(settings.panelVisible, true, nodeType + " should open the node configuration inspector");
     assert.equal(settings.appSettingsVisible, true, nodeType + " should expose its operation and parameter settings");
     assert.equal(settings.operationEnabled, true, nodeType + " operation selector should be editable");
+    assert.ok(settings.operationOptionCount > 0, nodeType + " should expose selectable operations");
     assert.equal(settings.parametersEnabled, true, nodeType + " parameter editor should be editable");
+    assert.equal(settings.saveEnabled, true, nodeType + " should allow saving node settings");
+    if (nodeType === "Merge") {
+      assert.match(settings.visualFieldFallback, /advanced JSON editor/i, "Merge should explain when its operation has no visual fields");
+    } else {
+      assert.ok(settings.visualFieldCount > 0, nodeType + " should render editable visual parameter fields");
+    }
     assert.ok(settings.panelWidth > 0 && settings.panelScrollWidth <= settings.panelClientWidth + 2,
       nodeType + " settings must fit the inspector without horizontal overflow: " + JSON.stringify(settings));
     await page.locator("#deleteWorkflowNode").click();
