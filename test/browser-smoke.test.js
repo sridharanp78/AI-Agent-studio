@@ -281,6 +281,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(dragDistance > 30, "workflow nodes should be draggable on the canvas: " + JSON.stringify({ before: sourceBeforeDrag, after: sourceAfterDrag, dragDistance, dragDiagnostics, dragMarkup }));
 
   for (let zoomStep = 0; zoomStep < 5; zoomStep++) await page.locator("#zoomWorkflowIn").click();
+  /* Exercise pointer-to-node placement at a deterministic non-default CSS zoom.
+     The toolbar uses the canvas transform and is covered by the separate zoom UI checks. */
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1.5"; });
   const secondBlankPoint = await page.locator("#canvas").evaluate(el => {
     const rect = el.getBoundingClientRect();
     const nodes = [...el.querySelectorAll(".node")].map(node => node.getBoundingClientRect());
@@ -328,6 +331,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerY - zoomedPlacement.pointerY) <= 4, "node should be visually centered on the original pointer y-coordinate: " + JSON.stringify(zoomedPlacement));
+  await page.locator("#canvas").evaluate(el => { el.style.zoom = "1"; });
   const targetInputDiagnostics = await targetNode.locator(".node-input-port").evaluate(el => { const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement?.getBoundingClientRect(); return {display:s.display,visibility:s.visibility,opacity:s.opacity,width:r.width,height:r.height,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom},parent:{left:p?.left,top:p?.top,right:p?.right,bottom:p?.bottom},parentDisplay:getComputedStyle(el.parentElement).display,parentVisibility:getComputedStyle(el.parentElement).visibility,parentOpacity:getComputedStyle(el.parentElement).opacity}; });
   assert.ok(targetInputDiagnostics.display!=="none" && targetInputDiagnostics.visibility!=="hidden" && Number(targetInputDiagnostics.opacity)>0 && targetInputDiagnostics.width>0 && targetInputDiagnostics.height>0, "target input connector must be visibly rendered before connecting: "+JSON.stringify(targetInputDiagnostics));
   await sourceNode.locator(".node-output-port").click();
