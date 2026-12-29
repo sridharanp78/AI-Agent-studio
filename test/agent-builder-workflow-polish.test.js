@@ -37,7 +37,7 @@ test("Agent Builder fits the complete workflow inside the visible canvas viewpor
   assert.match(app, /const stage=canvas\.closest\('\.workflow-builder-stage'\)\|\|canvas\.parentElement/);
   assert.match(app, /const viewportW=Math\.max\(180,stage\?\.clientWidth\|\|canvas\.clientWidth\)/);
   assert.match(app, /canvasZoom=Math\.max\(25,Math\.min\(100,Math\.floor\(scale\*100\)\)\)/);
-  assert.match(app, /canvas\.style\.height=Math\.max\(540,Math\.ceil\(availableH\/zoom\)\)/);
+  assert.ok(app.includes("canvas.style.setProperty('height',fittedCanvasHeight+'px','important')"));
   assert.match(app, /document\.getElementById\('fitWorkflowCanvas'\)\?\.click\(\)/);
   assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
 });
