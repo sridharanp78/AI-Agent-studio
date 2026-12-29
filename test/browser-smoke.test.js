@@ -1326,6 +1326,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(dimensions.pageHeadVisible, `${pageName} mobile page heading is hidden: ${JSON.stringify(dimensions)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarLeft - dimensions.alignment.headLeft) <= 2, `${pageName} mobile topbar left edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarRight - dimensions.alignment.headRight) <= 2, `${pageName} mobile topbar right edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
+    if(pageName==="integrations"){
+      const toolbar=await page.evaluate(()=>{
+        const search=document.getElementById("integrationSearch"),tabs=document.getElementById("integrationTabs");
+        const searchRect=search?.getBoundingClientRect(),tabsRect=tabs?.getBoundingClientRect();
+        return {searchHeight:Math.round(searchRect?.height||0),searchWidth:Math.round(searchRect?.width||0),tabsWidth:Math.round(tabsRect?.width||0),gap:Math.round((tabsRect?.top||0)-(searchRect?.bottom||0))};
+      });
+      assert.ok(toolbar.searchHeight>=36&&toolbar.searchHeight<=48,"mobile Integrations search field must remain compact: "+JSON.stringify(toolbar));
+      assert.ok(toolbar.searchWidth>=300&&toolbar.tabsWidth>=300,"mobile Integrations search and category tabs must use the available width: "+JSON.stringify(toolbar));
+      assert.ok(toolbar.gap>=0&&toolbar.gap<=28,"mobile Integrations category tabs must sit directly below the search field without a blank block: "+JSON.stringify(toolbar));
+    }
     if(pageName==="settings"){
       const nav=await page.evaluate(()=>{
         const root=document.querySelector(".settings-nav"),tabs=[...document.querySelectorAll(".settings-nav a")];
