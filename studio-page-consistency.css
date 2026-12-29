@@ -201,6 +201,21 @@ body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!impo
 .store-agent-icon,.agent-flow-logo,.agent-detail-step-num,.resource-icon{
   background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
 }
+/* Keep the Oracle-style Store previews on the same violet system as the live canvas. */
+body.daylight-catalog .blueprint-graph .store-mini-node.trigger,
+body.daylight-catalog .blueprint-graph .template-flow-node.trigger,
+body.daylight-catalog .blueprint-graph .store-mini-node.logic,
+body.daylight-catalog .blueprint-graph .template-flow-node.logic,
+body.daylight-catalog .blueprint-graph .store-mini-node.transform,
+body.daylight-catalog .blueprint-graph .template-flow-node.transform{
+  border-left-color:#927fe5!important;
+}
+body.daylight-catalog .blueprint-graph .store-mini-node.trigger .store-mini-node-icon,
+body.daylight-catalog .blueprint-graph .template-flow-node.trigger .template-flow-node-icon,
+body.daylight-catalog .blueprint-graph .store-mini-node.logic .store-mini-node-icon,
+body.daylight-catalog .blueprint-graph .template-flow-node.logic .template-flow-node-icon{
+  background:#f0edff!important;color:#674fce!important;
+}
 .template-flow-node-kind,.agent-detail-step small{color:#718097!important}
 .template-flow-node:hover .template-flow-node-icon,.template-flow-node.is-active .template-flow-node-icon{
   border-color:#a99dec!important;box-shadow:0 0 0 3px #765be81c!important;
