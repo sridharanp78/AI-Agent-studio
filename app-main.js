@@ -181,7 +181,12 @@ function blueprintGraphMarkup(nodes,links,mode){
  const hasOracleLayout=!mini&&validOracleCount>=Math.max(1,Math.ceil(list.length*.7));
  const pos=ids.map((id,i)=>({x:0,y:0}));
  let width=0,height=0;
- if(hasOracleLayout){
+ if(mini){
+  const columns=2,rows=Math.ceil(list.length/columns),gapX=12,gapY=10;
+  list.forEach((n,i)=>{pos[i]={x:margin+(i%columns)*(nodeW+gapX),y:margin+Math.floor(i/columns)*(nodeH+gapY)}});
+  width=margin*2+columns*nodeW+(columns-1)*gapX;
+  height=margin*2+rows*nodeH+Math.max(0,rows-1)*gapY;
+ }else if(hasOracleLayout){
   const valid=oraclePoints.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   const minX=Math.min(...valid.map(p=>p.x)),maxX=Math.max(...valid.map(p=>p.x));
   const minY=Math.min(...valid.map(p=>p.y)),maxY=Math.max(...valid.map(p=>p.y));
@@ -253,7 +258,15 @@ function hydrateOracleWorkflowPreviews(){
   if(!item)return;
   el.dataset.loaded='1';
   const graph=item.workflow?.data||{nodes:[],links:[]};
-  el.innerHTML=blueprintGraphMarkup(graph.nodes,graph.links,'mini');
+  const sourceNodes=Array.isArray(graph.nodes)?graph.nodes:[];
+  const normalizedNodes=sourceNodes.map((node,index)=>({...node,id:String(node.id??node.nodeId??index)}));
+  const selectedIndexes=normalizedNodes.length>8?[0,1,2,3,4,5,6,normalizedNodes.length-1]:normalizedNodes.map((_,index)=>index);
+  const miniNodes=selectedIndexes.map(index=>normalizedNodes[index]).filter(Boolean);
+  const miniIds=new Set(miniNodes.map(node=>String(node.id)));
+  const sourceLinks=Array.isArray(graph.links)?graph.links:[];
+  const miniLinks=sourceLinks.filter(edge=>miniIds.has(String(edge.from??edge.source??edge.sourceNode??''))&&miniIds.has(String(edge.to??edge.target??edge.targetNode??'')));
+  el.dataset.previewSourceNodeCount=String(sourceNodes.length);
+  el.innerHTML=blueprintGraphMarkup(miniNodes,miniLinks,'mini');
   const miniGraph=el.querySelector('.blueprint-graph-mini');
   if(miniGraph){
    const graphWidth=Math.max(parseFloat(miniGraph.style.width)||0,miniGraph.scrollWidth,miniGraph.getBoundingClientRect().width);
