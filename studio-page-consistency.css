@@ -909,3 +909,13 @@ body.daylight-catalog #integrationGrid .integration-card .meta{
     overscroll-behavior: contain !important;
   }
 }
+
+/* Final rail-width contract: keep the 76px category lane on tablet and mobile. */
+@media(max-width:980px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:76px minmax(0,1fr)!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:76px!important;min-width:76px!important;max-width:76px!important;
+  }
+}
