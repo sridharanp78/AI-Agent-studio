@@ -81,6 +81,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       OPENAI_API_KEY: "browser-test-key",
       OPENAI_BASE_URL: providerBase,
       MCP_ALLOWED_HOSTS: "localhost",
+      APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE: "1000",
       HTTP_REQUEST_ALLOWED_HOSTS: ""
     },
     stdio: ["ignore", "ignore", "pipe"]
