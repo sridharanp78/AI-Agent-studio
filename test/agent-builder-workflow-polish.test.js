@@ -33,6 +33,14 @@ test("workflow node categories use the light violet and blue palette without ora
   assert.match(html, /data-family="logic"\]\{border-top:3px solid #765be8/);
   assert.doesNotMatch(html, /data-family="(?:trigger|logic|integration|transform)"\][^}]*#(?:df7048|d9a044|d77b52|c98765|c28a2e)/i);
 });
+test("Agent Builder fits the complete workflow inside the visible canvas viewport on every workflow load", () => {
+  assert.match(app, /const stage=canvas\.closest\('\.workflow-builder-stage'\)\|\|canvas\.parentElement/);
+  assert.match(app, /const viewportW=Math\.max\(180,stage\?\.clientWidth\|\|canvas\.clientWidth\)/);
+  assert.match(app, /canvasZoom=Math\.max\(25,Math\.min\(100,Math\.floor\(scale\*100\)\)\)/);
+  assert.match(app, /canvas\.style\.height=Math\.max\(540,Math\.ceil\(availableH\/zoom\)\)/);
+  assert.match(app, /document\.getElementById\('fitWorkflowCanvas'\)\?\.click\(\)/);
+  assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
+});
 test("workflow nodes keep icons, titles and descriptions in separate readable rows", () => {
   assert.match(styles, /\.node>\.node-type\{[\s\S]*?display:flex!important/);
   assert.match(styles, /\.node>\.node-type \.node-visual\{[\s\S]*?position:static!important/);
