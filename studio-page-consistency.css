@@ -637,6 +637,7 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
 @media(max-width:850px){
   body.daylight-catalog .billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body.daylight-catalog .integration-toolbar{align-items:stretch!important;flex-direction:column!important}
+  body.daylight-catalog .integration-toolbar>.search{flex:0 0 40px!important;width:100%!important;min-width:0!important;height:40px!important;box-sizing:border-box!important}
   body.daylight-catalog .integration-toolbar .tabs{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
 }
 @media(max-width:700px){
@@ -732,10 +733,9 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   }
 }
 
-/* Screenshot-led Agent Builder corrections: give the canvas usable width at
-   the supplied 1120px preview size, keep the original controls in one dock,
-   and force the legacy inspector heading into the light theme. */
-@media(max-width:1200px){
+/* Tablet-only Agent Builder stacking. Desktop widths keep the inspector
+   in the dedicated right-hand grid column. */
+@media(max-width:980px){
   #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
     grid-template-columns:58px minmax(0,1fr)!important;
     grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
