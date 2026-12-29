@@ -208,7 +208,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const style = getComputedStyle(node);
     return { width: style.width, minHeight: style.minHeight, radius: style.borderRadius, background: style.backgroundColor, color: style.color };
   });
-  assert.equal(nodeCardStyle.width, "228px", "every workflow node should use the unified compact card width: " + JSON.stringify(nodeCardStyle));
+  assert.ok(Math.abs(parseFloat(nodeCardStyle.width) - 228) < 1.5, "every workflow node should use the unified compact card width (allowing sub-pixel canvas zoom): " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.minHeight, "104px", "workflow nodes should share a consistent minimum card height: " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.radius, "11px", "workflow nodes should share the same rounded card geometry");
   const nodeSurface = nodeCardStyle.background.match(/[0-9]+/g)?.map(Number) || [];
