@@ -23,6 +23,24 @@ test("static preview keeps API fallback but does not inject a page-wide yellow b
   assert.doesNotMatch(preview, /STATIC FRONTEND PREVIEW/);
   assert.doesNotMatch(preview, /document\.body\.prepend\(notice\)/);
 });
+test("workflow node categories use the light violet and blue palette without orange or gold accents", () => {
+  const visual = app.slice(app.indexOf("function workflowNodeVisual(type)"), app.indexOf("\nfunction ", app.indexOf("function workflowNodeVisual(type)") + 10));
+  assert.match(visual, /family:'trigger'[^}]*color:'#438da8'/);
+  assert.match(visual, /family:'logic'[^}]*color:'#765be8'/);
+  assert.match(visual, /family:'transform'[^}]*color:'#5b82b8'/);
+  assert.doesNotMatch(visual, /#(?:df7048|c28a2e|bd704e)/i);
+  assert.match(html, /data-family="trigger"\]\{border-left:4px solid #438da8/);
+  assert.match(html, /data-family="logic"\]\{border-top:3px solid #765be8/);
+  assert.doesNotMatch(html, /data-family="(?:trigger|logic|integration|transform)"\][^}]*#(?:df7048|d9a044|d77b52|c98765|c28a2e)/i);
+});
+test("Agent Builder fits the complete workflow inside the visible canvas viewport on every workflow load", () => {
+  assert.match(app, /const stage=canvas\.closest\('\.workflow-builder-stage'\)\|\|canvas\.parentElement/);
+  assert.match(app, /const viewportW=Math\.max\(180,stage\?\.clientWidth\|\|canvas\.clientWidth\)/);
+  assert.match(app, /canvasZoom=Math\.max\(25,Math\.min\(100,Math\.floor\(scale\*100\)\)\)/);
+  assert.ok(app.includes("canvas.style.setProperty('height',fittedCanvasHeight+'px','important')"));
+  assert.match(app, /document\.getElementById\('fitWorkflowCanvas'\)\?\.click\(\)/);
+  assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
+});
 test("workflow nodes keep icons, titles and descriptions in separate readable rows", () => {
   assert.match(styles, /\.node>\.node-type\{[\s\S]*?display:flex!important/);
   assert.match(styles, /\.node>\.node-type \.node-visual\{[\s\S]*?position:static!important/);
@@ -39,7 +57,7 @@ test("workflow canvas and node library use the light Studio palette", () => {
   assert.match(styles, /\.canvas\{[^}]*background-color:#fbfcff!important/s);
   assert.match(styles, /\.canvas \.node\{[^}]*background:#fff!important/s);
   assert.match(styles, /\.n8n-node-library\{[^}]*background:#f8faff/s);
-  assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
+  assert.match(styles, /Final responsive Agent Builder geometry[\s\S]*?@media \(max-width: 980px\)[\s\S]*?workflow-builder-fullscreen > \.workflow-builder-stage \{[\s\S]*?grid-column: 2 !important; grid-row: 1 !important;[\s\S]*?workflow-builder-fullscreen > #nodeConfigPanel \{[\s\S]*?grid-column: 2 !important; grid-row: 2 !important;/);
 });
 
 test("Agent Builder keeps graph editing and workflow controls available", () => {
@@ -102,12 +120,14 @@ test("Agent Builder default workspace keeps the canvas dominant and node library
 });
 
 
-test("Agent Builder fits the starter graph to the visible canvas once without overriding later user zoom", () => {
-  assert.match(app, /ai-studio-agent-builder-default-fitted/);
-  assert.match(app, /activeWorkflowId\)==='wf-starter-agent-builder'&&localStorage\.getItem\('ai-studio-agent-builder-default-fitted'\)!=='1'/);
-  assert.match(app, /fitWorkflowCanvas'\)\?\.click\(\)/);
+test("Agent Builder fits all workflow graphs to the visible canvas viewport on load", () => {
+  assert.ok(app.includes("const stage=canvas.closest('.workflow-builder-stage')||canvas.parentElement"));
+  assert.ok(app.includes("const viewportW=Math.max(180,stage?.clientWidth||canvas.clientWidth)"));
+  assert.ok(app.includes("canvasZoom=Math.max(25,Math.min(100,Math.floor(scale*100)))"));
+  assert.ok(app.includes("canvas.style.setProperty('height',fittedCanvasHeight+'px','important')"));
+  assert.ok(app.includes("document.getElementById('fitWorkflowCanvas')?.click()"));
+  assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
 });
-
 
 test("node configuration panel clearly distinguishes unsaved edits from saved settings", () => {
   assert.match(app, /id="nodeConfigSaveStatus" class="panel-sub" role="status" aria-live="polite">Select a node to edit its settings/);
@@ -398,9 +418,9 @@ test("existing workflow node images do not skip the node shape classification", 
 
 
 test("production entrypoint refreshes both Agent Builder assets after the latest node and light-theme fixes", () => {
-  assert.ok(html.includes('workflow-editor-polish.css?v=f1309ca'));
-  assert.ok(html.includes('studio-page-consistency.css?v=wide-gutter-20261223-1'));
-  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
+  assert.ok(html.includes('workflow-editor-polish.css?v=agent-inspector-grid-20261229'));
+  assert.ok(html.includes('studio-page-consistency.css?v=agent-builder-inspector-20261229'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-11'));
   assert.match(html, /studio-global-daylight-final-166/);
   assert.match(html, /color-scheme:light!important/);
   for (const selector of [".sidebar", ".topbar", ".playground-main", ".chat-stage", ".command-palette", ".workflow-node-context-menu", "#canvas .node", ".node-config-intro", ".store-agent-card"]) {
@@ -427,14 +447,14 @@ test("final workflow canvas cleanup overrides dark connector ports and centers a
   assert.match(html, /studio-final-daylight-and-grid-167/);
   assert.match(html, /node-input-port[^}]*background:#fff!important/);
   assert.match(app, /baseX=Math\.max\(32,\(canvas\.clientWidth-graphWidth\)\/2\)/);
-  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-4'));
+  assert.ok(html.includes('app-main.js?v=193-agent-builder-responsive-11'));
   assert.match(html, /workflow-fullscreen-grid-track-override/);
-  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
-  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > \.workflow-builder-stage\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(html, /#view\.content:has\(#canvas\) > \.panel:has\(#canvas\) > \.workflow-builder-layout\.workflow-builder-fullscreen > #nodeConfigPanel\{[\s\S]*?grid-column:3!important;grid-row:1!important/);
 });
 
-test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the two visible tracks", () => {
-  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+test("fullscreen builder resets inherited three-column placement so canvas and inspector occupy the right-hand desktop tracks", () => {
+  assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>\.workflow-builder-stage\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
   assert.match(styles, /#view:has\(#canvas\) \.workflow-builder-fullscreen>#nodeConfigPanel\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
   assert.match(styles, /@media\(max-width:980px\)[\s\S]*?workflow-builder-fullscreen>\.workflow-builder-stage\{grid-column:1!important;grid-row:1!important\}[\s\S]*?workflow-builder-fullscreen>#nodeConfigPanel\{grid-column:1!important;grid-row:2!important/);
 });
@@ -445,7 +465,7 @@ test("Agent Builder uses a full-screen canvas with right-click node search and a
   assert.match(app, /workflowCanvasContext\.addEventListener\('contextmenu'/);
   assert.match(app, /workflowContextNodeSearch/);
   assert.ok(app.includes('left=(canvasPointerX-canvasPointerRect.left)/canvasPointerZoom+canvasPointerScrollLeft'));
-  assert.match(styles, /grid-template-columns:minmax\(0,1fr\) minmax\(300px,340px\)!important/);
+  assert.match(styles, /grid-template-columns:\s*58px\s+minmax\(0,\s*1fr\)\s+300px\s*!important/);
   assert.match(styles, /height:calc\(100vh - 178px\)!important/);
   assert.match(styles, /#workflowNodeContextMenu\.workflow-node-context-menu/);
 });
@@ -569,11 +589,13 @@ test("Agent Builder browser exposes canonical categories and every original node
 test("Agent Builder keeps the canvas and inspector usable on narrow screens", () => {
   assert.match(app, /matchMedia\('\(max-width:700px\)'\)/);
   assert.match(app, /matchMedia\('\(max-width:380px\)'\)/);
-  assert.match(app, /matchMedia\('\(max-width:1200px\)'\)/);
+  assert.match(app, /matchMedia\('\(max-width:980px\)'\)/);
+  assert.match(app, /window.innerWidth>700&&window.innerWidth<=1200/);
+  assert.match(app, /window.addEventListener\('resize',applyResponsiveSidebar/);
   assert.match(app, /grid-template-rows',mobile\?'minmax\(390px,1fr\) minmax\(220px,auto\)':tablet\?'minmax\(480px,1fr\) minmax\(220px,auto\)'/);
   assert.match(app, /max-height',mobile\?'42vh':tablet\?'46vh':'100%'/);
-  assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'64px minmax\(0,1fr\) minmax\(300px,340px\)'/);
-  assert.match(sharedCss, /@media\(max-width:1200px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
+  assert.match(app, /grid-template-columns',tablet\?railWidth\+' minmax\(0,1fr\)':'58px minmax\(0,1fr\) 300px'/);
+  assert.match(sharedCss, /@media\(max-width:980px\)[\s\S]*workflow-builder-layout\.workflow-builder-fullscreen/);
   assert.match(app, /body\.agent-builder-reference-mode \.app\{display:flex!important/);
   assert.match(app, /body\.agent-builder-reference-mode \.sidebar\{display:flex!important/);
   assert.match(styles, /#workflowNodeBrowser\{left:90px!important;right:8px!important/);
@@ -645,6 +667,6 @@ test("mobile Agent Builder reserves a dedicated 76px grid column for the categor
 
 
 test("mobile Agent Builder runtime grid reserves the full 76px category rail", () => {
-  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'64px'/);
+  assert.match(app, /const railWidth=mobile\?'76px':tablet\?'64px':'58px'/);
   assert.doesNotMatch(app, /mobile\?'48px'/);
 });
