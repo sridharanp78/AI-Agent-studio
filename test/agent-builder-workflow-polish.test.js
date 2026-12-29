@@ -124,6 +124,7 @@ test("Agent Builder fits all workflow graphs to the visible canvas viewport on l
   assert.ok(app.includes("const stage=canvas.closest('.workflow-builder-stage')||canvas.parentElement"));
   assert.ok(app.includes("const viewportW=Math.max(180,stage?.clientWidth||canvas.clientWidth)"));
   assert.ok(app.includes("canvasZoom=Math.max(25,Math.min(100,Math.floor(scale*100)))"));
+  assert.ok(app.includes("canvas.style.setProperty('height',fittedCanvasHeight+'px','important')"));
   assert.ok(app.includes("document.getElementById('fitWorkflowCanvas')?.click()"));
   assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
 });
