@@ -33,6 +33,14 @@ test("workflow node categories use the light violet and blue palette without ora
   assert.match(html, /data-family="logic"\]\{border-top:3px solid #765be8/);
   assert.doesNotMatch(html, /data-family="(?:trigger|logic|integration|transform)"\][^}]*#(?:df7048|d9a044|d77b52|c98765|c28a2e)/i);
 });
+test("Oracle Store workflow previews remove legacy orange, gold and brown category accents", () => {
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.trigger[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.logic[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.transform[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /store-mini-node\.trigger \.store-mini-node-icon[\s\S]*?background:#f0edff!important;color:#674fce!important/);
+  assert.match(sharedCss, /store-mini-node\.logic \.store-mini-node-icon[\s\S]*?background:#f0edff!important;color:#674fce!important/);
+});
+
 test("Agent Builder fits the complete workflow inside the visible canvas viewport on every workflow load", () => {
   assert.match(app, /const stage=canvas\.closest\('\.workflow-builder-stage'\)\|\|canvas\.parentElement/);
   assert.match(app, /const viewportW=Math\.max\(180,stage\?\.clientWidth\|\|canvas\.clientWidth\)/);
