@@ -1260,6 +1260,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         const columns = await page.locator("#workflowLibraryGrid").evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
         assert.equal(columns, 1, `Workflow Library should use one readable column at ${width}px tablet width; got ${columns}`);
       }
+      if (pageName === "workflows" && width <= 980) {
+        const railWidth = await page.locator(".agent-builder-tool-rail").evaluate(rail => Math.round(rail.getBoundingClientRect().width));
+        assert.equal(railWidth, 76, `Agent Builder category rail should remain 76px wide at tablet/mobile widths; got ${railWidth} at ${width}px`);
+      }
       assert.ok(layout.heading && layout.heading.top < 220, `${pageName} heading is too far below the header at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.topbarContent.left - layout.heading.left) <= 2 && Math.abs(layout.topbarContent.right - layout.heading.right) <= 2, `${pageName} header/content edges diverge at ${width}px: ${JSON.stringify(layout)}`);
       if (width === 768) {
