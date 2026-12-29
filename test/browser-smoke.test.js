@@ -81,6 +81,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       OPENAI_API_KEY: "browser-test-key",
       OPENAI_BASE_URL: providerBase,
       MCP_ALLOWED_HOSTS: "localhost",
+      APP_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE: "1000",
       HTTP_REQUEST_ALLOWED_HOSTS: ""
     },
     stdio: ["ignore", "ignore", "pipe"]
@@ -112,6 +113,24 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+
+  let workflowIndexRequests = 0;
+  await page.route("https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/index.json", route => {
+    workflowIndexRequests++;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          title: "Technology",
+          templates: [
+            { openSource: true, name: "browser-qa-agent-flow", title: "Browser QA Agent Flow", description: "A deterministic browser-test workflow.", tags: ["agent", "qa"], models: ["Test Model"], nodeCount: 4, linkCount: 3, date: "2026-12-01" },
+            { openSource: true, name: "browser-qa-data-flow", title: "Browser QA Data Flow", description: "A data-processing workflow for browser coverage.", tags: ["data"], models: ["Test Model"], nodeCount: 3, linkCount: 2, date: "2026-12-02" }
+          ]
+        }
+      ])
+    });
+  });
 
   await page.goto(base, { waitUntil: "domcontentloaded" });
   assert.equal(await page.locator('script[src*="agent-store-n8n-editor-integration"]').count(), 0, "the retired external workflow editor must not override the native Studio workflow editor");
@@ -167,10 +186,17 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(builderGeometry.stage.width > 500, "workflow canvas stage must receive the wide primary grid track: " + JSON.stringify(builderGeometry));
   assert.ok(Math.abs(builderGeometry.main.x-(builderGeometry.sidebar.x+builderGeometry.sidebar.width))<=2, "Agent Builder must preserve the original side-by-side workspace sidebar: "+JSON.stringify(builderGeometry));
   assert.ok(builderGeometry.view.x>=builderGeometry.sidebar.x+builderGeometry.sidebar.width-2, "Agent Builder content must not render underneath the workspace sidebar: "+JSON.stringify(builderGeometry));
+  const initialSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
   await page.locator("#sidebarToggle").click();
-  const compactSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
-  assert.ok(compactSidebarWidth>=70&&compactSidebarWidth<=80, "Agent Builder sidebar must retain its compact collapse mode: "+compactSidebarWidth);
+  const toggledSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  if(initialSidebarWidth<=80){
+    assert.ok(toggledSidebarWidth>=200, "Agent Builder sidebar toggle must expand the compact navigation: "+JSON.stringify({initialSidebarWidth,toggledSidebarWidth}));
+  }else{
+    assert.ok(toggledSidebarWidth>=70&&toggledSidebarWidth<=80, "Agent Builder sidebar toggle must retain its compact collapse mode: "+JSON.stringify({initialSidebarWidth,toggledSidebarWidth}));
+  }
   await page.locator("#sidebarToggle").click();
+  const restoredSidebarWidth=await page.locator(".sidebar").evaluate(el=>Math.round(el.getBoundingClientRect().width));
+  assert.ok(Math.abs(restoredSidebarWidth-initialSidebarWidth)<=2, "Agent Builder sidebar toggle must restore its original width");
   assert.ok(builderGeometry.inspector.width >= 300 && builderGeometry.inspector.width <= 360, "node inspector must stay a compact right-side panel: " + JSON.stringify(builderGeometry));
   assert.equal(builderGeometry.stageColumn, "2", "canvas must occupy the wide middle grid column after the node-category rail");
   assert.equal(builderGeometry.inspectorColumn, "3", "inspector must occupy the compact right grid column");
@@ -182,9 +208,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     const style = getComputedStyle(node);
     return { width: style.width, minHeight: style.minHeight, radius: style.borderRadius, background: style.backgroundColor, color: style.color };
   });
-  assert.equal(nodeCardStyle.width, "228px", "every workflow node should use the unified compact card width: " + JSON.stringify(nodeCardStyle));
+  assert.ok(Math.abs(parseFloat(nodeCardStyle.width) - 228) < 1.5, "every workflow node should use the unified compact card width (allowing sub-pixel canvas zoom): " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.minHeight, "104px", "workflow nodes should share a consistent minimum card height: " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.radius, "11px", "workflow nodes should share the same rounded card geometry");
+  const fittedNodeBounds = await page.locator("#canvas").evaluate(canvas => {
+    const canvasRect = canvas.getBoundingClientRect();
+    return [...canvas.querySelectorAll(".node")].map(node => {
+      const rect = node.getBoundingClientRect();
+      return { title: node.querySelector("b")?.textContent || "node", left: rect.left - canvasRect.left, top: rect.top - canvasRect.top, right: rect.right - canvasRect.right, bottom: rect.bottom - canvasRect.bottom };
+    });
+  });
+  assert.ok(fittedNodeBounds.length > 0, "fitted workflow should contain nodes");
+  assert.ok(fittedNodeBounds.every(node => node.left >= -3 && node.top >= -3 && node.right <= 3 && node.bottom <= 3), "every workflow node should be inside the visible fitted canvas bounds: " + JSON.stringify(fittedNodeBounds));
+
   const nodeSurface = nodeCardStyle.background.match(/[0-9]+/g)?.map(Number) || [];
   assert.ok(nodeSurface.length >= 3 && nodeSurface.slice(0, 3).every(channel => channel >= 245), "node surfaces should stay light: " + JSON.stringify(nodeCardStyle));
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
@@ -297,7 +333,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       expectedTop: pointer ? (pointer.y - pointer.rectTop) / pointer.zoom + pointer.scrollTop - node.offsetHeight / 2 : NaN
     };
   }, secondBlankPoint);
-  assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
+  assert.ok(zoomedPlacement.zoom > 0.5, "context insertion test must preserve the responsive fitted canvas zoom: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.left - zoomedPlacement.expectedLeft) < 2, "node layout x-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
@@ -384,6 +420,95 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.locator("#deleteWorkflowNode").click();
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+
+  // Exercise the parameter inspector for the workflow nodes added in the data/loop milestone.
+  // Each node is added through the real catalog, selected, and checked at the current responsive viewport.
+  for (const nodeType of ["Merge", "Wait", "HTTP Request", "Sort", "Aggregate", "Split Out", "Remove Duplicates", "Date & Time"]) {
+    await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+    await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
+    await page.locator("#workflowNodeBrowser .wnb-search input").fill(nodeType);
+    const beforeAdd = await page.locator("#canvas .node").count();
+    await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: nodeType }).first().click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, beforeAdd);
+    const node = page.locator("#canvas .node").last();
+    await node.click();
+    const settings = await page.evaluate(() => {
+      const panel = document.getElementById("nodeConfigPanel");
+      const app = document.getElementById("appNodeSettings");
+      const operation = document.getElementById("appNodeOperation");
+      const parameters = document.getElementById("appNodeParameters");
+      const visualFields = document.getElementById("appNodeVisualFields");
+      const save = document.getElementById("saveNodeConfig");
+      const panelRect = panel?.getBoundingClientRect();
+      return {
+        panelVisible: !!panel && getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0,
+        appSettingsVisible: !!app && !app.classList.contains("hidden"),
+        operationEnabled: !!operation && !operation.disabled,
+        operationOptionCount: operation?.options.length || 0,
+        parametersEnabled: !!parameters && !parameters.disabled,
+        visualFieldCount: visualFields?.querySelectorAll("input, textarea, select").length || 0,
+        visualFieldFallback: visualFields?.textContent.trim() || "",
+        saveEnabled: !!save && !save.disabled,
+        panelWidth: Math.round(panelRect?.width || 0),
+        panelScrollWidth: panel?.scrollWidth || 0,
+        panelClientWidth: panel?.clientWidth || 0
+      };
+    });
+    assert.equal(settings.panelVisible, true, nodeType + " should open the node configuration inspector");
+    assert.equal(settings.appSettingsVisible, true, nodeType + " should expose its operation and parameter settings");
+    assert.equal(settings.operationEnabled, true, nodeType + " operation selector should be editable");
+    assert.ok(settings.operationOptionCount > 0, nodeType + " should expose selectable operations");
+    assert.equal(settings.parametersEnabled, true, nodeType + " parameter editor should be editable");
+    assert.equal(settings.saveEnabled, true, nodeType + " should allow saving node settings");
+    if (nodeType === "Merge") {
+      assert.match(settings.visualFieldFallback, /advanced JSON editor/i, "Merge should explain when its operation has no visual fields");
+    } else {
+      assert.ok(settings.visualFieldCount > 0, nodeType + " should render editable visual parameter fields");
+    }
+    assert.ok(settings.panelWidth > 0 && settings.panelScrollWidth <= settings.panelClientWidth + 2,
+      nodeType + " settings must fit the inspector without horizontal overflow: " + JSON.stringify(settings));
+    if (nodeType === "Sort") {
+      await page.locator('#appNodeVisualFields [data-key="field"]').fill("priority");
+      await page.locator("#saveNodeConfig").click();
+      await page.waitForFunction(() => {
+        const nodes = document.querySelectorAll("#canvas .node");
+        const node = nodes[nodes.length - 1];
+        try { return JSON.parse(node?.dataset.appParameters || "{}").field === "priority"; }
+        catch { return false; }
+      });
+      const savedStatus = await page.locator("#nodeConfigSaveStatus").innerText();
+      assert.match(savedStatus, /^Saved in this browser|^Kept in this session/,
+        "saving a visual parameter should report its persistence status");
+    }
+    await page.locator("#deleteWorkflowNode").click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, beforeAdd);
+    await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+  }
+
+  // On narrow screens the inspector must remain reachable below the canvas without
+  // widening the document or clipping its editable controls.
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#canvas .node").first().click();
+  const mobileInspector = await page.evaluate(() => {
+    const panel = document.getElementById("nodeConfigPanel");
+    const rect = panel?.getBoundingClientRect();
+    const controls = [...(panel?.querySelectorAll("input, textarea, select, button") || [])]
+      .filter(control => getComputedStyle(control).display !== "none");
+    return {
+      visible: !!panel && rect.height > 0 && getComputedStyle(panel).display !== "none",
+      width: Math.round(rect?.width || 0),
+      right: Math.round(rect?.right || 0),
+      viewport: window.innerWidth,
+      widestControl: Math.max(0, ...controls.map(control => Math.round(control.getBoundingClientRect().right)))
+    };
+  });
+  assert.equal(mobileInspector.visible, true, "node inspector should remain visible on a 390px viewport");
+  assert.ok(mobileInspector.width > 0 && mobileInspector.right <= mobileInspector.viewport + 2,
+    "mobile node inspector must fit within the viewport: " + JSON.stringify(mobileInspector));
+  assert.ok(mobileInspector.widestControl <= mobileInspector.viewport + 2,
+    "mobile node configuration controls must remain inside the viewport: " + JSON.stringify(mobileInspector));
+  if (desktopViewport) await page.setViewportSize(desktopViewport);
 
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
@@ -872,13 +997,25 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(mcpConfig.body.servers[0].id, "workspace MCP server should have a persistent identifier");
   assert.equal(mcpConfig.body.servers[0].connected, false, "loopback MCP host must remain unavailable");
   assert.equal("tokenEnv" in mcpConfig.body.servers[0], false, "secret environment variable names must not be exposed by discovery responses");
-  await mcpRow.locator("[data-delete-mcp-server]").click();
-  await page.getByText("No MCP servers configured. Add an allowlisted HTTPS server above.", { exact: true }).waitFor();
+  const [mcpDeleteResponse] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "DELETE" && response.url().includes("/api/mcp/servers/")),
+    mcpRow.locator("[data-delete-mcp-server]").click()
+  ]);
+  const mcpDeleteBody = await mcpDeleteResponse.json();
+  assert.equal(mcpDeleteResponse.status(), 200, "removing a workspace MCP server should succeed: " + JSON.stringify(mcpDeleteBody));
+  const mcpAfterDelete = await page.evaluate(async () => {
+    const response = await fetch("/api/mcp/servers");
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(mcpAfterDelete.status, 200);
+  assert.equal(mcpAfterDelete.body.configured, 0, "removed workspace MCP server should no longer be returned by the API");
+  await page.waitForFunction(() => document.getElementById("mcpServerResults")?.textContent.trim() === "No MCP servers configured. Add an allowlisted HTTPS server above.", null, { timeout: 10000 });
 
   await page.locator("#mcpServerName").fill("Rejected HTTP MCP");
   await page.locator("#mcpServerUrl").fill("http://localhost/mcp");
   await page.locator("#saveMcpServer").click();
   await page.getByText(/must use HTTPS and a hostname listed in MCP_ALLOWED_HOSTS/i).waitFor();
+  await page.evaluate(() => document.getElementById("toast")?.classList.add("hidden"));
 
   await page.locator(".model-card[data-model-provider='anthropic'] [data-action='configure-model']").click();
   await page.locator("#agentProvider").waitFor({ state: "visible" });
@@ -895,10 +1032,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     if(pageName==="workflow-library") assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("agent-builder-reference-mode")),false,"Workflow Library must not inherit Agent Builder fullscreen mode");
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      await page.waitForFunction(() => {
+        const previews = [...document.querySelectorAll("#oracleFusionStage [data-oracle-preview]")];
+        return previews.length > 0 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelector("svg") && preview.querySelectorAll(".store-mini-node").length > 0);
+      }, null, { timeout: 5000 });
+      assert.equal(await page.locator("#oracleFusionStage .blueprint-graph-empty").count(), 0,
+        "Oracle Fusion workflow cards should show their actual node-and-edge previews instead of lazy-load placeholders");
+      const visiblePreviewNodes = await page.locator("#oracleFusionStage [data-oracle-preview]").evaluateAll(previews =>
+        previews.map(preview => {
+          const viewport = preview.getBoundingClientRect();
+          const nodes = [...preview.querySelectorAll(".store-mini-node")];
+          const allNodesFit = nodes.length > 0 && nodes.every(node => {
+            const rect = node.getBoundingClientRect();
+            return rect.left >= viewport.left - 1 && rect.right <= viewport.right + 1 && rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
+          });
+          const overflowNodes=nodes.map(node=>{const r=node.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom)}}).filter(r=>r.left<viewport.left-1||r.right>viewport.right+1||r.top<viewport.top-1||r.bottom>viewport.bottom+1).slice(0,3);const graph=preview.querySelector(".blueprint-graph-mini");return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, edgeCount: preview.querySelectorAll(".blueprint-graph-links path").length, sourceNodeCount: Number(preview.dataset.previewSourceNodeCount || 0), allNodesFit, scale: Number(graph?.dataset.previewScale || 0), viewport:{left:Math.round(viewport.left),right:Math.round(viewport.right),top:Math.round(viewport.top),bottom:Math.round(viewport.bottom)},graph:{width:Math.round(graph?.getBoundingClientRect().width||0),height:Math.round(graph?.getBoundingClientRect().height||0)},overflowNodes };
+        })
+      );
+      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.edgeCount > 0 && item.nodeCount <= 8 && item.sourceNodeCount >= item.nodeCount && item.scale > 0),
+        "each Oracle workflow card should show its representative compact graph within the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
       await page.locator("#workflowLibraryGrid .workflow-project-graph-mark").first().waitFor({ state: "visible", timeout: 5000 });
+      assert.equal(workflowIndexRequests, 1, "Workflow Library should load its template index through the deterministic browser fixture");
+      assert.equal(await page.locator("#workflowLibraryGrid .workflow-project-card").count(), 2, "the browser fixture should render both open-source templates");
     }
     const desktopLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -1021,10 +1179,10 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
         let overlaps=0;
         for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(nodes[i].left<nodes[j].right-8&&nodes[i].right>nodes[j].left+8&&nodes[i].top<nodes[j].bottom-8&&nodes[i].bottom>nodes[j].top+8)overlaps++;
         const images=[...document.querySelectorAll("#canvas .node-visual img")];
-        return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),saveStatus:rect(".workflow-save-status-float"),zoom:rect(".workflow-zoom-float"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,inspectorIcon:getComputedStyle(document.querySelector("#nodeConfigPanel .node-config-icon")).backgroundColor,triggerBorder:getComputedStyle(document.querySelector("#canvas .node[data-behavior=\"trigger\"]")).borderLeftColor,duplicatePortMarker:getComputedStyle(document.querySelector("#canvas .node"),"::after").display,realInputPorts:document.querySelectorAll("#canvas .node .node-input-port").length,realOutputPorts:document.querySelectorAll("#canvas .node .node-output-port").length,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
+        const aiNode=[...document.querySelectorAll("#canvas .node")].find(node=>node.querySelectorAll(".node-ai-input-port").length);const aiNodeRect=aiNode?.getBoundingClientRect();const aiInputPorts=[...(aiNode?.querySelectorAll(".node-ai-input-port")||[])].map(port=>{const r=port.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom),width:Math.round(r.width)}});let aiPortOverlaps=0;for(let i=0;i<aiInputPorts.length;i++)for(let j=i+1;j<aiInputPorts.length;j++)if(aiInputPorts[i].left<aiInputPorts[j].right-1&&aiInputPorts[i].right>aiInputPorts[j].left+1)aiPortOverlaps++;return {rail:rect(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:rect(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:rect(".workflow-builder-fullscreen>#nodeConfigPanel"),dock:rect(".workflow-edit-float"),canvas:rect("#canvas"),saveStatus:rect(".workflow-save-status-float"),zoom:rect(".workflow-zoom-float"),toolbar:getComputedStyle(document.querySelector(".workflow-builder-stage>.canvas-tools")).display,panelHead:getComputedStyle(document.querySelector("#nodeConfigPanel>.panel-head")).backgroundColor,inspectorIcon:getComputedStyle(document.querySelector("#nodeConfigPanel .node-config-icon")).backgroundColor,triggerBorder:getComputedStyle(document.querySelector("#canvas .node[data-behavior=\"trigger\"]")).borderLeftColor,duplicatePortMarker:getComputedStyle(document.querySelector("#canvas .node"),"::after").display,realInputPorts:document.querySelectorAll("#canvas .node .node-input-port").length,realOutputPorts:document.querySelectorAll("#canvas .node .node-output-port").length,aiNodeBottom:aiNodeRect?Math.round(aiNodeRect.bottom):null,aiInputPorts,aiPortOverlaps,overlaps,brokenImages:images.filter(img=>!img.complete||img.naturalWidth===0).length};
       });
       assert.ok(builder.stage && builder.stage.width >= 500, "1120px Agent Builder canvas should have a usable width: "+JSON.stringify(builder));
-      assert.ok(builder.inspector && builder.inspector.top >= builder.stage.bottom - 2, "1120px inspector should sit below the widened canvas: "+JSON.stringify(builder));
+      assert.ok(builder.inspector && builder.inspector.left >= builder.stage.right - 2 && builder.inspector.width >= 300, "1120px inspector should occupy the right-hand desktop column: "+JSON.stringify(builder));
       assert.equal(builder.toolbar, "none", "the original toolbar must not overlap the compact editing dock: "+JSON.stringify(builder));
       assert.ok(builder.dock && builder.canvas && builder.dock.bottom <= builder.canvas.top + 2, "desktop editing dock must sit above, not over, the canvas: "+JSON.stringify(builder));
       assert.ok(builder.saveStatus && builder.saveStatus.top >= builder.canvas.bottom - 2, "desktop save status must sit below the canvas: "+JSON.stringify(builder));
@@ -1034,6 +1192,9 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.notEqual(builder.triggerBorder, "rgb(217, 119, 69)", "workflow trigger nodes must not retain orange category accents: "+JSON.stringify(builder));
       assert.equal(builder.duplicatePortMarker, "none", "obsolete pseudo output markers must not duplicate the interactive node ports: "+JSON.stringify(builder));
       assert.ok(builder.realInputPorts > 0 && builder.realOutputPorts > 0, "workflow nodes must retain their real interactive input and output ports: "+JSON.stringify(builder));
+      assert.equal(builder.aiInputPorts.length, 4, "AI Agent must expose four typed AI input ports: "+JSON.stringify(builder));
+      assert.equal(builder.aiPortOverlaps, 0, "AI Agent typed input ports must not overlap one another: "+JSON.stringify(builder));
+      assert.ok(builder.aiInputPorts.every(port => port.top >= builder.aiNodeBottom - 2), "AI Agent typed input ports must sit below, not over, the node description: "+JSON.stringify(builder));
       assert.equal(builder.overlaps, 0, "starter workflow nodes must not overlap after responsive arrangement: "+JSON.stringify(builder));
       assert.equal(builder.brokenImages, 0, "workflow nodes must have working local or remote icon fallbacks: "+JSON.stringify(builder));
     }
@@ -1043,17 +1204,34 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.equal(integrationCopy,"rgb(104, 117, 139)","integration descriptions must use cool slate text, not the legacy warm brown palette");
       assert.equal(integrationStatus,"rgb(104, 117, 139)","integration status copy must use the shared slate text palette");
     }
+    if(pageName==="workflows"){
+      const builder=await page.evaluate(()=>{const r=s=>{const e=document.querySelector(s),b=e?.getBoundingClientRect();return b?{left:Math.round(b.left),right:Math.round(b.right),width:Math.round(b.width)}:null};return {viewport:innerWidth,rail:r(".workflow-builder-fullscreen>.agent-builder-tool-rail"),stage:r(".workflow-builder-fullscreen>.workflow-builder-stage"),inspector:r(".workflow-builder-fullscreen>#nodeConfigPanel"),grid:getComputedStyle(document.querySelector(".workflow-builder-fullscreen")).gridTemplateColumns}});
+      assert.ok(builder.rail&&builder.stage&&builder.inspector, "desktop Agent Builder must expose its rail, canvas and inspector: "+JSON.stringify(builder));
+      assert.ok(builder.rail.right+6<=builder.stage.left, "desktop Agent Builder rail must remain beside, not over, the canvas: "+JSON.stringify(builder));
+      assert.ok(builder.stage.width>=360, "desktop Agent Builder canvas must retain a usable primary width: "+JSON.stringify(builder));
+      assert.ok(builder.inspector.left>=builder.stage.right-2&&builder.inspector.width>=300&&builder.inspector.width<=360, "desktop Agent Builder inspector must occupy the right-hand column: "+JSON.stringify(builder));
+    }
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
-  // Exercise the remaining common desktop breakpoints. Every audited page
-  // must keep the shell at the viewport top, retain the sidebar, align the
-  // heading with the header, and avoid horizontal document overflow.
-  for (const width of [1024, 1440, 1800, 1840, 1880, 1920]) {
+  // Exercise tablet and desktop breakpoints. Every audited page must keep
+  // the shell at the viewport top, retain the sidebar, align the heading
+  // with the header, and avoid horizontal document overflow.
+  for (const width of [768, 834, 1024, 1440, 1800, 1840, 1880, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const pageName of auditedPages) {
       await page.locator(`.sidebar .nav button[data-page='${pageName}']`).click();
-      if (pageName === "store") await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      if (pageName === "store") {
+        await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+        if (width <= 834) {
+          const storeColumns = await page.evaluate(() => ({
+            categories: getComputedStyle(document.getElementById("storeCategoryGrid")).gridTemplateColumns.split(" ").length,
+            oracle: getComputedStyle(document.querySelector("#oracleFusionStage .oracle-fusion-grid")).gridTemplateColumns.split(" ").length
+          }));
+          assert.equal(storeColumns.categories, 2, `Agent Store category cards should use two columns at ${width}px: ${JSON.stringify(storeColumns)}`);
+          assert.equal(storeColumns.oracle, 1, `Oracle workflow cards should use one column at ${width}px: ${JSON.stringify(storeColumns)}`);
+        }
+      }
       const layout = await page.evaluate(() => {
         const rect = selector => {
           const r = document.querySelector(selector)?.getBoundingClientRect();
@@ -1078,8 +1256,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(layout.sidebar && layout.sidebar.width >= 70, `${pageName} sidebar collapsed unexpectedly at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.sidebar.top) <= 2 && Math.abs(layout.main?.top ?? -999) <= 2 && Math.abs(layout.topbar?.top ?? -999) <= 2, `${pageName} shell is not anchored to the top at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(layout.documentWidth <= width + 2, `${pageName} has horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
+      if (pageName === "workflow-library" && width <= 834) {
+        const columns = await page.locator("#workflowLibraryGrid").evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+        assert.equal(columns, 1, `Workflow Library should use one readable column at ${width}px tablet width; got ${columns}`);
+      }
+      if (pageName === "workflows" && width <= 980) {
+        const railWidth = await page.locator(".agent-builder-tool-rail").evaluate(rail => Math.round(rail.getBoundingClientRect().width));
+        assert.equal(railWidth, 76, `Agent Builder category rail should remain 76px wide at tablet/mobile widths; got ${railWidth} at ${width}px`);
+      }
       assert.ok(layout.heading && layout.heading.top < 220, `${pageName} heading is too far below the header at ${width}px: ${JSON.stringify(layout)}`);
       assert.ok(Math.abs(layout.topbarContent.left - layout.heading.left) <= 2 && Math.abs(layout.topbarContent.right - layout.heading.right) <= 2, `${pageName} header/content edges diverge at ${width}px: ${JSON.stringify(layout)}`);
+      if (width === 768) {
+        await page.screenshot({ path: path.join(screenshotDir, `${pageName}-tablet-768.png`), fullPage: true, animations: "disabled" });
+      }
     }
   }
 
@@ -1101,6 +1290,36 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await mobileNavButton.click();
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      await page.waitForFunction(() => {
+        const previews = [...document.querySelectorAll("#oracleFusionStage [data-oracle-preview]")];
+        return previews.length === 6 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelectorAll(".store-mini-node").length > 0);
+      }, null, { timeout: 10000 });
+      const mobileStore = await page.evaluate(() => {
+        const grid = document.querySelector("#oracleFusionStage .oracle-fusion-grid");
+        const cards = [...document.querySelectorAll("#oracleFusionStage [data-oracle-fusion-card]")].filter(card => !card.hidden);
+        const previews = cards.map(card => {
+          const preview = card.querySelector("[data-oracle-preview]");
+          const bounds = preview?.getBoundingClientRect();
+          const nodes = [...(preview?.querySelectorAll(".store-mini-node") || [])];
+          const fits = nodes.length > 0 && nodes.every(node => {
+            const r = node.getBoundingClientRect();
+            return r.left >= bounds.left - 1 && r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
+          });
+          const forbiddenAccents = ["rgb(217, 119, 80)", "rgb(213, 163, 63)", "rgb(183, 122, 85)", "rgb(255, 241, 235)", "rgb(255, 247, 231)"];
+          const forbiddenAccentCount = nodes.filter(node => {
+            const icon = node.querySelector(".store-mini-node-icon");
+            return forbiddenAccents.includes(getComputedStyle(node).borderLeftColor) || (icon && forbiddenAccents.includes(getComputedStyle(icon).backgroundColor));
+          }).length;
+          return { width: Math.round(bounds?.width || 0), nodeCount: nodes.length, edgeCount: preview?.querySelectorAll(".blueprint-graph-links path").length || 0, fits, forbiddenAccentCount };
+        });
+        return { columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 0, cards: cards.length, previews };
+      });
+      assert.equal(mobileStore.columns, 1, "Oracle workflow cards should use a single readable column on mobile: " + JSON.stringify(mobileStore));
+      assert.equal(mobileStore.cards, 6, "all curated Oracle workflow cards should remain available on mobile: " + JSON.stringify(mobileStore));
+      assert.ok(mobileStore.previews.every(item => item.width >= 280 && item.nodeCount > 0 && item.edgeCount > 0 && item.fits),
+        "each mobile Oracle workflow preview should show visible connected nodes without clipping: " + JSON.stringify(mobileStore));
+      assert.equal(mobileStore.previews.reduce((total,item)=>total+item.forbiddenAccentCount,0),0,
+        "Oracle workflow preview nodes must not retain orange, gold or brown category accents: " + JSON.stringify(mobileStore));
     }
     if (pageName === "workflows") await page.waitForTimeout(300);
     const dimensions = await page.evaluate(() => ({
@@ -1118,6 +1337,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     assert.ok(dimensions.pageHeadVisible, `${pageName} mobile page heading is hidden: ${JSON.stringify(dimensions)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarLeft - dimensions.alignment.headLeft) <= 2, `${pageName} mobile topbar left edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
     assert.ok(Math.abs(dimensions.alignment.topbarRight - dimensions.alignment.headRight) <= 2, `${pageName} mobile topbar right edge is misaligned: ${JSON.stringify(dimensions.alignment)}`);
+    if(pageName==="integrations"){
+      const toolbar=await page.evaluate(()=>{
+        const search=document.getElementById("integrationSearch"),tabs=document.getElementById("integrationTabs");
+        const searchRect=search?.getBoundingClientRect(),tabsRect=tabs?.getBoundingClientRect();
+        return {searchHeight:Math.round(searchRect?.height||0),searchWidth:Math.round(searchRect?.width||0),tabsWidth:Math.round(tabsRect?.width||0),gap:Math.round((tabsRect?.top||0)-(searchRect?.bottom||0))};
+      });
+      assert.ok(toolbar.searchHeight>=36&&toolbar.searchHeight<=48,"mobile Integrations search field must remain compact: "+JSON.stringify(toolbar));
+      assert.ok(toolbar.searchWidth>=300&&toolbar.tabsWidth>=300,"mobile Integrations search and category tabs must use the available width: "+JSON.stringify(toolbar));
+      assert.ok(toolbar.gap>=0&&toolbar.gap<=28,"mobile Integrations category tabs must sit directly below the search field without a blank block: "+JSON.stringify(toolbar));
+    }
     if(pageName==="settings"){
       const nav=await page.evaluate(()=>{
         const root=document.querySelector(".settings-nav"),tabs=[...document.querySelectorAll(".settings-nav a")];

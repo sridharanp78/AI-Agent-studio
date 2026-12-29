@@ -201,6 +201,21 @@ body.agent-builder-reference-mode #view>.page-head .btn{display:inline-flex!impo
 .store-agent-icon,.agent-flow-logo,.agent-detail-step-num,.resource-icon{
   background:#f0edff!important;color:#6651cb!important;border-color:#ded8ff!important;
 }
+/* Keep the Oracle-style Store previews on the same violet system as the live canvas. */
+body.daylight-catalog .blueprint-graph .store-mini-node.trigger,
+body.daylight-catalog .blueprint-graph .template-flow-node.trigger,
+body.daylight-catalog .blueprint-graph .store-mini-node.logic,
+body.daylight-catalog .blueprint-graph .template-flow-node.logic,
+body.daylight-catalog .blueprint-graph .store-mini-node.transform,
+body.daylight-catalog .blueprint-graph .template-flow-node.transform{
+  border-left-color:#927fe5!important;
+}
+body.daylight-catalog .blueprint-graph .store-mini-node.trigger .store-mini-node-icon,
+body.daylight-catalog .blueprint-graph .template-flow-node.trigger .template-flow-node-icon,
+body.daylight-catalog .blueprint-graph .store-mini-node.logic .store-mini-node-icon,
+body.daylight-catalog .blueprint-graph .template-flow-node.logic .template-flow-node-icon{
+  background:#f0edff!important;color:#674fce!important;
+}
 .template-flow-node-kind,.agent-detail-step small{color:#718097!important}
 .template-flow-node:hover .template-flow-node-icon,.template-flow-node.is-active .template-flow-node-icon{
   border-color:#a99dec!important;box-shadow:0 0 0 3px #765be81c!important;
@@ -637,6 +652,7 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
 @media(max-width:850px){
   body.daylight-catalog .billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body.daylight-catalog .integration-toolbar{align-items:stretch!important;flex-direction:column!important}
+  body.daylight-catalog .integration-toolbar>.search{flex:0 0 40px!important;width:100%!important;min-width:0!important;height:40px!important;box-sizing:border-box!important}
   body.daylight-catalog .integration-toolbar .tabs{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
 }
 @media(max-width:700px){
@@ -732,10 +748,9 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
   }
 }
 
-/* Screenshot-led Agent Builder corrections: give the canvas usable width at
-   the supplied 1120px preview size, keep the original controls in one dock,
-   and force the legacy inspector heading into the light theme. */
-@media(max-width:1200px){
+/* Tablet-only Agent Builder stacking. Desktop widths keep the inspector
+   in the dedicated right-hand grid column. */
+@media(max-width:980px){
   #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
     grid-template-columns:58px minmax(0,1fr)!important;
     grid-template-rows:minmax(480px,1fr) minmax(220px,auto)!important;
@@ -892,5 +907,15 @@ body.daylight-catalog #integrationGrid .integration-card .meta{
     min-height: 220px !important;
     overflow: auto !important;
     overscroll-behavior: contain !important;
+  }
+}
+
+/* Final rail-width contract: keep the 76px category lane on tablet and mobile. */
+@media(max-width:980px){
+  #view:has(#canvas) .workflow-builder-layout.workflow-builder-fullscreen{
+    grid-template-columns:76px minmax(0,1fr)!important;
+  }
+  #view:has(#canvas) .workflow-builder-fullscreen>.agent-builder-tool-rail{
+    width:76px!important;min-width:76px!important;max-width:76px!important;
   }
 }
