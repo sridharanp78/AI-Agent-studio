@@ -1175,6 +1175,29 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
     await mobileNavButton.click();
     if (pageName === "store") {
       await page.locator("#storeCategoryGrid .store-category-card").first().waitFor({ state: "visible", timeout: 15000 });
+      await page.waitForFunction(() => {
+        const previews = [...document.querySelectorAll("#oracleFusionStage [data-oracle-preview]")];
+        return previews.length === 6 && previews.every(preview => preview.dataset.loaded === "1" && preview.querySelectorAll(".store-mini-node").length > 0);
+      }, null, { timeout: 10000 });
+      const mobileStore = await page.evaluate(() => {
+        const grid = document.querySelector("#oracleFusionStage .oracle-fusion-grid");
+        const cards = [...document.querySelectorAll("#oracleFusionStage [data-oracle-fusion-card]")].filter(card => !card.hidden);
+        const previews = cards.map(card => {
+          const preview = card.querySelector("[data-oracle-preview]");
+          const bounds = preview?.getBoundingClientRect();
+          const nodes = [...(preview?.querySelectorAll(".store-mini-node") || [])];
+          const fits = nodes.length > 0 && nodes.every(node => {
+            const r = node.getBoundingClientRect();
+            return r.left >= bounds.left - 1 && r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
+          });
+          return { width: Math.round(bounds?.width || 0), nodeCount: nodes.length, edgeCount: preview?.querySelectorAll(".blueprint-graph-links path").length || 0, fits };
+        });
+        return { columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 0, cards: cards.length, previews };
+      });
+      assert.equal(mobileStore.columns, 1, "Oracle workflow cards should use a single readable column on mobile: " + JSON.stringify(mobileStore));
+      assert.equal(mobileStore.cards, 6, "all curated Oracle workflow cards should remain available on mobile: " + JSON.stringify(mobileStore));
+      assert.ok(mobileStore.previews.every(item => item.width >= 280 && item.nodeCount > 0 && item.edgeCount > 0 && item.fits),
+        "each mobile Oracle workflow preview should show visible connected nodes without clipping: " + JSON.stringify(mobileStore));
     }
     if (pageName === "workflows") await page.waitForTimeout(300);
     const dimensions = await page.evaluate(() => ({
