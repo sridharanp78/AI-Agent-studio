@@ -637,6 +637,7 @@ body.daylight-catalog .drive-file-name b{overflow-wrap:anywhere!important}
 @media(max-width:850px){
   body.daylight-catalog .billing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body.daylight-catalog .integration-toolbar{align-items:stretch!important;flex-direction:column!important}
+  body.daylight-catalog .integration-toolbar>.search{flex:0 0 40px!important;width:100%!important;min-width:0!important;height:40px!important;box-sizing:border-box!important}
   body.daylight-catalog .integration-toolbar .tabs{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
 }
 @media(max-width:700px){
