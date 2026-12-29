@@ -986,8 +986,19 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(mcpConfig.body.servers[0].id, "workspace MCP server should have a persistent identifier");
   assert.equal(mcpConfig.body.servers[0].connected, false, "loopback MCP host must remain unavailable");
   assert.equal("tokenEnv" in mcpConfig.body.servers[0], false, "secret environment variable names must not be exposed by discovery responses");
-  await mcpRow.locator("[data-delete-mcp-server]").click();
-  await page.getByText("No MCP servers configured. Add an allowlisted HTTPS server above.", { exact: true }).waitFor();
+  const [mcpDeleteResponse] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "DELETE" && response.url().includes("/api/mcp/servers/")),
+    mcpRow.locator("[data-delete-mcp-server]").click()
+  ]);
+  const mcpDeleteBody = await mcpDeleteResponse.json();
+  assert.equal(mcpDeleteResponse.status(), 200, "removing a workspace MCP server should succeed: " + JSON.stringify(mcpDeleteBody));
+  const mcpAfterDelete = await page.evaluate(async () => {
+    const response = await fetch("/api/mcp/servers");
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(mcpAfterDelete.status, 200);
+  assert.equal(mcpAfterDelete.body.configured, 0, "removed workspace MCP server should no longer be returned by the API");
+  await page.waitForFunction(() => document.getElementById("mcpServerResults")?.textContent.trim() === "No MCP servers configured. Add an allowlisted HTTPS server above.", null, { timeout: 10000 });
 
   await page.locator("#mcpServerName").fill("Rejected HTTP MCP");
   await page.locator("#mcpServerUrl").fill("http://localhost/mcp");
