@@ -120,12 +120,13 @@ test("Agent Builder default workspace keeps the canvas dominant and node library
 });
 
 
-test("Agent Builder fits the starter graph to the visible canvas once without overriding later user zoom", () => {
-  assert.match(app, /ai-studio-agent-builder-default-fitted/);
-  assert.match(app, /activeWorkflowId\)==='wf-starter-agent-builder'&&localStorage\.getItem\('ai-studio-agent-builder-default-fitted'\)!=='1'/);
-  assert.match(app, /fitWorkflowCanvas'\)\?\.click\(\)/);
+test("Agent Builder fits all workflow graphs to the visible canvas viewport on load", () => {
+  assert.ok(app.includes("const stage=canvas.closest('.workflow-builder-stage')||canvas.parentElement"));
+  assert.ok(app.includes("const viewportW=Math.max(180,stage?.clientWidth||canvas.clientWidth)"));
+  assert.ok(app.includes("canvasZoom=Math.max(25,Math.min(100,Math.floor(scale*100)))"));
+  assert.ok(app.includes("document.getElementById('fitWorkflowCanvas')?.click()"));
+  assert.doesNotMatch(app, /ai-studio-agent-builder-default-fitted/);
 });
-
 
 test("node configuration panel clearly distinguishes unsaved edits from saved settings", () => {
   assert.match(app, /id="nodeConfigSaveStatus" class="panel-sub" role="status" aria-live="polite">Select a node to edit its settings/);
