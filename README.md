@@ -32,7 +32,7 @@ Install dependencies with `npm install`. Without `DATABASE_URL`, agent/workflow 
 - `PATCH /api/agents/:id` — update an agent.
 - `DELETE /api/agents/:id` — delete an agent.
 - `GET /api/workflows` and `POST /api/workflows` — list/create workflows.
-- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Transform and one-pass Loop nodes are supported. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. They do not make external network calls unless an explicitly configured Slack or MCP action is selected.
+- `POST /api/workflows/run` — execute a workflow graph on the backend. Trigger, Agent, Condition, Switch, Transform, batched Loop Over Items, data-processing nodes, Date & Time, file conversion, and guarded HTTP Request nodes are supported. Agent nodes can use the OpenAI-compatible, Google Gemini, or Anthropic execution path when the corresponding backend credential is configured. Tool Call nodes can execute backend built-ins: `calculator`, `json_lookup`, `text_template`, and `combine`. External requests are disabled unless an explicitly configured Slack/MCP action or the guarded HTTP Request node is selected.
 - `POST /api/chat` — send a message to the configured OpenAI-compatible chat completions endpoint.
 
 Example chat body:
@@ -42,6 +42,26 @@ Example chat body:
 
 ## Provider configuration
 Playground chat (`POST /api/chat`) currently uses an OpenAI-compatible `/chat/completions` endpoint: set `OPENAI_BASE_URL` to the provider's API base URL and `OPENAI_API_KEY` to its secret key. Agent workflow execution also has native provider paths: set `GOOGLE_GEMINI_API_KEY` (or `GEMINI_API_KEY`) for Google Gemini, or `ANTHROPIC_API_KEY` for Anthropic; optional model overrides are `GOOGLE_GEMINI_MODEL` and `ANTHROPIC_MODEL`. These native Gemini/Anthropic paths apply to Agent workflow execution, not the Playground chat route. Keep all secrets in server-side environment variables; never place them in frontend code or commit the real `.env` file.
+
+## Wait node
+
+The Wait node supports `Wait duration` (milliseconds, seconds, or minutes) and `Wait until date` (ISO date/time or a safe `{{payload.path}}` expression). Backend waits are limited to 30 seconds per node; past dates continue immediately. Local preview passes through without sleeping, while **Run with AI backend** performs the configured delay.
+
+## Merge node
+
+The Merge node supports three operations:
+
+- **Append** concatenates items from all active incoming connections in connection order.
+- **Combine** pairs items by position and merges object fields. If the same field appears in multiple inputs, the later input wins. Primitive values are stored under `input1`, `input2`, and so on.
+- **Choose branch** passes through one active incoming connection. Set `inputIndex` in the node's JSON parameters to a zero-based input index (default 0).
+
+Each operation is limited to 5,000 output items. The result is available to downstream nodes as `items` in workflow context.
+
+## Loop Over Items
+
+Loop Over Items runs a connected loop-body subgraph in batches. Connect the Loop output to the first body node, connect the final body node back to the Loop input (the editor marks this second incoming connection as the loop-back; the backend can also infer an unlabelled cycle), and connect the Done output to the node that should run after all batches. The loop-back edge is excluded from normal DAG ordering and is used as the body completion boundary.
+
+Set the node's JSON parameters to `{"batchSize": 1}` (default 1; maximum 500). The workflow input or upstream context must contain an `items` array, a `payload` array, `payload.items`, or `payload.data`. Each batch is processed once by the loop-body subgraph. Transform nodes map every item in a loop batch and can use `{{payload.field}}`, `{{loop.index}}`, and `{{loop.itemIndex}}`. After the final batch, the Done branch receives the processed `items` array and a `loop` summary with `iterations`, `totalItems`, and `batchSize`. Empty arrays skip the body and still activate Done. Every loop-body path must reconnect to the loop-back node, and loop-body nodes must have a single entry. Nested loops and shared body nodes are not supported yet. Use **Run with AI backend** for Loop Over Items: local preview deliberately refuses loop-back cycles rather than presenting a misleading single-pass simulation. The execution limits are 5,000 input items, 1,000 batches, and 60 seconds per Loop Over Items node; increase batchSize to process larger item sets within the batch limit.
 
 ## Workflow execution
 The workflow canvas offers two run modes: a local preview (simulation only) and backend execution. Backend execution sends the current nodes, directed links, and JSON test input to `POST /api/workflows/run`. Graphs are checked for cycles and processed in dependency order. Condition nodes support `contains`, `equals`, `not_equals`, `greater_than`, `less_than`, `exists`, `starts_with`, `ends_with`, `is_empty`, `is_true`, and `is_false`; outgoing Condition links use `branch: "true"` or `branch: "false"`. Agent nodes can select a saved workspace agent and optionally override its model. Run responses include per-step status, duration, inputs, outputs, and a run ID. Execution records use the configured application persistence: PostgreSQL when `DATABASE_URL` is set, otherwise the local JSON database (which is suitable for development, not durable hosted storage).
@@ -98,8 +118,26 @@ The workflow editor's built-in data nodes support bounded, in-memory item proces
 
 These nodes accept an incoming `items` array or an array in `payload`, preserve the workflow context, and cap processing at 5,000 items per node. They do not call external services.
 
+## HTTP Request workflow node
+
+The HTTP Request node performs one outbound HTTPS request when the server is explicitly configured with `HTTP_REQUEST_ALLOWED_HOSTS`, a comma-separated exact-hostname allowlist (for example, `api.example.com,status.example.net`). Host wildcards, IP-literal destinations, HTTP URLs, non-default ports, embedded URL credentials, redirects, and hosts resolving to private, local, reserved, or unsupported addresses are rejected. DNS is resolved before each request and the selected public address is pinned for the TLS connection to reduce DNS-rebinding risk.
+
+Supported methods are GET, POST, PUT, PATCH, DELETE, and HEAD. Configure the URL in the node's URL/resource field, choose the method in its operation selector, and provide optional `query`, `headers`, and `body` JSON parameters. `{{payload.field}}` expressions are resolved safely in the URL, query parameters, headers, and body; exact-value expressions preserve JSON types. The response is available to downstream nodes as `httpRequest.data` in the workflow context. Request bodies are limited to 256 KB; responses are limited to 1 MB; request timeouts are 10 seconds. The adapter does not follow redirects; any 3xx response fails the node. It returns only a small safe subset of response headers. URL query strings are not echoed in execution output. Keep API credentials in secured workflow storage and do not expose execution logs to untrusted users. Local preview never sends the request.
+
+Example parameters:
+
+```json
+{
+  "url": "https://api.example.com/v1/status",
+  "method": "GET",
+  "headers": { "accept": "application/json" }
+}
+```
+
+If the hostname is not explicitly allowlisted, the node fails closed. No production environment variable is added automatically; configure the allowlist only after reviewing the external hosts the workflow is intended to contact.
+
 ## Current scope
-The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. The current built-in workflow tools execute locally on the backend and do not connect to third-party services.
+The dashboard, agent builder, node canvas, and playground are frontend foundations. Playground live chat uses the configured OpenAI-compatible provider; Agent workflow nodes support OpenAI-compatible, Google Gemini, or Anthropic execution when their respective backend credentials are configured. Knowledge uploads support PDF, DOCX, TXT, MD, CSV, JSON, HTML and XML. Documents are chunked and indexed with OpenAI-compatible embeddings when an API key is configured; keyword retrieval is used when embeddings are unavailable. Agent-specific knowledge is retrieved into Playground chat context. Workflow data nodes execute locally; outbound HTTP is available only through the explicitly allowlisted HTTPS HTTP Request adapter, while other integrations remain unavailable unless their dedicated adapters are configured.
 
 ## Workflow persistence and integration availability
 The shared workflow editor keeps a local browser recovery copy and synchronizes saved workflow graphs to the authenticated backend after edits. Agent workflows also update the agent's `workflowData`; Agent Store workflow edits are stored with their template key. The backend API remains the durable source when PostgreSQL is configured. Railway's PostgreSQL service is the configured production persistence layer; do not rely on local JSON storage for hosted production data.
@@ -107,6 +145,7 @@ The shared workflow editor keeps a local browser recovery copy and synchronizes 
 The Integrations screen reads live backend health and labels capabilities according to actual configuration:
 - **MCP servers** — HTTPS allowlisted MCP discovery and tool invocation; configure `MCP_SERVERS_JSON` and `MCP_ALLOWED_HOSTS`.
 - **Slack** — outgoing incoming-webhook delivery from workflow Tool Call nodes; configure `SLACK_WEBHOOK_URL`.
+- **HTTP Request** — outbound HTTPS only for exact hostnames in `HTTP_REQUEST_ALLOWED_HOSTS`; requests are bounded and preview never sends them.
 - **AI provider** — OpenAI-compatible Playground chat plus OpenAI-compatible, Gemini, or Anthropic Agent workflow execution; configure the matching backend-only provider credentials.
 - **Knowledge retrieval** — indexed document retrieval for agents.
 - **Persistent database** — PostgreSQL when `DATABASE_URL` is configured.
