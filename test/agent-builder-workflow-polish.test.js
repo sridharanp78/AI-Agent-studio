@@ -120,6 +120,14 @@ test("Agent Builder default workspace keeps the canvas dominant and node library
 });
 
 
+test("Oracle Store workflow previews remove legacy orange, gold and brown category accents", () => {
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.trigger[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.logic[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /body\.daylight-catalog \.blueprint-graph \.store-mini-node\.transform[\s\S]*?border-left-color:#927fe5!important/);
+  assert.match(sharedCss, /store-mini-node\.trigger \.store-mini-node-icon[\s\S]*?background:#f0edff!important;color:#674fce!important/);
+  assert.match(sharedCss, /store-mini-node\.logic \.store-mini-node-icon[\s\S]*?background:#f0edff!important;color:#674fce!important/);
+});
+
 test("Agent Builder fits all workflow graphs to the visible canvas viewport on load", () => {
   assert.ok(app.includes("const stage=canvas.closest('.workflow-builder-stage')||canvas.parentElement"));
   assert.ok(app.includes("const viewportW=Math.max(180,stage?.clientWidth||canvas.clientWidth)"));
