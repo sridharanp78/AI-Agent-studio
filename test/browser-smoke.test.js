@@ -1301,7 +1301,12 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
             const r = node.getBoundingClientRect();
             return r.left >= bounds.left - 1 && r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1;
           });
-          return { width: Math.round(bounds?.width || 0), nodeCount: nodes.length, edgeCount: preview?.querySelectorAll(".blueprint-graph-links path").length || 0, fits };
+          const forbiddenAccents = ["rgb(217, 119, 80)", "rgb(213, 163, 63)", "rgb(183, 122, 85)", "rgb(255, 241, 235)", "rgb(255, 247, 231)"];
+          const forbiddenAccentCount = nodes.filter(node => {
+            const icon = node.querySelector(".store-mini-node-icon");
+            return forbiddenAccents.includes(getComputedStyle(node).borderLeftColor) || (icon && forbiddenAccents.includes(getComputedStyle(icon).backgroundColor));
+          }).length;
+          return { width: Math.round(bounds?.width || 0), nodeCount: nodes.length, edgeCount: preview?.querySelectorAll(".blueprint-graph-links path").length || 0, fits, forbiddenAccentCount };
         });
         return { columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 0, cards: cards.length, previews };
       });
@@ -1309,6 +1314,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.equal(mobileStore.cards, 6, "all curated Oracle workflow cards should remain available on mobile: " + JSON.stringify(mobileStore));
       assert.ok(mobileStore.previews.every(item => item.width >= 280 && item.nodeCount > 0 && item.edgeCount > 0 && item.fits),
         "each mobile Oracle workflow preview should show visible connected nodes without clipping: " + JSON.stringify(mobileStore));
+      assert.equal(mobileStore.previews.reduce((total,item)=>total+item.forbiddenAccentCount,0),0,
+        "Oracle workflow preview nodes must not retain orange, gold or brown category accents: " + JSON.stringify(mobileStore));
     }
     if (pageName === "workflows") await page.waitForTimeout(300);
     const dimensions = await page.evaluate(() => ({
