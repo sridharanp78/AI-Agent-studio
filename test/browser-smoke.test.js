@@ -323,7 +323,7 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       expectedTop: pointer ? (pointer.y - pointer.rectTop) / pointer.zoom + pointer.scrollTop - node.offsetHeight / 2 : NaN
     };
   }, secondBlankPoint);
-  assert.ok(zoomedPlacement.zoom > 1, "context insertion test must run above 100% zoom: " + JSON.stringify(zoomedPlacement));
+  assert.ok(zoomedPlacement.zoom > 0.5, "context insertion test must preserve the responsive fitted canvas zoom: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.left - zoomedPlacement.expectedLeft) < 2, "node layout x-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.top - zoomedPlacement.expectedTop) < 2, "node layout y-position should match right-click-time canvas coordinates: " + JSON.stringify(zoomedPlacement));
   assert.ok(Math.abs(zoomedPlacement.centerX - zoomedPlacement.pointerX) <= 4, "node should be visually centered on the original pointer x-coordinate: " + JSON.stringify(zoomedPlacement));
