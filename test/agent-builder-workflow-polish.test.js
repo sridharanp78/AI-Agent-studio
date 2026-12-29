@@ -24,14 +24,14 @@ test("static preview keeps API fallback but does not inject a page-wide yellow b
   assert.doesNotMatch(preview, /document\.body\.prepend\(notice\)/);
 });
 test("workflow node categories use the light violet and blue palette without orange or gold accents", () => {
-  const visual = app.slice(app.indexOf("function workflowNodeVisual(type)"), app.indexOf("\\nfunction ", app.indexOf("function workflowNodeVisual(type)") + 10));
+  const visual = app.slice(app.indexOf("function workflowNodeVisual(type)"), app.indexOf("\nfunction ", app.indexOf("function workflowNodeVisual(type)") + 10));
   assert.match(visual, /family:'trigger'[^}]*color:'#438da8'/);
   assert.match(visual, /family:'logic'[^}]*color:'#765be8'/);
   assert.match(visual, /family:'transform'[^}]*color:'#5b82b8'/);
   assert.doesNotMatch(visual, /#(?:df7048|c28a2e|bd704e)/i);
-  assert.match(html, /data-family=\\"trigger\\"\\]\\{border-left:4px solid #438da8/);
-  assert.match(html, /data-family=\\"logic\\"\\]\\{border-top:3px solid #765be8/);
-  assert.doesNotMatch(html, /data-family=\\"(?:trigger|logic|integration|transform)\\"\\][^}]*#(?:df7048|d9a044|d77b52|c98765|c28a2e)/i);
+  assert.match(html, /data-family="trigger"\]\{border-left:4px solid #438da8/);
+  assert.match(html, /data-family="logic"\]\{border-top:3px solid #765be8/);
+  assert.doesNotMatch(html, /data-family="(?:trigger|logic|integration|transform)"\][^}]*#(?:df7048|d9a044|d77b52|c98765|c28a2e)/i);
 });
 test("workflow nodes keep icons, titles and descriptions in separate readable rows", () => {
   assert.match(styles, /\.node>\.node-type\{[\s\S]*?display:flex!important/);
