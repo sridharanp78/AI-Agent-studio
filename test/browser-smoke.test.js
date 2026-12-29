@@ -211,6 +211,16 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.ok(Math.abs(parseFloat(nodeCardStyle.width) - 228) < 1.5, "every workflow node should use the unified compact card width (allowing sub-pixel canvas zoom): " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.minHeight, "104px", "workflow nodes should share a consistent minimum card height: " + JSON.stringify(nodeCardStyle));
   assert.equal(nodeCardStyle.radius, "11px", "workflow nodes should share the same rounded card geometry");
+  const fittedNodeBounds = await page.locator("#canvas").evaluate(canvas => {
+    const canvasRect = canvas.getBoundingClientRect();
+    return [...canvas.querySelectorAll(".node")].map(node => {
+      const rect = node.getBoundingClientRect();
+      return { title: node.querySelector("b")?.textContent || "node", left: rect.left - canvasRect.left, top: rect.top - canvasRect.top, right: rect.right - canvasRect.right, bottom: rect.bottom - canvasRect.bottom };
+    });
+  });
+  assert.ok(fittedNodeBounds.length > 0, "fitted workflow should contain nodes");
+  assert.ok(fittedNodeBounds.every(node => node.left >= -3 && node.top >= -3 && node.right <= 3 && node.bottom <= 3), "every workflow node should be inside the visible fitted canvas bounds: " + JSON.stringify(fittedNodeBounds));
+
   const nodeSurface = nodeCardStyle.background.match(/[0-9]+/g)?.map(Number) || [];
   assert.ok(nodeSurface.length >= 3 && nodeSurface.slice(0, 3).every(channel => channel >= 245), "node surfaces should stay light: " + JSON.stringify(nodeCardStyle));
   const canvasBackground = await page.locator("#canvas").evaluate(element => getComputedStyle(element).backgroundColor);
