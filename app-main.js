@@ -1075,7 +1075,7 @@ if(page==='workflows'){
    const mobile=window.matchMedia('(max-width:700px)').matches;
    const narrow=window.matchMedia('(max-width:380px)').matches;
    const tablet=window.matchMedia('(max-width:980px)').matches;
-   const railWidth=mobile?'76px':tablet?'64px':'58px';
+   const railWidth=mobile?'76px':tablet?'76px':'58px';
    layout.style.setProperty('display','grid','important');
    layout.style.setProperty('grid-template-columns',tablet?railWidth+' minmax(0,1fr)':'58px minmax(0,1fr) 300px','important');
    layout.style.setProperty('grid-template-rows',mobile?'minmax(390px,1fr) minmax(220px,auto)':tablet?'minmax(480px,1fr) minmax(220px,auto)':'minmax(0,1fr)','important');
