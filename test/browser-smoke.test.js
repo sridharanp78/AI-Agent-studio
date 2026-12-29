@@ -1201,6 +1201,23 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       assert.ok(builder.stage.width>=360, "desktop Agent Builder canvas must retain a usable primary width: "+JSON.stringify(builder));
       assert.ok(builder.inspector.left>=builder.stage.right-2&&builder.inspector.width>=300&&builder.inspector.width<=360, "desktop Agent Builder inspector must occupy the right-hand column: "+JSON.stringify(builder));
     }
+    if (pageName === "workflows") {
+      await page.waitForTimeout(100);
+      const fitAudit = await page.evaluate(() => {
+        const canvas = document.getElementById("canvas");
+        const bounds = canvas?.getBoundingClientRect();
+        const nodes = [...(canvas?.querySelectorAll(".node") || [])];
+        const outside = nodes.filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.left < bounds.left - 2 || rect.right > bounds.right + 2 ||
+            rect.top < bounds.top - 2 || rect.bottom > bounds.bottom + 2;
+        });
+        return { count: nodes.length, outside: outside.length, zoom: canvas?.style.zoom || "1",
+          canvas: bounds ? { left: Math.round(bounds.left), right: Math.round(bounds.right), top: Math.round(bounds.top), bottom: Math.round(bounds.bottom) } : null };
+      });
+      assert.ok(fitAudit.count > 0, "Agent Builder should open a workflow with visible nodes");
+      assert.equal(fitAudit.outside, 0, "Agent Builder should fit every node inside the visible canvas after opening or resizing: " + JSON.stringify(fitAudit));
+    }
     await page.screenshot({ path: path.join(screenshotDir, `${pageName}-desktop-1120.png`), fullPage: true, animations: "disabled" });
   }
 
