@@ -80,7 +80,8 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
       APP_ACCESS_PASSWORD: password,
       OPENAI_API_KEY: "browser-test-key",
       OPENAI_BASE_URL: providerBase,
-      MCP_ALLOWED_HOSTS: "localhost"
+      MCP_ALLOWED_HOSTS: "localhost",
+      HTTP_REQUEST_ALLOWED_HOSTS: ""
     },
     stdio: ["ignore", "ignore", "pipe"]
   });
@@ -359,6 +360,31 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeCategoryAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
+  await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+  await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
+  await page.locator("#workflowNodeBrowser .wnb-search input").fill("Loop Over Items");
+  const nodesBeforeLoopAdd = await page.locator("#canvas .node").count();
+  await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: "Loop Over Items" }).click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, nodesBeforeLoopAdd);
+  const loopNodePorts = await page.locator("#canvas .node").last().evaluate(node => ({
+    type: node.querySelector(".node-type")?.textContent,
+    outputs: Array.from(node.querySelectorAll(".node-output-port")).map(port => port.dataset.branch)
+  }));
+  assert.equal(loopNodePorts.type, "Loop Over Items", "Loop Over Items should be addable from the node catalog");
+  assert.deepEqual(loopNodePorts.outputs, ["loop", "done"], "Loop Over Items should expose separate Loop and Done connectors");
+  await page.locator("#canvas .node").last().click();
+  const loopSettings = await page.evaluate(() => ({
+    visible: !document.getElementById("appNodeSettings")?.classList.contains("hidden"),
+    operation: document.getElementById("appNodeOperation")?.value,
+    parameters: document.getElementById("appNodeParameters")?.value
+  }));
+  assert.equal(loopSettings.visible, true, "Loop Over Items should expose its node settings panel");
+  assert.equal(loopSettings.operation, "Process items in batches", "Loop Over Items should select the batch-processing operation");
+  assert.deepEqual(JSON.parse(loopSettings.parameters || "{}"), { batchSize: 1 }, "Loop Over Items should default to a batch size of one");
+  await page.locator("#deleteWorkflowNode").click();
+  await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
+  await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
@@ -380,6 +406,269 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   assert.equal(deterministicRun.body.steps, 2, "both trigger and Set steps should complete");
   assert.equal(deterministicRun.body.outputs["qa-set"].qaVerified, true, "Set node should apply configured fields to workflow context");
   assert.equal(deterministicRun.body.outputs["qa-set"].qaSource, "chromium", "workflow output should preserve configured values");
+  const dataNodeRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Workflow data-node integration test",
+        input: {
+          name: "Workflow QA",
+          items: [
+            { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" },
+            { id: 1, status: "pending", date: "2026-12-27T00:00:00.000Z" },
+            { id: 2, status: "active", date: "2026-12-28T00:00:00.000Z" }
+          ]
+        },
+        nodes: [
+          { id: "data-trigger", type: "Manual Trigger", title: "Data trigger" },
+          { id: "data-sort", type: "Sort", title: "Sort by ID", appParameters: JSON.stringify({ field: "id", direction: "asc" }) },
+          { id: "data-filter", type: "Filter", title: "Keep active", conditionField: "status", conditionOperator: "equals", conditionValue: "active" },
+          { id: "data-limit", type: "Limit", title: "Take first", appParameters: JSON.stringify({ limit: 1 }) },
+          { id: "data-aggregate", type: "Aggregate", title: "Collect IDs", appParameters: JSON.stringify({ field: "id" }) },
+          { id: "data-date", type: "Date & Time", title: "Format dates", appOperation: "Format date", appParameters: JSON.stringify({ field: "date", format: "iso" }) },
+          { id: "data-transform", type: "Transform", title: "Add QA mapping", appParameters: JSON.stringify({ processed: true, label: "Run for {{payload.name}}" }) },
+          { id: "data-filter-empty", type: "Filter", title: "Keep missing", conditionField: "status", conditionOperator: "equals", conditionValue: "missing" },
+          { id: "data-empty-limit", type: "Limit", title: "Limit empty results", appParameters: JSON.stringify({ limit: 1 }) },
+          { id: "data-file-convert", type: "Convert to File", title: "Convert item to file", appOperation: "Convert JSON to file", appParameters: JSON.stringify({ sourceField: "payload", fileName: "item.json" }) },
+          { id: "data-file-extract", type: "Extract from File", title: "Extract JSON data", appOperation: "Extract data", appParameters: JSON.stringify({ fileField: "file", format: "json" }) }
+        ],
+        links: [
+          { from: "data-trigger", to: "data-sort" },
+          { from: "data-sort", to: "data-filter" },
+          { from: "data-filter", to: "data-limit" },
+          { from: "data-limit", to: "data-aggregate" },
+          { from: "data-trigger", to: "data-date" },
+          { from: "data-trigger", to: "data-transform" },
+          { from: "data-trigger", to: "data-filter-empty" },
+          { from: "data-filter-empty", to: "data-empty-limit" },
+          { from: "data-trigger", to: "data-file-convert" },
+          { from: "data-file-convert", to: "data-file-extract" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(dataNodeRun.status, 200, "workflow data-node pipeline should execute through the backend");
+  assert.equal(dataNodeRun.body.status, "completed", "data-node pipeline should complete");
+  assert.deepEqual(dataNodeRun.body.outputs["data-sort"].items.map(item => item.id), [1, 2, 3], "Sort should order incoming items");
+  assert.deepEqual(dataNodeRun.body.outputs["data-filter"].items.map(item => item.id), [2, 3], "Filter should evaluate each item");
+  assert.deepEqual(dataNodeRun.body.outputs["data-limit"].items.map(item => item.id), [2], "Limit should retain the configured number of items");
+  assert.deepEqual(dataNodeRun.body.outputs["data-aggregate"].items[0].items, [2], "Aggregate should combine selected fields");
+  assert.equal(dataNodeRun.body.outputs["data-date"].items[0].dateTimeResult, "2026-12-29T00:00:00.000Z", "Date & Time should format dates");
+  assert.equal(dataNodeRun.body.outputs["data-transform"].context.processed, true, "Transform should add configured fields");
+  assert.equal(dataNodeRun.body.outputs["data-transform"].context.label, "Run for Workflow QA", "Transform should resolve context expressions");
+  assert.deepEqual(dataNodeRun.body.outputs["data-filter-empty"].items, [], "Filter should allow an empty result set");
+  assert.deepEqual(dataNodeRun.body.outputs["data-empty-limit"].items, [], "Downstream nodes should still execute after an empty Filter result");
+  assert.equal(dataNodeRun.body.stepRecords.find(step => step.nodeId === "data-empty-limit").status, "completed", "empty Filter results should not skip downstream nodes");
+  assert.deepEqual(dataNodeRun.body.outputs["data-file-extract"].items[0].extractedData, { id: 3, status: "active", date: "2026-12-29T00:00:00.000Z" }, "Convert to File and Extract from File should round-trip JSON data");
+
+  const mergeModeRuns = await page.evaluate(async () => {
+    const run = async operation => {
+      const response = await fetch("/api/workflows/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Merge " + operation + " integration test",
+          input: { requestId: "merge-qa" },
+          nodes: [
+            { id: "merge-trigger", type: "Manual Trigger", title: "Merge input" },
+            { id: "merge-left", type: "Set", title: "Left input", appParameters: JSON.stringify({ alpha: "A", conflict: "left" }) },
+            { id: "merge-right", type: "Set", title: "Right input", appParameters: JSON.stringify({ beta: "B", conflict: "right" }) },
+            { id: "merge-node", type: "Merge", title: "Merge " + operation, appOperation: operation, appParameters: JSON.stringify({ inputIndex: 1 }) }
+          ],
+          links: [
+            { from: "merge-trigger", to: "merge-left" },
+            { from: "merge-trigger", to: "merge-right" },
+            { from: "merge-left", to: "merge-node" },
+            { from: "merge-right", to: "merge-node" }
+          ]
+        })
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    return {
+      append: await run("Append"),
+      combine: await run("Combine"),
+      choose: await run("Choose branch")
+    };
+  });
+  assert.equal(mergeModeRuns.append.status, 200, "Merge Append should execute");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items.length, 2, "Merge Append should preserve both input items");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items[0].alpha, "A", "Merge Append should preserve the first input context");
+  assert.equal(mergeModeRuns.append.body.outputs["merge-node"].items[1].beta, "B", "Merge Append should preserve the second input context");
+  assert.equal(mergeModeRuns.combine.status, 200, "Merge Combine should execute");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items.length, 1, "Merge Combine should pair items by position");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].alpha, "A", "Merge Combine should merge fields from the first input");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].beta, "B", "Merge Combine should merge fields from the second input");
+  assert.equal(mergeModeRuns.combine.body.outputs["merge-node"].items[0].conflict, "right", "Merge Combine should let later inputs overwrite duplicate fields");
+  assert.equal(mergeModeRuns.choose.status, 200, "Merge Choose branch should execute");
+  assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].items[0].beta, "B", "Merge Choose branch should pass through the selected active input");
+  assert.equal(mergeModeRuns.choose.body.outputs["merge-node"].merge.selectedInputIndex, 1, "Merge Choose branch should report the selected zero-based input index");
+
+  const waitModeRuns = await page.evaluate(async () => {
+    const run = async (operation, parameters, input = {}) => {
+      const response = await fetch("/api/workflows/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Wait " + operation + " integration test",
+          input,
+          nodes: [
+            { id: "wait-trigger", type: "Manual Trigger", title: "Wait input" },
+            { id: "wait-node", type: "Wait", title: "Bounded wait", appOperation: operation, appParameters: JSON.stringify(parameters) },
+            { id: "wait-set", type: "Set", title: "After wait", appParameters: JSON.stringify({ continued: true }) }
+          ],
+          links: [
+            { from: "wait-trigger", to: "wait-node" },
+            { from: "wait-node", to: "wait-set" }
+          ]
+        })
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    return {
+      duration: await run("Wait duration", { amount: 25, unit: "milliseconds" }),
+      untilDate: await run("Wait until date", { dateTime: "{{payload.resumeAt}}" }, { resumeAt: new Date(Date.now() + 30).toISOString() }),
+      tooLong: await run("Wait duration", { amount: 31, unit: "seconds" })
+    };
+  });
+  assert.equal(waitModeRuns.duration.status, 200, "Wait duration should execute within its configured limit");
+  assert.ok(waitModeRuns.duration.body.outputs["wait-node"].wait.delayMs >= 20, "Wait duration should delay the workflow");
+  assert.equal(waitModeRuns.duration.body.outputs["wait-set"].context.continued, true, "downstream nodes should run after Wait duration");
+  assert.equal(waitModeRuns.untilDate.status, 200, "Wait until date should resolve a context expression");
+  assert.ok(waitModeRuns.untilDate.body.outputs["wait-node"].wait.delayMs >= 0, "Wait until date should report its bounded delay");
+  assert.equal(waitModeRuns.tooLong.status, 400, "Wait should reject delays longer than 30 seconds");
+  assert.match(waitModeRuns.tooLong.body.error, /limited to 30 seconds/, "Wait should explain its execution limit");
+
+  const guardedHttpRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "HTTP Request fail-closed integration test",
+        input: { query: "status" },
+        nodes: [
+          { id: "http-guard-trigger", type: "Manual Trigger", title: "HTTP guard trigger" },
+          { id: "http-guard-request", type: "HTTP Request", title: "Guarded HTTP request", appResourceId: "https://example.com/v1/status", appOperation: "GET", appParameters: JSON.stringify({ query: { q: "{{payload.query}}" } }) }
+        ],
+        links: [{ from: "http-guard-trigger", to: "http-guard-request" }]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(guardedHttpRun.status, 400, "HTTP Request must fail closed when no host allowlist is configured");
+  assert.match(guardedHttpRun.body.error, /disabled until HTTP_REQUEST_ALLOWED_HOSTS/, "HTTP Request should explain the missing server-side allowlist");
+  const loopRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop Over Items integration test",
+        input: { items: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }] },
+        nodes: [
+          { id: "loop-trigger", type: "Manual Trigger", title: "Loop input" },
+          { id: "loop-controller", type: "Loop Over Items", title: "Batch loop", appParameters: JSON.stringify({ batchSize: 2 }) },
+          { id: "loop-transform", type: "Transform", title: "Transform each batch", transformMapping: JSON.stringify({ processedId: "{{payload.id}}", loopIndex: "{{loop.index}}", itemIndex: "{{loop.itemIndex}}" }) },
+          { id: "loop-done", type: "Transform", title: "After loop", transformMapping: JSON.stringify({ finished: true, totalIterations: "{{loop.iterations}}", totalItems: "{{loop.totalItems}}" }) }
+        ],
+        links: [
+          { from: "loop-trigger", to: "loop-controller" },
+          { from: "loop-controller", to: "loop-transform", branch: "loop" },
+          { from: "loop-transform", to: "loop-controller" },
+          { from: "loop-controller", to: "loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopRun.status, 200, "Loop Over Items should execute a real loop body");
+  assert.equal(loopRun.body.status, "completed", "Loop Over Items workflow should complete");
+  assert.equal(loopRun.body.outputs["loop-controller"].iterations, 3, "Loop Over Items should execute one iteration per configured batch");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.processedId), [1, 2, 3, 4, 5], "Loop body should process every item in each two-item batch");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.loopIndex), [0, 0, 1, 1, 2], "Loop body should expose the current batch index");
+  assert.deepEqual(loopRun.body.outputs["loop-controller"].items.map(item => item.itemIndex), [0, 1, 0, 1, 0], "Loop body should expose each item's position within its batch");
+  assert.equal(loopRun.body.outputs["loop-done"].context.finished, true, "Done branch should execute after all loop iterations");
+  assert.equal(loopRun.body.outputs["loop-done"].context.totalIterations, 3, "Done branch should receive the loop summary");
+  assert.equal(loopRun.body.stepRecords.filter(step => step.loopNodeId === "loop-controller" && step.type === "Transform").length, 3, "Loop body step records should be captured once per iteration");
+
+  const emptyLoopRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Empty Loop Over Items integration test",
+        input: { items: [] },
+        nodes: [
+          { id: "empty-loop-trigger", type: "Manual Trigger", title: "Empty input" },
+          { id: "empty-loop-controller", type: "Loop Over Items", title: "Empty loop" },
+          { id: "empty-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ visited: true }) },
+          { id: "empty-loop-done", type: "Transform", title: "Done after empty loop", transformMapping: JSON.stringify({ finished: true, totalIterations: "{{loop.iterations}}" }) }
+        ],
+        links: [
+          { from: "empty-loop-trigger", to: "empty-loop-controller" },
+          { from: "empty-loop-controller", to: "empty-loop-transform", branch: "loop" },
+          { from: "empty-loop-transform", to: "empty-loop-controller", branch: "loopBack" },
+          { from: "empty-loop-controller", to: "empty-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(emptyLoopRun.status, 200, "Empty Loop Over Items should complete without running the body");
+  assert.equal(emptyLoopRun.body.outputs["empty-loop-controller"].iterations, 0, "Empty Loop Over Items should report zero iterations");
+  assert.deepEqual(emptyLoopRun.body.outputs["empty-loop-controller"].items, [], "Empty Loop Over Items should produce no processed items");
+  assert.equal(emptyLoopRun.body.outputs["empty-loop-done"].context.finished, true, "Done branch should still run for empty input");
+  const loopBatchLimitRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop batch limit integration test",
+        input: { items: Array.from({ length: 1001 }, (_, id) => ({ id })) },
+        nodes: [
+          { id: "limit-loop-trigger", type: "Manual Trigger", title: "Batch limit input" },
+          { id: "limit-loop-controller", type: "Loop Over Items", title: "Batch limit loop", appParameters: JSON.stringify({ batchSize: 1 }) },
+          { id: "limit-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ processed: true }) },
+          { id: "limit-loop-done", type: "Transform", title: "Done after batch limit", transformMapping: JSON.stringify({ finished: true }) }
+        ],
+        links: [
+          { from: "limit-loop-trigger", to: "limit-loop-controller" },
+          { from: "limit-loop-controller", to: "limit-loop-transform", branch: "loop" },
+          { from: "limit-loop-transform", to: "limit-loop-controller" },
+          { from: "limit-loop-controller", to: "limit-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopBatchLimitRun.status, 400, "Loop Over Items should reject more than 1,000 batches before executing the body");
+  assert.match(loopBatchLimitRun.body.error, /at most 1,000 batches/, "Loop Over Items should explain the batch execution limit");
+  const loopMissingItemsRun = await page.evaluate(async () => {
+    const response = await fetch("/api/workflows/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Loop missing items integration test",
+        input: { message: "no collection supplied" },
+        nodes: [
+          { id: "missing-loop-trigger", type: "Manual Trigger", title: "Missing items input" },
+          { id: "missing-loop-controller", type: "Loop Over Items", title: "Missing items loop" },
+          { id: "missing-loop-transform", type: "Transform", title: "Loop body", transformMapping: JSON.stringify({ processed: true }) },
+          { id: "missing-loop-done", type: "Transform", title: "Done after missing items", transformMapping: JSON.stringify({ finished: true }) }
+        ],
+        links: [
+          { from: "missing-loop-trigger", to: "missing-loop-controller" },
+          { from: "missing-loop-controller", to: "missing-loop-transform", branch: "loop" },
+          { from: "missing-loop-transform", to: "missing-loop-controller" },
+          { from: "missing-loop-controller", to: "missing-loop-done", branch: "done" }
+        ]
+      })
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(loopMissingItemsRun.status, 400, "Loop Over Items should reject a missing items array");
+  assert.match(loopMissingItemsRun.body.error, /requires an items array/, "Loop Over Items should explain the required input shape");
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#canvas").waitFor({ state: "visible" });
