@@ -935,11 +935,11 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
             const rect = node.getBoundingClientRect();
             return rect.left >= viewport.left - 1 && rect.right <= viewport.right + 1 && rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
           });
-          const overflowNodes=nodes.map(node=>{const r=node.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom)}}).filter(r=>r.left<viewport.left-1||r.right>viewport.right+1||r.top<viewport.top-1||r.bottom>viewport.bottom+1).slice(0,3);const graph=preview.querySelector(".blueprint-graph-mini");return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, edgeCount: preview.querySelectorAll(".blueprint-graph-links path").length, allNodesFit, scale: Number(graph?.dataset.previewScale || 0), viewport:{left:Math.round(viewport.left),right:Math.round(viewport.right),top:Math.round(viewport.top),bottom:Math.round(viewport.bottom)},graph:{width:Math.round(graph?.getBoundingClientRect().width||0),height:Math.round(graph?.getBoundingClientRect().height||0)},overflowNodes };
+          const overflowNodes=nodes.map(node=>{const r=node.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),top:Math.round(r.top),bottom:Math.round(r.bottom)}}).filter(r=>r.left<viewport.left-1||r.right>viewport.right+1||r.top<viewport.top-1||r.bottom>viewport.bottom+1).slice(0,3);const graph=preview.querySelector(".blueprint-graph-mini");return { workflow: preview.dataset.oraclePreview, nodeCount: nodes.length, edgeCount: preview.querySelectorAll(".blueprint-graph-links path").length, sourceNodeCount: Number(preview.dataset.previewSourceNodeCount || 0), allNodesFit, scale: Number(graph?.dataset.previewScale || 0), viewport:{left:Math.round(viewport.left),right:Math.round(viewport.right),top:Math.round(viewport.top),bottom:Math.round(viewport.bottom)},graph:{width:Math.round(graph?.getBoundingClientRect().width||0),height:Math.round(graph?.getBoundingClientRect().height||0)},overflowNodes };
         })
       );
-      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.edgeCount > 0 && item.scale > 0),
-        "each Oracle workflow card should show its complete compact graph within the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
+      assert.ok(visiblePreviewNodes.every(item => item.allNodesFit && item.edgeCount > 0 && item.nodeCount <= 8 && item.sourceNodeCount >= item.nodeCount && item.scale > 0),
+        "each Oracle workflow card should show its representative compact graph within the initial preview viewport: " + JSON.stringify(visiblePreviewNodes));
     }
     if (pageName === "workflow-library") {
       await page.locator("#workflowLibraryGrid .workflow-project-card").first().waitFor({ state: "visible", timeout: 20000 });
