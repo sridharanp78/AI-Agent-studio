@@ -410,6 +410,95 @@ test("real Chromium smoke-tests navigation, Agent Store, workflow editor and Pla
   await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, nodesBeforeLoopAdd);
   await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
 
+  // Exercise the parameter inspector for the workflow nodes added in the data/loop milestone.
+  // Each node is added through the real catalog, selected, and checked at the current responsive viewport.
+  for (const nodeType of ["Merge", "Wait", "HTTP Request", "Sort", "Aggregate", "Split Out", "Remove Duplicates", "Date & Time"]) {
+    await page.locator(".agent-builder-tool-rail [data-rail-search]").click();
+    await page.locator("#workflowNodeBrowser").waitFor({ state: "visible" });
+    await page.locator("#workflowNodeBrowser .wnb-search input").fill(nodeType);
+    const beforeAdd = await page.locator("#canvas .node").count();
+    await page.locator("#workflowNodeBrowser .wnb-node").filter({ hasText: nodeType }).first().click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous + 1, beforeAdd);
+    const node = page.locator("#canvas .node").last();
+    await node.click();
+    const settings = await page.evaluate(() => {
+      const panel = document.getElementById("nodeConfigPanel");
+      const app = document.getElementById("appNodeSettings");
+      const operation = document.getElementById("appNodeOperation");
+      const parameters = document.getElementById("appNodeParameters");
+      const visualFields = document.getElementById("appNodeVisualFields");
+      const save = document.getElementById("saveNodeConfig");
+      const panelRect = panel?.getBoundingClientRect();
+      return {
+        panelVisible: !!panel && getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0,
+        appSettingsVisible: !!app && !app.classList.contains("hidden"),
+        operationEnabled: !!operation && !operation.disabled,
+        operationOptionCount: operation?.options.length || 0,
+        parametersEnabled: !!parameters && !parameters.disabled,
+        visualFieldCount: visualFields?.querySelectorAll("input, textarea, select").length || 0,
+        visualFieldFallback: visualFields?.textContent.trim() || "",
+        saveEnabled: !!save && !save.disabled,
+        panelWidth: Math.round(panelRect?.width || 0),
+        panelScrollWidth: panel?.scrollWidth || 0,
+        panelClientWidth: panel?.clientWidth || 0
+      };
+    });
+    assert.equal(settings.panelVisible, true, nodeType + " should open the node configuration inspector");
+    assert.equal(settings.appSettingsVisible, true, nodeType + " should expose its operation and parameter settings");
+    assert.equal(settings.operationEnabled, true, nodeType + " operation selector should be editable");
+    assert.ok(settings.operationOptionCount > 0, nodeType + " should expose selectable operations");
+    assert.equal(settings.parametersEnabled, true, nodeType + " parameter editor should be editable");
+    assert.equal(settings.saveEnabled, true, nodeType + " should allow saving node settings");
+    if (nodeType === "Merge") {
+      assert.match(settings.visualFieldFallback, /advanced JSON editor/i, "Merge should explain when its operation has no visual fields");
+    } else {
+      assert.ok(settings.visualFieldCount > 0, nodeType + " should render editable visual parameter fields");
+    }
+    assert.ok(settings.panelWidth > 0 && settings.panelScrollWidth <= settings.panelClientWidth + 2,
+      nodeType + " settings must fit the inspector without horizontal overflow: " + JSON.stringify(settings));
+    if (nodeType === "Sort") {
+      await page.locator('#appNodeVisualFields [data-key="field"]').fill("priority");
+      await page.locator("#saveNodeConfig").click();
+      await page.waitForFunction(() => {
+        const nodes = document.querySelectorAll("#canvas .node");
+        const node = nodes[nodes.length - 1];
+        try { return JSON.parse(node?.dataset.appParameters || "{}").field === "priority"; }
+        catch { return false; }
+      });
+      const savedStatus = await page.locator("#nodeConfigSaveStatus").innerText();
+      assert.match(savedStatus, /^Saved in this browser|^Kept in this session/,
+        "saving a visual parameter should report its persistence status");
+    }
+    await page.locator("#deleteWorkflowNode").click();
+    await page.waitForFunction(previous => document.querySelectorAll("#canvas .node").length === previous, beforeAdd);
+    await page.waitForFunction(() => /^Saved to backend/.test(document.getElementById("workflowSaveStatus")?.textContent || ""), null, { timeout: 10000 });
+  }
+
+  // On narrow screens the inspector must remain reachable below the canvas without
+  // widening the document or clipping its editable controls.
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#canvas .node").first().click();
+  const mobileInspector = await page.evaluate(() => {
+    const panel = document.getElementById("nodeConfigPanel");
+    const rect = panel?.getBoundingClientRect();
+    const controls = [...(panel?.querySelectorAll("input, textarea, select, button") || [])]
+      .filter(control => getComputedStyle(control).display !== "none");
+    return {
+      visible: !!panel && rect.height > 0 && getComputedStyle(panel).display !== "none",
+      width: Math.round(rect?.width || 0),
+      right: Math.round(rect?.right || 0),
+      viewport: window.innerWidth,
+      widestControl: Math.max(0, ...controls.map(control => Math.round(control.getBoundingClientRect().right)))
+    };
+  });
+  assert.equal(mobileInspector.visible, true, "node inspector should remain visible on a 390px viewport");
+  assert.ok(mobileInspector.width > 0 && mobileInspector.right <= mobileInspector.viewport + 2,
+    "mobile node inspector must fit within the viewport: " + JSON.stringify(mobileInspector));
+  assert.ok(mobileInspector.widestControl <= mobileInspector.viewport + 2,
+    "mobile node configuration controls must remain inside the viewport: " + JSON.stringify(mobileInspector));
+  if (desktopViewport) await page.setViewportSize(desktopViewport);
+
   const deterministicRun = await page.evaluate(async () => {
     const response = await fetch("/api/workflows/run", {
       method: "POST",
